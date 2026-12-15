@@ -171,13 +171,13 @@ const A = (mods, o) => analyze(mods.map(([name, source, enabled]) => ({ name, so
   // ---- API the loader source has but the installed dll may not ----
   {
     fs.mkdirSync(path.join(ROOT, 'loader'), { recursive: true });
-    fs.writeFileSync(path.join(ROOT, 'loader', 'proxy.cpp'), 'luaL_Reg forge[] = {{"log", f_log}, {"hook", f_hook}, {"cursor", f_cursor}, {"describe", f_d}, {nullptr, nullptr}};');
-    clearMods('32'); put('32', 'cur', 'local c = forge.cursor()\nlocal d = forge.describe(x)\nlocal z = forge.nothere()');
-    fs.writeFileSync(path.join(GAME, 'Binaries', 'Win32', 'dinput8.dll'), Buffer.from('MZ fake SafeMode\0cursor\0'));
+    fs.writeFileSync(path.join(ROOT, 'loader', 'proxy.cpp'), 'luaL_Reg forge[] = {{"log", f_log}, {"hook", f_hook}, {"peekfn", f_peekfn}, {"probefn", f_d}, {nullptr, nullptr}};');
+    clearMods('32'); put('32', 'cur', 'local c = forge.peekfn()\nlocal d = forge.probefn(x)\nlocal z = forge.nothere()');
+    fs.writeFileSync(path.join(GAME, 'Binaries', 'Win32', 'dinput8.dll'), Buffer.from('MZ fake SafeMode\0peekfn\0'));
     let r = ws.get('/api/workshop/compat', new URLSearchParams('build=32')).builds['32'];
-    ok(find(r, 'api-not-built').length === 1 && /describe/.test(find(r, 'api-not-built')[0].title), 'API in loader source but missing in the dll = rebuild hint');
+    ok(find(r, 'api-not-built').length === 1 && /probefn/.test(find(r, 'api-not-built')[0].title), 'API in loader source but missing in the dll = rebuild hint');
     ok(find(r, 'unknown-api').length === 1 && /nothere/.test(find(r, 'unknown-api')[0].title), 'API in neither stays unknown');
-    ok(!r.findings.some(f => /forge\.cursor/.test(f.title)), 'API present in source and dll is fine');
+    ok(!r.findings.some(f => /forge\.peekfn/.test(f.title)), 'API present in source and dll is fine');
     fs.writeFileSync(path.join(GAME, 'Binaries', 'Win32', 'dinput8.dll'), Buffer.from('MZ fake loader SafeMode\0'));
     fs.rmSync(path.join(ROOT, 'loader'), { recursive: true });
     clearMods('32');

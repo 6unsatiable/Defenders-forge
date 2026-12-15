@@ -26,6 +26,10 @@
     { id: 'Ogre', label: 'Ogre', threat: 8, color: '#ff8a4a', note: 'Boss-class' },
   ];
   const ENEMY_IDS = new Set(ENEMIES.map(e => e.id));
+  // "custom:<name>": an enemy defined in the game by customenemies.lua (built-in variant or ForgeMods\bosses\<name>.lua). The tool cannot see those
+  // definitions, so only the form of the name is checked; the in-game runner skips a group whose name is not defined.
+  const CUSTOM_RE = /^custom:[A-Za-z0-9_-]{1,32}$/;
+  const isEnemy = id => typeof id === 'string' && (ENEMY_IDS.has(id) || CUSTOM_RE.test(id));
 
   // Scaling curves. Every curve gives a multiplier for each wave.
   const CURVES = {
@@ -132,7 +136,7 @@
 
   function normGroup(raw, where, errors, warnings) {
     if (!plain(raw)) { errors.push(`${where}: bad group`); return null; }
-    if (!ENEMY_IDS.has(raw.enemy)) { errors.push(`${where}: unknown enemy ${JSON.stringify(String(raw.enemy)).slice(0, 40)}`); return null; }
+    if (!isEnemy(raw.enemy)) { errors.push(`${where}: unknown enemy ${JSON.stringify(String(raw.enemy)).slice(0, 40)}`); return null; }
     const g = defaultGroup(raw.enemy);
     g.count = num(raw.count, LIMITS.count, `${where} count`, errors, { int: true, dflt: g.count });
     g.delay = num(raw.delay, LIMITS.delay, `${where} delay`, errors, { dflt: 0 });
@@ -204,7 +208,7 @@
       for (const g of w.groups) {
         const n = Math.max(1, Math.round(g.count * mult.count));
         enemies += n; byEnemy[g.enemy] = (byEnemy[g.enemy] || 0) + n;
-        const base = ENEMIES.find(e => e.id === g.enemy).threat;
+        const base = (ENEMIES.find(e => e.id === g.enemy) || { threat: 3 }).threat;
         threat += n * base * mult.health * g.health * (g.boss ? 5 : 1);
       }
       if (enemies > LIMITS.perWaveWarn) warnings.push(`${where} has ${enemies} enemies: it may slow the game down`);
@@ -241,5 +245,5 @@
     return waves;
   }
 
-  return { GEN_DEFAULTS, generate, FORMAT, VERSION, ENEMIES, CURVES, CURVE_TYPES, LIMITS, NAME_RE, TAG_RE, MAP_RE, defaultCurve, defaultCurves, defaultGroup, defaultWave, defaultScript, curveValue, curveAt, normalize, spawnSeconds };
+  return { CUSTOM_RE, isEnemy, GEN_DEFAULTS, generate, FORMAT, VERSION, ENEMIES, CURVES, CURVE_TYPES, LIMITS, NAME_RE, TAG_RE, MAP_RE, defaultCurve, defaultCurves, defaultGroup, defaultWave, defaultScript, curveValue, curveAt, normalize, spawnSeconds };
 }));

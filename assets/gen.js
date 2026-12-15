@@ -58,7 +58,7 @@ ${sparks}
 <g font-family="${SANS}" font-size="15" font-weight="600">
 <rect x="334" y="214" width="150" height="30" rx="15" fill="none" stroke="${rune}"/><text x="409" y="234" text-anchor="middle" fill="${L ? '#7a4a0c' : '#e8b455'}">Editor tool</text>
 <rect x="498" y="214" width="150" height="30" rx="15" fill="none" stroke="${rune}"/><text x="573" y="234" text-anchor="middle" fill="${L ? '#7a4a0c' : '#e8b455'}">Lua loader</text>
-<rect x="662" y="214" width="150" height="30" rx="15" fill="none" stroke="${rune}"/><text x="737" y="234" text-anchor="middle" fill="${L ? '#7a4a0c' : '#e8b455'}">22 in-game mods</text>
+<rect x="662" y="214" width="150" height="30" rx="15" fill="none" stroke="${rune}"/><text x="737" y="234" text-anchor="middle" fill="${L ? '#7a4a0c' : '#e8b455'}">45 in-game mods</text>
 </g>
 <text x="334" y="276" font-family="${SANS}" font-size="13" fill="${L ? '#6b6550' : '#8d91a3'}">Unofficial fan project. Not affiliated with or endorsed by Trendy Entertainment.</text>
 </svg>\n`;
@@ -75,7 +75,7 @@ ${towers(40, 640, '#14161e', 2.1)}${towers(300, 640, '#1b1e29', 2.5).replace('<g
 <rect x="28" y="28" width="1224" height="584" rx="8" fill="none" stroke="#c8862f" stroke-width="1" opacity=".5"/>
 <g transform="translate(540,60) scale(1)">${emblem()}</g>
 <text x="640" y="400" text-anchor="middle" font-family="${SERIF}" font-size="92" font-weight="700" letter-spacing="4" fill="url(#gold)">DEFENDER'S FORGE</text>
-<text x="640" y="462" text-anchor="middle" font-family="${SERIF}" font-size="34" font-style="italic" fill="#b9b6ab">A mod tool, Lua loader and 22 mods for Dungeon Defenders</text>
+<text x="640" y="462" text-anchor="middle" font-family="${SERIF}" font-size="34" font-style="italic" fill="#b9b6ab">A mod tool, Lua loader and 45 mods for Dungeon Defenders</text>
 <text x="640" y="560" text-anchor="middle" font-family="${SANS}" font-size="22" fill="#8d91a3">Unofficial fan project  |  MIT  |  github.com/6unsatiable/Defenders-forge</text>
 </svg>\n`);
 
@@ -138,7 +138,7 @@ const pill = (x, y, s, c) => `<rect x="${x}" y="${y}" width="${s.length * 7 + 18
 // Workshop
 {
   let b = t(24, 86, 'Workshop', 22, P.gold, `font-family="${SERIF}" font-weight="700"`) + pill(175, 68, 'OFFLINE INDEX', P.dim);
-  const pk = [['Forge starter', '22 mods', 'installed', P.green], ['Boss pack', '3 mods', 'update 1.2', P.gold], ['Chaos pack', '2 mods', 'available', P.blue], ['HUD themes', '4 mods', 'available', P.blue], ['Map tools', '1 mod', 'installed', P.green], ['Loot lab', '5 mods', 'available', P.blue]];
+  const pk = [['Forge starter', '45 mods', 'installed', P.green], ['Boss pack', '3 mods', 'update 1.2', P.gold], ['Chaos pack', '2 mods', 'available', P.blue], ['HUD themes', '4 mods', 'available', P.blue], ['Map tools', '1 mod', 'installed', P.green], ['Loot lab', '5 mods', 'available', P.blue]];
   pk.forEach(([n, m, s, c], i) => {
     const x = 24 + (i % 3) * 322, y = 110 + Math.floor(i / 3) * 190; b += card(x, y, 306, 170, i == 1);
     b += `<g transform="translate(${x + 14},${y + 14})"><rect width="44" height="44" rx="9" fill="${P.panel2}" stroke="${P.gold2}"/><g transform="translate(10,10)" fill="none" stroke="${P.gold}" stroke-width="1.8" stroke-linejoin="round"><path d="${G.package}"/></g></g>`;
@@ -184,7 +184,7 @@ ${box(720, 60, 250, 120, 'Game files and saves', ['templates (.upk), ini, saves'
 ${arrow('M280 120H372', 'HTTP', 326, 110)}${arrow('M625 120H717', 'read / write', 671, 110)}
 <rect x="30" y="240" width="940" height="170" rx="12" fill="#10121a" stroke="${P.line}" stroke-dasharray="5 4"/>${t(46, 262, 'Dungeon Defenders process (your own legitimate copy)', 13, P.dim)}
 ${box(60, 280, 250, 110, 'dinput8.dll loader', ['32 and 64-bit, one source', 'hooks, structs, settings,', 'safe mode, crash reports'])}
-${box(375, 280, 250, 110, 'Lua 5.4 sandbox', ['22 mods in ForgeMods/mods', 'no files, no programs,', '0.1 s budget per hook'])}
+${box(375, 280, 250, 110, 'Lua 5.4 sandbox', ['45 mods in ForgeMods/mods', 'no files, no programs,', '0.1 s budget per hook'])}
 ${box(690, 280, 250, 110, 'Test bridge (opt-in)', ['Bridge=1 in forge.ini', 'whitelisted dashboard controls', 'live numbers to the tool'], P.blue)}
 ${arrow('M310 335H372', 'runs', 341, 325)}${arrow('M625 335H687', 'state', 656, 325)}
 ${arrow('M800 280 V212 H580 V190', null)}${t(700, 206, 'live numbers (HTTP poll)', 11, P.text, 'text-anchor="middle"')}

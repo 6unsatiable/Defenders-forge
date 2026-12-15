@@ -85,7 +85,7 @@ function lex(src) {
 }
 
 // ======================================================================= what the loader offers
-const FORGE_API = ['log', 'hook', 'after', 'command', 'tick', 'all', 'find', 'call', 'callx', 'crashtest', 'timer', 'every', 'cancel', 'time', 'store', 'recall', 'settings'];
+const FORGE_API = ['log', 'hook', 'after', 'command', 'tick', 'all', 'find', 'call', 'callx', 'crashtest', 'timer', 'every', 'cancel', 'time', 'store', 'recall', 'describe', 'cursor', 'settings', 'fs', 'perf', 'guard', 'mods'];
 const STD_GLOBALS = new Set(['assert', 'error', 'getmetatable', 'ipairs', 'next', 'pairs', 'pcall', 'xpcall', 'rawequal', 'rawget', 'rawlen', 'rawset', 'select', 'setmetatable',
   'tonumber', 'tostring', 'type', 'print', 'warn', '_G', '_VERSION', 'string', 'table', 'math', 'utf8', 'coroutine', 'os', 'forge', 'self', 'arg']);
 // removed from the loader's sandbox (see OpenSafeLibs in loader/proxy.cpp)
@@ -686,7 +686,7 @@ module.exports = function createWorkshop(ctx) {
     const url = typeof e.url === 'string' && /^https:\/\/[^\s]{1,400}$/i.test(e.url) ? e.url : '';
     const bl = Array.isArray(e.builds) ? e.builds.map(String).filter(x => BUILDS.includes(x)) : [];
     return { id: e.id, name: str(e.name, 80) || e.id, version: VER_RE.test(e.version || '') ? e.version : '', author: str(e.author, 80), description: str(e.description, 300),
-      tags, mods: Array.isArray(e.mods) ? e.mods.filter(x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(x)).slice(0, 40) : [], builds: bl, file: /^[\w.-]{1,120}\.forgemod$/i.test(e.file || '') ? e.file : '',
+      tags, mods: Array.isArray(e.mods) ? e.mods.filter(x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(x)).slice(0, 60) : [], builds: bl, file: /^[\w.-]{1,120}\.forgemod$/i.test(e.file || '') ? e.file : '',
       sha256: /^[a-f0-9]{64}$/i.test(e.sha256 || '') ? e.sha256.toLowerCase() : '', url, homepage: typeof e.homepage === 'string' && /^https:\/\/[^\s]{1,300}$/i.test(e.homepage) ? e.homepage : '' };
   }
   function readIndexFile(f, origin) {

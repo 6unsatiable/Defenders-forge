@@ -83,6 +83,189 @@ const HELPERS = {
     isLocalPawn: ['ForgeNet.isLocalPawn(pawn)', 'True if the pawn is your own hero.'],
     hostOnly: ['ForgeNet.hostOnly(what)', 'Logs and returns false on a client, true otherwise.'],
   } },
+  PerfProbe: { file: 'perfprobe.lua', names: {
+    sample: ['PerfProbe.sample()', 'Take a sample now (closes the measuring window) and return it.'],
+    last: ['PerfProbe.last()', 'The newest sample: { uptime, window, frames, frameMs, fps, totalMs, mods = { {name, avgMs, maxMs, hooks, ticks, calls, drawCalls, errors}, ... } } sorted by cost.'],
+    history: ['PerfProbe.history()', 'The kept samples as { time, totalMs, frameMs, fps }.'],
+    totalMs: ['PerfProbe.totalMs()', 'Milliseconds per frame all mods cost in the newest sample.'],
+    cost: ['PerfProbe.cost("modname")', 'The newest sample\'s row for one mod, or nil.'],
+    file: ['PerfProbe.file()', '{ ok, why, writes }: whether bridge\\perf.json is being written.'],
+  } },
+  WaveScripts: { file: 'waves.lua', names: {
+    list: ['WaveScripts.list()', 'Names of the scripts in ForgeMods\\waves.'],
+    check: ['WaveScripts.check("name")', 'Read and check a script: returns the checked script or nil and a list of problems.'],
+    load: ['WaveScripts.load("name")', 'Load a script (true) or fail with a list of problems (false, list).'],
+    stop: ['WaveScripts.stop()', 'Unload the script and clear its multipliers; returns its name.'],
+    current: ['WaveScripts.current()', 'The loaded script\'s name and its checked table.'],
+    status: ['WaveScripts.status()', '{ name, title, waves, waiting, enabled, wave, info } for dashboards.'],
+  } },
+  Replay: { file: 'replay.lua', names: {
+    event: ['Replay.event("mod" | "error", modname, text)', 'Add an event to the replay being recorded (other mods can put their own events on the timeline).'],
+    save: ['Replay.save()', 'Write the replay file now.'],
+    current: ['Replay.current()', 'The recording in progress (id, started, map, events...) or nil.'],
+    list: ['Replay.list()', 'The files in ForgeMods\\replays: { {name, size, time}, ... } newest first.'],
+  } },
+  CrashGuard: { file: 'crashguard.lua', names: {
+    status: ['CrashGuard.status()', '{ enabled, lastGood, note, disabled = { {mod, time, reason, crash} }, history = {...} } from the loader.'],
+    disabled: ['CrashGuard.disabled()', 'Names of the mods the guard switched off.'],
+    restore: ['CrashGuard.restore("mod" | "all")', 'Allow switched-off mods again (and reload the mods unless the setting says not to); returns how many were released.'],
+  } },
+  SelfTest: { file: 'selftest.lua', names: {
+    run: ['SelfTest.run()', 'Run the self-test (the results are logged when it is done); false if it is already running.'],
+    results: ['SelfTest.results()', 'The last run: { time, summary, counts, results = { {kind, name, detail}, ... } }.'],
+  } },
+  ItemSorter: { file: 'itemsorter.lua', names: {
+    sort: ['ItemSorter.sort([preset])', 'Sort the item box (locked items keep their place); runs in steps, returns false if it could not start.'],
+    undo: ['ItemSorter.undo()', 'Put the order from before the last sort back.'],
+    view: ['ItemSorter.view([preset], callback)', 'Read the box and call back with the records in the order the preset would give (nothing changes).'],
+    fav: ['ItemSorter.fav(id, bool)', 'Mark or unmark a favourite by item identity ("EquipmentID1:EquipmentID2").'],
+    isFav: ['ItemSorter.isFav(item)', 'True when the item is a favourite.'],
+    tagOf: ['ItemSorter.tagOf(item)', 'The item\'s tag text or nil.'],
+    busy: ['ItemSorter.busy()', 'True while a sort or scan is running.'],
+  } },
+  ShoppingList: { file: 'shoppinglist.lua', names: {
+    rank: ['ShoppingList.rank([difficulty 0-5])', 'The ranked missions { {m = mission, q, per, waves, obs}, ... } once the game data was read (shop reload / any shop command), else nil.'],
+    wants: ['ShoppingList.wants()', 'The wants list { {pat, kind, tier, count, have, done}, ... } (edit then use the shop command to save).'],
+    add: ['ShoppingList.add(word, ...)', 'Add a want, same words as shop add.'],
+    go: ['ShoppingList.go([rank], [difficulty])', 'Start the ranked mission through the map command.'],
+  } },
+  Blueprint: { file: 'blueprint.lua', names: {
+    save: ['Blueprint.save(name, [note])', 'Save your defenses relative to where you stand.'],
+    place: ['Blueprint.place(name, [here|saved], [rotation], [mirror])', 'Build a blueprint through layout.lua (host only).'],
+    names: ['Blueprint.names()', 'Sorted blueprint names.'],
+    estimate: ['Blueprint.estimate(name)', '{ total, units, mana, unitsFree, affordable, short, missing, byType } or nil, reason.'],
+    get: ['Blueprint.get(name)', 'The stored blueprint table.'],
+  } },
+  EffOverlay: { file: 'effoverlay.lua', names: {
+    rows: ['EffOverlay.rows()', 'The current rows { {name, n, mana, dmg, eff}, ... }, the totals { mana, dmg } and the suggestion lines.'],
+  } },
+  Minimap: { file: 'minimap.lua', names: {
+    marks: ['Minimap.marks()', 'The markers drawn: { {kind, dx, dy}, ... } relative to you (game units).'],
+  } },
+  HeroSwap: { file: 'heroswap.lua', names: {
+    choose: ['HeroSwap.choose(nameOrNumber, [quiet])', 'Choose the hero for the next level.'],
+    chosen: ['HeroSwap.chosen()', 'The chosen hero object, or nil (the game default). maps.lua calls this.'],
+    now: ['HeroSwap.now([nameOrNumber])', 'Choose and restart the current mission with that hero (confirm by repeating).'],
+    list: ['HeroSwap.list()', 'The loaded heroes { {i, obj, name, level, class}, ... }.'],
+    name: ['HeroSwap.name()', 'The chosen hero\'s name or nil.'],
+  } },
+  ResumeRun: { file: 'resume.lua', names: {
+    resume: ['ResumeRun.resume([n])', 'Start the n-th remembered mission (default the last).'],
+    history: ['ResumeRun.history()', 'The remembered missions, newest first.'],
+    current: ['ResumeRun.current()', 'What the running level is { tag, diff, survival, pure, mix, mayhem, hardcore, hero, name } or nil.'],
+  } },
+  Progress: { file: 'forgeprogress.lua', names: {
+    on: ['Progress.on(event, fn, owner)', 'Subscribe to run events (level, runstart, wavestart, wave, kill, death, drop, tower, victory, gameover, runend); one handler per event and owner. A mod that loads before forgeprogress.lua queues the call in ProgressLater.'],
+    emit: ['Progress.emit(event, ...)', 'Call every handler of an event (each under pcall).'],
+    run: ['Progress.run()', 'The current run { t0, started, tag, diff, final, wave, waves, kills, bosses, deaths, towers, drops, victory, gameover, ended } or nil.'],
+    endRun: ['Progress.endRun(reason)', 'End the current run now (emits runend).'],
+    isHost: ['Progress.isHost()', 'True for a single player or the host.'],
+    tierOf: ['Progress.tierOf(grade)', 'Rarity name (junk to legendary) of a quality grade 0 to 12.'],
+    tierIndex: ['Progress.tierIndex(name)', 'Position of a rarity name, 1 (junk) to 6 (legendary).'],
+  } },
+  Perks: { file: 'perks.lua', names: {
+    bonus: ['Perks.bonus(kind)', 'The combined bonus now: a multiplier for dmg tdmg hp thp mana luck speed learner, a damage-taken factor for armor, % of max health per second for regen (perks plus temporary boons, capped).'],
+    points: ['Perks.points()', 'Unspent perk points.'],
+    award: ['Perks.award(n, [why], [quiet])', 'Give perk points (fractions are kept and added up).'],
+    level: ['Perks.level(id)', 'Level of a perk.'],
+    buy: ['Perks.buy(id)', 'Buy the next level; returns true or false and the reason.'],
+    respec: ['Perks.respec([confirm])', 'Refund every perk (a share is lost, setting); asks twice unless confirm is true.'],
+    temp: ['Perks.temp(owner, kind, value)', 'A temporary bonus owned by a mod (roguelike boons); removed with clearTemp, composed with the perks and capped.'],
+    clearTemp: ['Perks.clearTemp(owner)', 'Remove a mod\'s temporary bonuses.'],
+    list: ['Perks.list()', 'The perk tree (id, name, tier, kind, max, per, req).'],
+    state: ['Perks.state()', 'The saved state { points, spent, earned, runs, levels }.'],
+    restore: ['Perks.restore()', 'Put every value the perks changed back (used when switched off).'],
+    summary: ['Perks.summary()', 'One line of text: points, earned, spent, runs (with the title in front).'],
+  } },
+  Ach: { file: 'achievements.lua', names: {
+    bump: ['Ach.bump(stat, [n])', 'Add to a counter and unlock what it reaches.'],
+    max: ['Ach.max(stat, v)', 'Raise a counter to v if it is higher.'],
+    min: ['Ach.min(stat, v)', 'Lower a best-time counter (fastest_win) to v if it is lower.'],
+    stat: ['Ach.stat(stat)', 'A counter\'s value.'],
+    title: ['Ach.title()', 'The title you wear ("" for none).'],
+    unlocked: ['Ach.unlocked(id)', 'True if the achievement is unlocked.'],
+    list: ['Ach.list()', 'The achievement definitions.'],
+    onUnlock: ['Ach.onUnlock(fn)', 'Call fn(definition) whenever one unlocks.'],
+    grantTitle: ['Ach.grantTitle(title, [source])', 'Give a title that is not tied to an achievement (challenge rewards).'],
+  } },
+  Rogue: { file: 'roguelike.lua', names: {
+    status: ['Rogue.status()', 'One line describing the run.'],
+    active: ['Rogue.active()', 'True while a run is in progress.'],
+    run: ['Rogue.run()', 'The run table (seed, cols, step, phase, gold, lives, boons...) or nil.'],
+  } },
+  Challenges: { file: 'challenges.lua', names: {
+    today: ['Challenges.today()', 'Today\'s daily challenge { kind, key, obj, target, muts, reward }.'],
+    week: ['Challenges.week()', 'This week\'s challenge.'],
+    progress: ['Challenges.progress(kind)', 'progress, target, done for "daily" or "weekly".'],
+  } },
+  Pity: { file: 'challenges.lua', names: {
+    misses: ['Pity.misses()', 'Drops below the chosen rarity since the last good one.'],
+    bonus: ['Pity.bonus()', 'The item quality bonus the pity timer gives now (a fraction).'],
+    refresh: ['Pity.refresh()', 'Apply the pity factor through ForgeMult again.'],
+  } },
+  ForgeDefs: { file: 'commondefs.lua', names: {
+    parse: ['ForgeDefs.parse(text)', 'Read a data file (a Lua table literal, optionally after `return`) without running it. Returns the table, or nil and "line N: why". Variables, calls, operators and functions are refused.'],
+    serialize: ['ForgeDefs.serialize(table)', 'Text for a data file ("return { ... }", keys sorted; numbers, text, booleans and nested tables only).'],
+    read: ['ForgeDefs.read(area, name)', 'Read and parse ForgeMods\\<area>\\<name>.lua (area "bosses" or "heroes"): the table, or nil and the reason.'],
+    write: ['ForgeDefs.write(area, name, table)', 'Serialize and write a data file through forge.fs. Returns true, or nil and the reason.'],
+    list: ['ForgeDefs.list(area)', 'The file names (no .lua) in "bosses" or "heroes", alphabetical.'],
+    remove: ['ForgeDefs.remove(area, name)', 'Delete one data file. Returns true or false.'],
+  } },
+  CustomEnemies: { file: 'customenemies.lua', names: {
+    spawn: ['CustomEnemies.spawn(name, [count], [position])', 'Spawn custom enemies or a custom boss in front of the hero (host only). Returns how many were made, or 0 and the reason.'],
+    apply: ['CustomEnemies.apply(enemy, name)', 'Turn an enemy object into the named custom enemy or boss (health, damage, speed, size, look, phases). Returns true, or false and the reason. waves.lua and bossevents.lua use it.'],
+    def: ['CustomEnemies.def(name)', 'The definition { id, name, base, health, damage, speed, scale, golden, tint, resist, title, bar, phases, boss, source } for "brute" or "custom:brute"; nil if unknown.'],
+    list: ['CustomEnemies.list()', 'Every definition (built-in variants and files), in order.'],
+    reload: ['CustomEnemies.reload()', 'Read the built-in settings and ForgeMods\\bosses again; returns the number of definitions.'],
+    template: ['CustomEnemies.template(name)', 'The stock archetype a custom enemy is built on (what the wave spawner creates), or nil.'],
+    baseClass: ['CustomEnemies.baseClass(name)', 'The stock enemy name it is built on ("Orc"), or nil.'],
+    bosses: ['CustomEnemies.bosses()', 'The live custom bosses as { name, frac, phase, shield, dmg, adds }.'],
+    onEvent: ['CustomEnemies.onEvent(fn)', 'Call fn(event, record) for "spawn", "phase" and "died".'],
+    errors: ['CustomEnemies.errors()', 'File name -> why a file in ForgeMods\\bosses could not be used.'],
+    forcePhase: ['CustomEnemies.forcePhase(n)', 'Run phase n of every live boss now (a debugging aid).'],
+  } },
+  CustomHeroes: { file: 'customheroes.lua', names: {
+    use: ['CustomHeroes.use(name)', 'Put a hero variant profile on the local hero. Returns true, or false and the reason.'],
+    off: ['CustomHeroes.off()', 'Take the profile off; every changed number is put back.'],
+    current: ['CustomHeroes.current()', 'The profile in effect (table) or nil.'],
+    list: ['CustomHeroes.list()', 'Every profile (built-in and from ForgeMods\\heroes).'],
+    def: ['CustomHeroes.def(name)', 'One profile table or nil.'],
+    reload: ['CustomHeroes.reload()', 'Read the settings and ForgeMods\\heroes again; returns the count.'],
+    status: ['CustomHeroes.status()', '{ enabled, profile, pawn, taken, cooldowns, perks } for dashboards.'],
+  } },
+  PvPScore: { file: 'pvpscore.lua', names: {
+    table: ['PvPScore.table([mode])', 'Ranked list of players { name, damage, kills, best, builds, deaths, score, value, share, rank } and { mode, meter, solo }. Modes: damage, kills, builder, mvp.'],
+    solo: ['PvPScore.solo()', 'The solo result { score, pct, grade, damage, kills, builds, deaths, pdamage, pkills, pbuilds } for the only player, or nil.'],
+    finish: ['PvPScore.finish(reason)', 'End the run now: log the table, make the stat cards and record the solo best. Returns the cards table, or nil if the run was already finished.'],
+    cards: ['PvPScore.cards()', 'The stat cards being shown ({ list, solo, reason, mode, best, newBest }) or nil.'],
+    best: ['PvPScore.best()', 'The saved best solo result per mission ("TAG|difficulty" -> { score, damage, kills, builds, grade }).'],
+    mode: ['PvPScore.mode()', 'The ranking mode in use.'],
+    reset: ['PvPScore.reset()', 'Forget this run\'s defenses and deaths.'],
+  } },
+  Spectate: { file: 'spectate.lua', names: {
+    next: ['Spectate.next()', 'Move the camera to the next player (only while your hero is down). Returns true, or false and the reason.'],
+    prev: ['Spectate.prev()', 'Move the camera to the previous player.'],
+    free: ['Spectate.free([on])', 'Free camera on or off (toggle when omitted).'],
+    follow: ['Spectate.follow(name)', 'Follow the living teammate whose name contains the text.'],
+    best: ['Spectate.best()', 'Follow the living teammate with the most damage (or the first one).'],
+    active: ['Spectate.active()', 'True while a downed hero is watching someone or the free camera.'],
+    target: ['Spectate.target()', 'Who is being watched (a name, "free camera") or nil.'],
+    state: ['Spectate.state()', 'The internal state { dead, mode, name, free, ... }.'],
+  } },
+  Friends: { file: 'friends.lua', names: {
+    list: ['Friends.list([sortBy])', 'The remembered players { name, first, last, games, fav, note, hero }, sorted by recent, favourites, games or name.'],
+    get: ['Friends.get(name)', 'One remembered player or nil.'],
+    known: ['Friends.known(name)', 'True if the name is remembered.'],
+    fav: ['Friends.fav(name|#, on)', 'Mark or unmark a favourite. Returns true or false and the reason.'],
+    note: ['Friends.note(name|#, text)', 'Set a short note.'],
+    forget: ['Friends.forget(name|#)', 'Remove a player from the list.'],
+    add: ['Friends.add(name)', 'Add a name by hand.'],
+    scan: ['Friends.scan()', 'Look at the players in the game now; returns their names.'],
+    seen: ['Friends.seen()', 'Names of the remembered players who are in the game right now.'],
+  } },
+  Maps: { file: 'maps.lua', names: {
+    run: ['Maps.run("TAG [difficulty] [modes]")', 'Do what the map command does; returns its answer text (nil on failure).'],
+  } },
   ForgeMenu: { file: 'forgemenu.lua', names: {
     page: ['ForgeMenu.page("Title", function() return { {label=fn, enter=fn} } end)', 'Add a page to the Insert menu.'],
     isOpen: ['ForgeMenu.isOpen()', 'True while the menu is open.'],
@@ -123,7 +306,28 @@ const SETTING_HELP = {
   'Forge.Bridge': 'Let test scripts in ForgeMods\\bridge run. Keep 0 normally.',
   'Forge.Structs': 'Struct and list access (obj:array, struct handles, forge.callx). Experimental.',
   'Forge.CrashTest': 'Allow forge.crashtest() so the crash report can be tested.',
+  'Forge.BootCheckSeconds': 'Seconds the game must run before the start counts as good (the boot guard and the crash guard use this window; 5 to 120).',
 };
+
+// Loader functions that live in sub-tables of forge (registered by OpenInfra in proxy.cpp, so they are described here by hand).
+const NAMESPACES = [
+  ['forge.fs: the only files a mod may touch', [
+    ['forge.fs.write(area, name, text)', 'Write ForgeMods\\<area>\\<name>.json atomically. Areas: "replays" (name 1 to 64 characters of A-Z a-z 0-9 _ -, up to 8 MB), "bosses" and "heroes" (data files <name>.lua, lower case names up to 40 characters, up to 256 KB; the mods parse them as data, they are never run) and "bridge" (only the names perf and selftest, up to 512 KB, only while Bridge=1). Returns true, or nil and the reason.'],
+    ['forge.fs.read(area, name)', 'The text of a file in "waves" (lower case names, up to 40 characters, 2 MB), "replays", "bosses" or "heroes"; nil if it does not exist.'],
+    ['forge.fs.list(area)', 'The .json files of "waves" or "replays", or the .lua files of "bosses" or "heroes", as { {name, size, time}, ... }, newest first.'],
+    ['forge.fs.remove(area, name)', 'Delete one recorded replay ("replays") or one data file ("bosses", "heroes"). Nothing else can be deleted.'],
+  ]],
+  ['forge.perf, forge.mods: what the mods cost and what the loader did with them', [
+    ['forge.perf.snapshot([reset])', 'Per-mod cost since the last reset: { uptime, window, frames, frameMs, fps, totalMs, mods = { {name, avgMs, maxMs, hooks, ticks, calls, drawCalls, errors} } }. avgMs is milliseconds per frame, maxMs the worst frame; the time of a nested hook of another mod is charged to that mod. reset = true starts a new window.'],
+    ['forge.perf.errors([sinceSeq])', 'Errors raised by mod code (the last 40) as { {seq, mod, msg, t} }.'],
+    ['forge.mods()', 'What the last load did with every mod file: { {name, state = "loaded" | "failed" | "off" | "guard", error, hooks, ticks, commands, loadMs} }.'],
+  ]],
+  ['forge.guard: the crash guard (see crashguard.lua)', [
+    ['forge.guard.status()', '{ enabled, lastGood, note, disabled = { {mod, time, reason, crash} }, history = { {time, mod, action, reason} } }.'],
+    ['forge.guard.restore("mod" | "all")', 'Release mods the guard switched off (they load at the next reload or start); returns how many.'],
+    ['forge.guard.disable("mod")', 'Switch a mod off through the guard list until it is restored (never the guard itself).'],
+  ]],
+];
 
 // Markdown for the generated API page. `api` comes from extract(); `mods` (optional) is a list of installed helper files.
 function markdown(api) {
@@ -146,13 +350,19 @@ function markdown(api) {
     }
     L.push('');
   }
+  L.push('## Files, cost and crash guard (loader)', '', 'Sub-tables of `forge` that the loader provides; the infrastructure mods `perfprobe.lua`, `replay.lua`, `waves.lua`, `crashguard.lua` and `selftest.lua` are built on them.', '');
+  for (const [title, rows] of NAMESPACES) {
+    L.push('### ' + title, '', '| Call | What it does |', '|---|---|');
+    for (const r of rows) L.push(`| \`${r[0]}\` | ${r[1]} |`);
+    L.push('');
+  }
   L.push('## Helpers from the bundled mods', '', 'These globals exist only while the named mod file is installed and not switched off.', '');
   for (const [h, info] of Object.entries(HELPERS)) {
     L.push(`### ${h} (\`${info.file}\`)`, '', '| Call | What it does |', '|---|---|');
     for (const d of Object.values(info.names)) L.push(`| \`${d[0]}\` | ${d[1]} |`);
     L.push('');
   }
-  L.push('## Safe Lua libraries', '', 'Mods get `string`, `table`, `math`, `utf8`, `coroutine`, the basic functions, and `os.time`, `os.clock`, `os.date`. There are no files, no programs, no `load`, `dofile` or `require`.', '');
+  L.push('## Safe Lua libraries', '', 'Mods get `string`, `table`, `math`, `utf8`, `coroutine`, the basic functions, and `os.time`, `os.clock`, `os.date`. There are no files of your own (only the narrow `forge.fs` areas above and `forge.store`), no programs, no `load`, `dofile` or `require`.', '');
   if (api.settings.length) {
     L.push('## forge.ini settings the loader reads', '', '| Section | Key | Default | Meaning |', '|---|---|---|---|');
     for (const s of api.settings) {

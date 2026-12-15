@@ -1,0 +1,310 @@
+FILE DD_Entryway_03.upk (scratch copy) raw 32889634 unpacked 32889634 wasCompressed false
+HEADER ver=679/2 flags=0x208a0009 names=2216 exports=3673 imports=853 headerSize=354230 exportTable@89658 importTable@65774 depends@339538 netObjects=3523
+WORLD #3672 TheWorld size=140   LEVEL #1028 TheWorld.PersistentLevel size=523816 @1740099
+
+LEVEL FIELD MAP (offsets inside the Level export)
+  [0,4)  NetIndex   [4,40) tagged props (LightmapTotalSize=3797.719)
+  [40,44) owner ref -> TheWorld.PersistentLevel;  [44,48) actor count 357; actor refs [48,1476)
+  FURL {"protocol":"unreal","host":"","map":"DunDefEntry","portal":"","op":[],"port":7777,"valid":1}  [1476,1523)
+  [1523,1527) Model - TheWorld.PersistentLevel.Model_6
+  [1527,1531) ModelComponents - 0 refs
+  [1531,1539) GameSequences - TheWorld.PersistentLevel.Main_Sequence
+  [1539,16123) TextureToInstancesMap - 95 textures, 691 instances x20B
+  [16123,84567) CachedPhysBSPData - 1 elements, 68436 bytes
+  [84567,85791) CachedPhysSMDataMap - 61 entries x20B (BodySetup ref, Scale3D, store index)
+  [85791,475009) PhysStore+PerTri (SMDataStore, PerTriMap, PerTriStore) - not decoded - 389218 bytes
+  [475009,475021) CachedPhysDataVersions[3] - 0x2080390 0x2080390 0x0
+  [475021,475045) Nav/Cover/Pylon list heads - NavListStart=Pylon#2192 NavListEnd=FlightPathNode#902 CoverListStart=null CoverListEnd=null PylonListStart=Pylon#2192 PylonListEnd=Pylon#2192
+  [475045,523816) trailing (precomputed light/visibility etc.) - 48771 bytes, first ints 0 1 -982515712 -978452478
+
+WORLDINFO #3673
+  bPathsRebuilt = true
+  bHasPathNodes = true
+  TimeSeconds = 528219.3
+  RealTimeSeconds = 554725.1
+  AudioTimeSeconds = 554725.1
+  PackedLightAndShadowMapTextureSize = 512
+  Title = "DD_Entryway_03"
+  Author = "Morgan Roberts - Trendy Entertainment 2010"
+  MyMapInfo = #812(TheWorld.PersistentLevel.WorldInfo_5.DunDefMapInfo_0)
+  KillZ = -1200
+  Tag = WorldInfo
+  -- MapInfo #812 DunDefMapInfo
+     bReduceOgresRuthless = false
+     bForceAlternateEnemyGroupScaler = true
+     WaveToStartAt = 2
+     MaxTowerUnits = 80
+     GameInfoClasses = Array[2] 8B f0feffffedffffff
+     WaveScoreMultiplier = 1.2
+     DefaultMissionObjectiveText = "Defend the Eternia Crystal!"
+     GameStatsUITemplate = #-847(DunDefStatUI.UI.GameStatsUI)
+     PIEDifficulty = EGD_RUTHLESS
+     AlternateEnemyGroupScalerMultiplier = 0.52
+     NavMeshGen_StepSize = 40
+     NavMeshGen_MinPolyArea = 750
+
+ACTORS (Level.Actors, 357 slots)
+  BlockingVolume:130  Note:45  Emitter:39  AmbientSound:23  FlightPathNode:23  SkeletalMeshActor:17  LensFlareSource:17  DunDefTowerAllowanceVolume:14  DunDefTowerPreventionRadius:6  DunDefTowerPreventionVolume:6  PlayerStart:5  CameraActor:5  DunDefWaveBillboard:4  DunDefEnemyTargetingPreventionVolume:3  StaticMeshActor:3  StaticMeshCollectionActor:3  StaticLightCollectionActor:2  WorldInfo:1  (null slot):1  Pylon:1  LightmassImportanceVolume:1  PhysicsVolume:1  NavMeshBoundsVolume:1  DunDefMiniMap:1  DunDefCrystalCore:1  HeightFog:1  DunDefForge:1  DunDefTreasureChest:1  DunDefDjinnManager:1
+
+EXPORT CLASSES (count, bytes)
+  SoundNodeWave                                  66    9618899
+  StaticMesh                                     86    6757251
+  Texture2D                                      90    6259324
+  LightMapTexture2D                              24    3900504
+  StaticMeshComponent                           243    2400136
+  Level                                           1     523816
+  BrushComponent                                156     311398
+  Model                                         157     310068
+  NavigationMeshBase                              2     208331
+  InterpTrackMove                                11     190829
+  Polys                                         157     190380
+  RB_BodySetup                                   52     158231
+  DunDef_SeqVar_EnemyWaveEntries                 34     137238
+  DunDef_SeqAct_DisplayTutorialText              46      90436
+  SkeletalMesh                                    2      78827
+  DunDef_SeqAct_EnemyWaveSpawner                 15      74912
+  PointLightComponent                           113      45317
+  SeqAct_GetProperty                             13      42336
+  BlockingVolume                                130      40648
+  SeqCond_CompareBool                            26      40586
+  DunDef_SeqAct_ScaleEnemyWave                   11      36778
+  DunDef_SeqVar_TutorialData                     45      35744
+  Sequence                                       42      35593
+  SeqAct_SetFloat                                24      35005
+  DunDef_SeqCond_IntSwitch                       13      34514
+  Material                                       35      32735
+  LensFlare                                       2      32396
+  DunDef_SeqAct_GiveEquipmentToPlayers           16      30419
+  SeqEvent_SequenceActivated                     38      29988
+  SeqCond_CompareInt                             10      28392
+  SeqAct_Interp                                   9      27363
+  DunDef_SeqAct_RegisterEnemyWaveEntry           15      26040
+  DunDef_SeqAct_BasicActorSpawner                17      25300
+  DunDef_SeqAct_SetWaveBillboardSpawnPoints      15      24885
+  SeqEvent_RemoteEvent                           31      24852
+  DunDef_SeqCond_DifficultySwitch                 9      24335
+  SeqAct_Gate                                    13      22480
+  DunDef_SeqAct_ShowNotification                 18      21191
+  SeqAct_ModifyObjectList                        12      16452
+  StaticMeshCollectionActor                       3      16416
+  SeqAct_ActivateRemoteEvent                     20      16218
+  DunDef_SeqAct_GetMissionSwitchValue            13      16168
+  SeqAct_MultiplyFloat                            8      15912
+  SeqAct_ActorFactoryEx                           2      15401
+  SeqVar_Named                                  165      15384
+  DunDef_SeqAct_GetGameSettings                  13      14936
+  ReachSpec                                      65      13985
+  MaterialExpressionMultiply                     62      13514
+  FlightPathNode                                 23      13370
+  DunDef_SeqAct_SetWaveEntries                    8      13184
+  DecalComponent                                  7      12636
+  DunDef_SeqAct_SetTutorialFlag                  10      12634
+  DunDef_SeqEvent_CustomEvent                    12      12453
+  ParticleSystemComponent                        46      11688
+  UI_TutorialText                                 1      11538
+  SeqAct_PlayMusicTrack                          17      10750
+  SeqCond_CompareFloat                            4      10684
+  DunDef_SeqAct_ScaleFloatForPlayerCount          9      10062
+  DunDef_SeqAct_OpenBuildUI                       4       9082
+  DunDef_SeqAct_OpenKillCountUI                   3       8542
+  Note                                           45       8461
+  Emitter                                        39       8366
+  DunDef_SeqCond_IsDemoMode                       7       8362
+  SeqAct_FinishSequence                          33       8355
+  StaticLightCollectionActor                      2       7816
+  DunDef_SeqAct_ConcatString                      2       7644
+  SeqVar_Object                                  89       7100
+  DunDef_SeqCond_IsHeroTemplate                   4       6948
+  CylinderComponent                              38       6207
+  SkeletalMeshComponent                          20       6078
+  SoundCue                                       55       5820
+  MaterialExpressionTextureSample               105       5764
+  SeqAct_PlaySound                                6       5694
+  DunDef_SeqAct_SetWaveNumber                     5       5550
+  MaterialInstanceConstant                        6       5093
+  UIResolutionContainer                           2       5032
+  MaterialExpressionLinearInterpolate            15       4908
+  DunDef_SeqCond_ShowTutorial                     4       4819
+  SkeletalMeshActor                              17       4782
+  SeqAct_SetBool                                  4       4737
+  SeqAct_Delay                                    4       4624
+  SeqAct_AttachToEvent                            3       4518
+  SeqVar_ObjectList                              22       4456
+  SeqVar_Float                                   27       4392
+  InterpTrackFade                                 5       4240
+  LensFlareSource                                17       4216
+  MaterialExpressionAdd                          20       4131
+  DunDef_SeqAct_ResetEnemyWaveEntries             4       4128
+  AmbientSound                                   23       3841
+  DunDef_SeqAct_SetFinalWaveNumber                3       3705
+  SeqVar_Int                                     29       3668
+  SeqAct_AddFloat                                 2       3556
+  SeqAct_AddInt                                   2       3556
+  LensFlareComponent                             18       3478
+  SeqAct_SetInt                                   2       3356
+  SeqAct_Destroy                                  3       3355
+  ParticleModuleLifetime                         11       3300
+  ParticleModuleSize                             11       3160
+  ParticleModuleSpawn                            12       3132
+  SeqEvent_LevelLoaded                            2       2841
+  ParticleModuleVelocity                          7       2800
+  DunDefTowerAllowanceVolume                     14       2772
+  SeqAct_AIMoveToActor                            1       2747
+  ParticleModuleColorOverLife                     6       2710
+  DunDef_SeqAct_AddMana                           2       2608
+  InterpTrackFloatProp                            6       2586
+  ParticleModuleRequired                         11       2546
+  MaterialExpressionComponentMask                10       2520
+  DunDef_SeqAct_SetTutorialMode                   2       2517
+  ParticleLODLevel                               15       2479
+  PlayerStart                                     5       2470
+  ParticleModuleColorScaleOverLife                5       2381
+  MaterialExpressionConstant                     58       2264
+  DunDef_SeqAct_RefreshWaveEntries                4       2263
+  SequenceFrame                                  10       2257
+  SeqAct_ModifyHealth                             1       2157
+  UIAnimationSeq                                  2       2032
+  ParticleModuleColor                             7       1983
+  DunDef_SeqCond_IsInVolume                       1       1875
+  ParticleSystem                                  6       1843
+  MaterialExpressionPower                         8       1832
+  DunDef_SeqVar_LocalizedString                   7       1739
+  LightmassImportanceVolume                       1       1730
+  UILabel                                         2       1684
+  DunDef_SeqCond_IsPureStrategy                   1       1670
+  SeqAct_SetObject                                1       1646
+  ParticleModuleSizeScale                         5       1641
+  DunDef_SeqAct_GameOver                          2       1602
+  ParticleModuleAcceleration                      6       1600
+  UIImage                                         2       1596
+  DunDef_SeqEvent_SkipToWave                      1       1578
+  SeqEvent_PlayerSpawned                          1       1489
+  SeqAct_ModifyProperty                           2       1488
+  SeqVar_Bool                                    22       1448
+  ParticleModuleLocationPrimitiveCylinder         3       1376
+  DunDef_SeqCond_IsSceneOpen                      1       1314
+  DunDef_SeqAct_AddScore                          1       1304
+  InterpTrackSound                                4       1300
+  PrefabSequence                                  4       1300
+  DunDef_SeqAct_UnlockAchievement                 1       1291
+  DunDef_SeqAct_GameplayMovie                     1       1290
+  UIComp_DrawString                               2       1288
+  InterpData                                      9       1236
+  DunDef_SeqAct_SetMissionObjectiveText           1       1230
+  DunDefTowerPreventionRadius                     7       1220
+  ParticleModuleRotationRate                      4       1200
+  DunDefTowerPreventionVolume                     6       1188
+  InterpTrackEvent                                5       1152
+  DynamicLightEnvironmentComponent               13       1108
+  DunDef_SeqEvent_CoreDeath                       1       1081
+  ParticleSpriteEmitter                          13       1074
+  SeqEvent_Destroyed                              1       1056
+  SeqEvent_Death                                  1       1031
+  AudioComponent                                 24       1028
+  WorldInfo                                       1       1013
+  DunDef_SeqAct_SetActorCollision                 2        994
+  DunDef_SeqAct_RessurectPlayers                  1        992
+  MaterialExpressionAppendVector                  6        988
+  DunDef_SeqAct_SetMixEnemies                     1        933
+  InterpGroup                                    11        928
+  StaticMeshActor                                 4        924
+  DunDef_SeqEvent_PlayerLeft                      1        919
+  DunDef_SeqAct_CheckForLevelUps                  3        913
+  ParticleModuleRotation                          6        894
+  MaterialExpressionConstant3Vector              11        888
+  MaterialExpressionTextureSampleParameter2D      7        840
+  DunDef_SeqAct_SetDifficulty                     1        809
+  MaterialExpressionDotProduct                    3        805
+  DunDef_SeqCond_IsInCombatPhase                  1        795
+  DunDefOgre                                      1        795
+  MaterialExpressionOneMinus                      7        772
+  DunDef_SeqAct_SetCombatPhase                    1        769
+  CameraActor                                     5        742
+  AnimNodeSequence                               17        732
+  MaterialExpressionBumpOffset                    4        731
+  MaterialExpressionDesaturation                  3        716
+  Package                                        57        684
+  InterpTrackDirector                             5        680
+  DunDefWaveBillboard                             4        660
+  ParticleModuleLocationPrimitiveSphere           2        658
+  DunDefCrystalCore                               1        601
+  DunDefEnemyTargetingPreventionVolume            3        594
+  MaterialExpressionVectorParameter               4        528
+  DunDefMiniMap                                   3        498
+  ParticleModuleAccelerationOverLifetime          1        490
+  SoundNodeLooping                               11        484
+  MaterialExpressionFresnel                       3        480
+  MaterialExpressionScalarParameter               4        480
+  DirectionalLightComponent                       1        470
+  DunDef_SeqAct_BankAllDrops                      1        467
+  DunDef_SeqAct_LevelVictory                      1        467
+  ParticleModuleSizeMultiplyLife                  1        465
+  SeqAct_Switch                                   1        465
+  PhysicsVolume                                   1        459
+  InterpGroupDirector                             5        456
+  MaterialExpressionSquareRoot                    4        420
+  ParticleModuleLocation                          2        418
+  DunDefMapInfo                                   1        390
+  SoundNodeRandom                                 4        384
+  MaterialExpressionPanner                        3        380
+  Pylon                                           1        366
+  DunDefForge                                     1        334
+  SeqVar_String                                   5        323
+  NavMeshBoundsVolume                             1        318
+  SequenceFrameWrapped                            3        305
+  SoundNodeModulator                              3        300
+  MaterialExpressionStaticComponentMaskParameter      1        297
+  MaterialExpressionRotator                       4        296
+  SoundNodeAttenuation                            4        288
+  DunDefOgreController                            1        287
+  MaterialExpressionDepthBiasedAlpha              2        284
+  TextComponent                                   2        268
+  UIComp_DrawImage                                2        268
+  ParticleModuleOrientationAxisLock               2        242
+  MaterialExpressionTextureSampleParameterNormal      2        240
+  MaterialExpressionTransform                     2        240
+  MaterialExpressionTextureCoordinate             5        228
+  ParticleModuleSubUV                             1        221
+  BookMark                                        2        200
+  SoundNodeDelay                                  2        200
+  PrefabSequenceContainer                         1        196
+  MaterialExpressionTextureSampleParameterCube      1        188
+  SoundNodeMixer                                  2        168
+  HeightFogComponent                              1        164
+  MaterialExpressionClamp                         1        148
+  HeightFog                                       1        142
+  World                                           1        140
+  DunDefTreasureChest                             1        138
+  MaterialExpressionConstantClamp                 1        136
+  MaterialExpressionConstant4Vector               1        124
+  DunDefDjinnManager                              1        114
+  UIState_Disabled                                7         84
+  UIState_Enabled                                 7         84
+  DunDef_SeqAct_ActivateNetworkEvent              2         80
+  MaterialExpressionDeriveNormalZ                 1         80
+  UITexture                                       2         80
+  MaterialExpressionConstant2Vector               1         68
+  ActorFactoryArchetype                           2         52
+  InterpTrackAnimControl                          4         48
+  MaterialExpressionVertexColor                   4         48
+  UIComp_Event                                    1         44
+  DunDef_SeqAct_AwardWaveCompletion               1         40
+  DunDef_SeqAct_FinishedWaveScaling               1         40
+  DunDef_SeqAct_LoadLevel                         1         40
+  SceneDataStore                                  1         40
+  MaterialExpressionLensFlareRadialDistance       2         24
+  MaterialExpressionReflectionVector              2         24
+  UIDynamicFieldProvider                          1         16
+  MaterialExpressionCameraVector                  1         12
+  MaterialExpressionLensFlareIntensity            1         12
+  MaterialExpressionLensFlareSourceDistance       1         12
+  MaterialExpressionOcclusionPercentage           1         12
+  UISequence                                      1         12
+  UIState_Active                                  1         12
+  UIState_Focused                                 1         12
+
+OBJECTS BY TOP-LEVEL PACKAGE (n, bytes)  [TheWorld = the level itself; others = content copied into this map]
+  TutorialSounds:93/5798846  TheWorld:2617/5575253  FoundriesAndForges_Geo:154/5301327  DunDefSounds:29/3553449  DunDefEnvironment2:221/2567741  DunDefProps:85/1603736  JordansEnvironmentAssets:81/1584640  DunDefMiniMaps:2/1048961  DunDefDecor:40/317657  SFX_Environmental:30/274308  DunDefEnvironment3:17/269246  DunDefProps2:12/245123  Caverns_Geo:4/190588  JordansFinale_AssetsB:15/183866
+
+IMPORTS BY PACKAGE
+  DunDefKismetPrefabs:400  Engine:218  UDKGame:88  JordansGameplay_Assets:12  DunDef_CDT_RuthlessEquipment:10  ForgeArch:9  DunDefCrystalCoreArch:8  EnemyOgre:6  DunDefMisc:6  Textures:6  DunDefPlayers:5  GamepadButtons_360:5  DunDefArabia:4  Generic:4  TreasureChestPlacerMesh:3  BasicTreasureChest_Area1:3  DjinnArchetypes:3  Atlantis_DunDefSharkMan:3  DunDefFonts:3  DunDefEquipment_DLC_Special_Monk:3  DunDefEquipment_DLC_Special_Squire:3  DunDefEquipment_Familiars:3  Environment:3  DunDefCubeMaps:3  DunDefStatUI:3  EngineMaterials:3  Anims:2  Core:2  DunDefSpecial:2  SpiderArchetypes:2  Mesh:2  SFX_UI:2  Summit_Geo:2  EnemyDarkElf:1  EnemyDarkElfMage:1  EnemyDarkElfWarrior:1  EnemyGoblin:1  EnemyKobold:1  EnemyOgreAIController:1  EnemyOrc:1  EnemySkeleton:1  BasicTreasureChest_Arch_Tutorial:1  BasicTreasureChest_PureStrategyArea1:1  WaveBillboardArch:1  bubbles_MAT:1  torchFire_MAT:1  TresureChest_bounds_pa:1  Fire_torch_loop1_Cue:1  BrushedTopology:1  TutorialBG:1  flare_01_o:1  ringsMerge_1_2_3_o:1  ringsMerge_4_5_6_o:1  Chains_COLOR:1  Chains_NRM:1

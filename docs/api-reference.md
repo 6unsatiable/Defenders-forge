@@ -85,6 +85,35 @@ Live handles for lists. Switch on with `Structs=1`.
 | `list:resize(n)` | Grow (zeroed items) or cut to n items. |
 | `list:list()` | A Lua table of the items. |
 
+## Files, cost and crash guard (loader)
+
+Sub-tables of `forge` that the loader provides; the infrastructure mods `perfprobe.lua`, `replay.lua`, `waves.lua`, `crashguard.lua` and `selftest.lua` are built on them.
+
+### forge.fs: the only files a mod may touch
+
+| Call | What it does |
+|---|---|
+| `forge.fs.write(area, name, text)` | Write ForgeMods\<area>\<name>.json atomically. Areas: "replays" (name 1 to 64 characters of A-Z a-z 0-9 _ -, up to 8 MB), "bosses" and "heroes" (data files <name>.lua, lower case names up to 40 characters, up to 256 KB; the mods parse them as data, they are never run) and "bridge" (only the names perf and selftest, up to 512 KB, only while Bridge=1). Returns true, or nil and the reason. |
+| `forge.fs.read(area, name)` | The text of a file in "waves" (lower case names, up to 40 characters, 2 MB), "replays", "bosses" or "heroes"; nil if it does not exist. |
+| `forge.fs.list(area)` | The .json files of "waves" or "replays", or the .lua files of "bosses" or "heroes", as { {name, size, time}, ... }, newest first. |
+| `forge.fs.remove(area, name)` | Delete one recorded replay ("replays") or one data file ("bosses", "heroes"). Nothing else can be deleted. |
+
+### forge.perf, forge.mods: what the mods cost and what the loader did with them
+
+| Call | What it does |
+|---|---|
+| `forge.perf.snapshot([reset])` | Per-mod cost since the last reset: { uptime, window, frames, frameMs, fps, totalMs, mods = { {name, avgMs, maxMs, hooks, ticks, calls, drawCalls, errors} } }. avgMs is milliseconds per frame, maxMs the worst frame; the time of a nested hook of another mod is charged to that mod. reset = true starts a new window. |
+| `forge.perf.errors([sinceSeq])` | Errors raised by mod code (the last 40) as { {seq, mod, msg, t} }. |
+| `forge.mods()` | What the last load did with every mod file: { {name, state = "loaded" | "failed" | "off" | "guard", error, hooks, ticks, commands, loadMs} }. |
+
+### forge.guard: the crash guard (see crashguard.lua)
+
+| Call | What it does |
+|---|---|
+| `forge.guard.status()` | { enabled, lastGood, note, disabled = { {mod, time, reason, crash} }, history = { {time, mod, action, reason} } }. |
+| `forge.guard.restore("mod" | "all")` | Release mods the guard switched off (they load at the next reload or start); returns how many. |
+| `forge.guard.disable("mod")` | Switch a mod off through the guard list until it is restored (never the guard itself). |
+
 ## Helpers from the bundled mods
 
 These globals exist only while the named mod file is installed and not switched off.
@@ -102,6 +131,264 @@ These globals exist only while the named mod file is installed and not switched 
 | `ForgeNet.isLocalPawn(pawn)` | True if the pawn is your own hero. |
 | `ForgeNet.hostOnly(what)` | Logs and returns false on a client, true otherwise. |
 
+### PerfProbe (`perfprobe.lua`)
+
+| Call | What it does |
+|---|---|
+| `PerfProbe.sample()` | Take a sample now (closes the measuring window) and return it. |
+| `PerfProbe.last()` | The newest sample: { uptime, window, frames, frameMs, fps, totalMs, mods = { {name, avgMs, maxMs, hooks, ticks, calls, drawCalls, errors}, ... } } sorted by cost. |
+| `PerfProbe.history()` | The kept samples as { time, totalMs, frameMs, fps }. |
+| `PerfProbe.totalMs()` | Milliseconds per frame all mods cost in the newest sample. |
+| `PerfProbe.cost("modname")` | The newest sample's row for one mod, or nil. |
+| `PerfProbe.file()` | { ok, why, writes }: whether bridge\perf.json is being written. |
+
+### WaveScripts (`waves.lua`)
+
+| Call | What it does |
+|---|---|
+| `WaveScripts.list()` | Names of the scripts in ForgeMods\waves. |
+| `WaveScripts.check("name")` | Read and check a script: returns the checked script or nil and a list of problems. |
+| `WaveScripts.load("name")` | Load a script (true) or fail with a list of problems (false, list). |
+| `WaveScripts.stop()` | Unload the script and clear its multipliers; returns its name. |
+| `WaveScripts.current()` | The loaded script's name and its checked table. |
+| `WaveScripts.status()` | { name, title, waves, waiting, enabled, wave, info } for dashboards. |
+
+### Replay (`replay.lua`)
+
+| Call | What it does |
+|---|---|
+| `Replay.event("mod" | "error", modname, text)` | Add an event to the replay being recorded (other mods can put their own events on the timeline). |
+| `Replay.save()` | Write the replay file now. |
+| `Replay.current()` | The recording in progress (id, started, map, events...) or nil. |
+| `Replay.list()` | The files in ForgeMods\replays: { {name, size, time}, ... } newest first. |
+
+### CrashGuard (`crashguard.lua`)
+
+| Call | What it does |
+|---|---|
+| `CrashGuard.status()` | { enabled, lastGood, note, disabled = { {mod, time, reason, crash} }, history = {...} } from the loader. |
+| `CrashGuard.disabled()` | Names of the mods the guard switched off. |
+| `CrashGuard.restore("mod" | "all")` | Allow switched-off mods again (and reload the mods unless the setting says not to); returns how many were released. |
+
+### SelfTest (`selftest.lua`)
+
+| Call | What it does |
+|---|---|
+| `SelfTest.run()` | Run the self-test (the results are logged when it is done); false if it is already running. |
+| `SelfTest.results()` | The last run: { time, summary, counts, results = { {kind, name, detail}, ... } }. |
+
+### ItemSorter (`itemsorter.lua`)
+
+| Call | What it does |
+|---|---|
+| `ItemSorter.sort([preset])` | Sort the item box (locked items keep their place); runs in steps, returns false if it could not start. |
+| `ItemSorter.undo()` | Put the order from before the last sort back. |
+| `ItemSorter.view([preset], callback)` | Read the box and call back with the records in the order the preset would give (nothing changes). |
+| `ItemSorter.fav(id, bool)` | Mark or unmark a favourite by item identity ("EquipmentID1:EquipmentID2"). |
+| `ItemSorter.isFav(item)` | True when the item is a favourite. |
+| `ItemSorter.tagOf(item)` | The item's tag text or nil. |
+| `ItemSorter.busy()` | True while a sort or scan is running. |
+
+### ShoppingList (`shoppinglist.lua`)
+
+| Call | What it does |
+|---|---|
+| `ShoppingList.rank([difficulty 0-5])` | The ranked missions { {m = mission, q, per, waves, obs}, ... } once the game data was read (shop reload / any shop command), else nil. |
+| `ShoppingList.wants()` | The wants list { {pat, kind, tier, count, have, done}, ... } (edit then use the shop command to save). |
+| `ShoppingList.add(word, ...)` | Add a want, same words as shop add. |
+| `ShoppingList.go([rank], [difficulty])` | Start the ranked mission through the map command. |
+
+### Blueprint (`blueprint.lua`)
+
+| Call | What it does |
+|---|---|
+| `Blueprint.save(name, [note])` | Save your defenses relative to where you stand. |
+| `Blueprint.place(name, [here|saved], [rotation], [mirror])` | Build a blueprint through layout.lua (host only). |
+| `Blueprint.names()` | Sorted blueprint names. |
+| `Blueprint.estimate(name)` | { total, units, mana, unitsFree, affordable, short, missing, byType } or nil, reason. |
+| `Blueprint.get(name)` | The stored blueprint table. |
+
+### EffOverlay (`effoverlay.lua`)
+
+| Call | What it does |
+|---|---|
+| `EffOverlay.rows()` | The current rows { {name, n, mana, dmg, eff}, ... }, the totals { mana, dmg } and the suggestion lines. |
+
+### Minimap (`minimap.lua`)
+
+| Call | What it does |
+|---|---|
+| `Minimap.marks()` | The markers drawn: { {kind, dx, dy}, ... } relative to you (game units). |
+
+### HeroSwap (`heroswap.lua`)
+
+| Call | What it does |
+|---|---|
+| `HeroSwap.choose(nameOrNumber, [quiet])` | Choose the hero for the next level. |
+| `HeroSwap.chosen()` | The chosen hero object, or nil (the game default). maps.lua calls this. |
+| `HeroSwap.now([nameOrNumber])` | Choose and restart the current mission with that hero (confirm by repeating). |
+| `HeroSwap.list()` | The loaded heroes { {i, obj, name, level, class}, ... }. |
+| `HeroSwap.name()` | The chosen hero's name or nil. |
+
+### ResumeRun (`resume.lua`)
+
+| Call | What it does |
+|---|---|
+| `ResumeRun.resume([n])` | Start the n-th remembered mission (default the last). |
+| `ResumeRun.history()` | The remembered missions, newest first. |
+| `ResumeRun.current()` | What the running level is { tag, diff, survival, pure, mix, mayhem, hardcore, hero, name } or nil. |
+
+### Progress (`forgeprogress.lua`)
+
+| Call | What it does |
+|---|---|
+| `Progress.on(event, fn, owner)` | Subscribe to run events (level, runstart, wavestart, wave, kill, death, drop, tower, victory, gameover, runend); one handler per event and owner. A mod that loads before forgeprogress.lua queues the call in ProgressLater. |
+| `Progress.emit(event, ...)` | Call every handler of an event (each under pcall). |
+| `Progress.run()` | The current run { t0, started, tag, diff, final, wave, waves, kills, bosses, deaths, towers, drops, victory, gameover, ended } or nil. |
+| `Progress.endRun(reason)` | End the current run now (emits runend). |
+| `Progress.isHost()` | True for a single player or the host. |
+| `Progress.tierOf(grade)` | Rarity name (junk to legendary) of a quality grade 0 to 12. |
+| `Progress.tierIndex(name)` | Position of a rarity name, 1 (junk) to 6 (legendary). |
+
+### Perks (`perks.lua`)
+
+| Call | What it does |
+|---|---|
+| `Perks.bonus(kind)` | The combined bonus now: a multiplier for dmg tdmg hp thp mana luck speed learner, a damage-taken factor for armor, % of max health per second for regen (perks plus temporary boons, capped). |
+| `Perks.points()` | Unspent perk points. |
+| `Perks.award(n, [why], [quiet])` | Give perk points (fractions are kept and added up). |
+| `Perks.level(id)` | Level of a perk. |
+| `Perks.buy(id)` | Buy the next level; returns true or false and the reason. |
+| `Perks.respec([confirm])` | Refund every perk (a share is lost, setting); asks twice unless confirm is true. |
+| `Perks.temp(owner, kind, value)` | A temporary bonus owned by a mod (roguelike boons); removed with clearTemp, composed with the perks and capped. |
+| `Perks.clearTemp(owner)` | Remove a mod's temporary bonuses. |
+| `Perks.list()` | The perk tree (id, name, tier, kind, max, per, req). |
+| `Perks.state()` | The saved state { points, spent, earned, runs, levels }. |
+| `Perks.restore()` | Put every value the perks changed back (used when switched off). |
+| `Perks.summary()` | One line of text: points, earned, spent, runs (with the title in front). |
+
+### Ach (`achievements.lua`)
+
+| Call | What it does |
+|---|---|
+| `Ach.bump(stat, [n])` | Add to a counter and unlock what it reaches. |
+| `Ach.max(stat, v)` | Raise a counter to v if it is higher. |
+| `Ach.min(stat, v)` | Lower a best-time counter (fastest_win) to v if it is lower. |
+| `Ach.stat(stat)` | A counter's value. |
+| `Ach.title()` | The title you wear ("" for none). |
+| `Ach.unlocked(id)` | True if the achievement is unlocked. |
+| `Ach.list()` | The achievement definitions. |
+| `Ach.onUnlock(fn)` | Call fn(definition) whenever one unlocks. |
+| `Ach.grantTitle(title, [source])` | Give a title that is not tied to an achievement (challenge rewards). |
+
+### Rogue (`roguelike.lua`)
+
+| Call | What it does |
+|---|---|
+| `Rogue.status()` | One line describing the run. |
+| `Rogue.active()` | True while a run is in progress. |
+| `Rogue.run()` | The run table (seed, cols, step, phase, gold, lives, boons...) or nil. |
+
+### Challenges (`challenges.lua`)
+
+| Call | What it does |
+|---|---|
+| `Challenges.today()` | Today's daily challenge { kind, key, obj, target, muts, reward }. |
+| `Challenges.week()` | This week's challenge. |
+| `Challenges.progress(kind)` | progress, target, done for "daily" or "weekly". |
+
+### Pity (`challenges.lua`)
+
+| Call | What it does |
+|---|---|
+| `Pity.misses()` | Drops below the chosen rarity since the last good one. |
+| `Pity.bonus()` | The item quality bonus the pity timer gives now (a fraction). |
+| `Pity.refresh()` | Apply the pity factor through ForgeMult again. |
+
+### ForgeDefs (`commondefs.lua`)
+
+| Call | What it does |
+|---|---|
+| `ForgeDefs.parse(text)` | Read a data file (a Lua table literal, optionally after `return`) without running it. Returns the table, or nil and "line N: why". Variables, calls, operators and functions are refused. |
+| `ForgeDefs.serialize(table)` | Text for a data file ("return { ... }", keys sorted; numbers, text, booleans and nested tables only). |
+| `ForgeDefs.read(area, name)` | Read and parse ForgeMods\<area>\<name>.lua (area "bosses" or "heroes"): the table, or nil and the reason. |
+| `ForgeDefs.write(area, name, table)` | Serialize and write a data file through forge.fs. Returns true, or nil and the reason. |
+| `ForgeDefs.list(area)` | The file names (no .lua) in "bosses" or "heroes", alphabetical. |
+| `ForgeDefs.remove(area, name)` | Delete one data file. Returns true or false. |
+
+### CustomEnemies (`customenemies.lua`)
+
+| Call | What it does |
+|---|---|
+| `CustomEnemies.spawn(name, [count], [position])` | Spawn custom enemies or a custom boss in front of the hero (host only). Returns how many were made, or 0 and the reason. |
+| `CustomEnemies.apply(enemy, name)` | Turn an enemy object into the named custom enemy or boss (health, damage, speed, size, look, phases). Returns true, or false and the reason. waves.lua and bossevents.lua use it. |
+| `CustomEnemies.def(name)` | The definition { id, name, base, health, damage, speed, scale, golden, tint, resist, title, bar, phases, boss, source } for "brute" or "custom:brute"; nil if unknown. |
+| `CustomEnemies.list()` | Every definition (built-in variants and files), in order. |
+| `CustomEnemies.reload()` | Read the built-in settings and ForgeMods\bosses again; returns the number of definitions. |
+| `CustomEnemies.template(name)` | The stock archetype a custom enemy is built on (what the wave spawner creates), or nil. |
+| `CustomEnemies.baseClass(name)` | The stock enemy name it is built on ("Orc"), or nil. |
+| `CustomEnemies.bosses()` | The live custom bosses as { name, frac, phase, shield, dmg, adds }. |
+| `CustomEnemies.onEvent(fn)` | Call fn(event, record) for "spawn", "phase" and "died". |
+| `CustomEnemies.errors()` | File name -> why a file in ForgeMods\bosses could not be used. |
+| `CustomEnemies.forcePhase(n)` | Run phase n of every live boss now (a debugging aid). |
+
+### CustomHeroes (`customheroes.lua`)
+
+| Call | What it does |
+|---|---|
+| `CustomHeroes.use(name)` | Put a hero variant profile on the local hero. Returns true, or false and the reason. |
+| `CustomHeroes.off()` | Take the profile off; every changed number is put back. |
+| `CustomHeroes.current()` | The profile in effect (table) or nil. |
+| `CustomHeroes.list()` | Every profile (built-in and from ForgeMods\heroes). |
+| `CustomHeroes.def(name)` | One profile table or nil. |
+| `CustomHeroes.reload()` | Read the settings and ForgeMods\heroes again; returns the count. |
+| `CustomHeroes.status()` | { enabled, profile, pawn, taken, cooldowns, perks } for dashboards. |
+
+### PvPScore (`pvpscore.lua`)
+
+| Call | What it does |
+|---|---|
+| `PvPScore.table([mode])` | Ranked list of players { name, damage, kills, best, builds, deaths, score, value, share, rank } and { mode, meter, solo }. Modes: damage, kills, builder, mvp. |
+| `PvPScore.solo()` | The solo result { score, pct, grade, damage, kills, builds, deaths, pdamage, pkills, pbuilds } for the only player, or nil. |
+| `PvPScore.finish(reason)` | End the run now: log the table, make the stat cards and record the solo best. Returns the cards table, or nil if the run was already finished. |
+| `PvPScore.cards()` | The stat cards being shown ({ list, solo, reason, mode, best, newBest }) or nil. |
+| `PvPScore.best()` | The saved best solo result per mission ("TAG|difficulty" -> { score, damage, kills, builds, grade }). |
+| `PvPScore.mode()` | The ranking mode in use. |
+| `PvPScore.reset()` | Forget this run's defenses and deaths. |
+
+### Spectate (`spectate.lua`)
+
+| Call | What it does |
+|---|---|
+| `Spectate.next()` | Move the camera to the next player (only while your hero is down). Returns true, or false and the reason. |
+| `Spectate.prev()` | Move the camera to the previous player. |
+| `Spectate.free([on])` | Free camera on or off (toggle when omitted). |
+| `Spectate.follow(name)` | Follow the living teammate whose name contains the text. |
+| `Spectate.best()` | Follow the living teammate with the most damage (or the first one). |
+| `Spectate.active()` | True while a downed hero is watching someone or the free camera. |
+| `Spectate.target()` | Who is being watched (a name, "free camera") or nil. |
+| `Spectate.state()` | The internal state { dead, mode, name, free, ... }. |
+
+### Friends (`friends.lua`)
+
+| Call | What it does |
+|---|---|
+| `Friends.list([sortBy])` | The remembered players { name, first, last, games, fav, note, hero }, sorted by recent, favourites, games or name. |
+| `Friends.get(name)` | One remembered player or nil. |
+| `Friends.known(name)` | True if the name is remembered. |
+| `Friends.fav(name|#, on)` | Mark or unmark a favourite. Returns true or false and the reason. |
+| `Friends.note(name|#, text)` | Set a short note. |
+| `Friends.forget(name|#)` | Remove a player from the list. |
+| `Friends.add(name)` | Add a name by hand. |
+| `Friends.scan()` | Look at the players in the game now; returns their names. |
+| `Friends.seen()` | Names of the remembered players who are in the game right now. |
+
+### Maps (`maps.lua`)
+
+| Call | What it does |
+|---|---|
+| `Maps.run("TAG [difficulty] [modes]")` | Do what the map command does; returns its answer text (nil on failure). |
+
 ### ForgeMenu (`forgemenu.lua`)
 
 | Call | What it does |
@@ -112,17 +399,18 @@ These globals exist only while the named mod file is installed and not switched 
 
 ## Safe Lua libraries
 
-Mods get `string`, `table`, `math`, `utf8`, `coroutine`, the basic functions, and `os.time`, `os.clock`, `os.date`. There are no files, no programs, no `load`, `dofile` or `require`.
+Mods get `string`, `table`, `math`, `utf8`, `coroutine`, the basic functions, and `os.time`, `os.clock`, `os.date`. There are no files of your own (only the narrow `forge.fs` areas above and `forge.store`), no programs, no `load`, `dofile` or `require`.
 
 ## forge.ini settings the loader reads
 
 | Section | Key | Default | Meaning |
 |---|---|---|---|
 | `[Forge]` | `CrashTest` | 0 | Allow forge.crashtest() so the crash report can be tested. |
+| `[Forge]` | `Bridge` | 0 | Let test scripts in ForgeMods\bridge run. Keep 0 normally. |
 | `[Forge]` | `SafeMode` | 0 |  |
 | `[Forge]` | `Structs` | 0 | Struct and list access (obj:array, struct handles, forge.callx). Experimental. |
-| `[Forge]` | `Bridge` | 0 | Let test scripts in ForgeMods\bridge run. Keep 0 normally. |
 | `[Forge]` | `SkipLauncher` | 1 | Press Play on the launcher automatically (1 = yes). |
+| `[Forge]` | `BootCheckSeconds` | 20 | Seconds the game must run before the start counts as good (the boot guard and the crash guard use this window; 5 to 120). |
 | `[Forge]` | `AutoSafeMode` | 0 |  |
 | `[Forge]` | `SkipIntro` | 1 | Hide the startup videos while the game starts (1 = yes). |
 

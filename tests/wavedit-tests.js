@@ -82,6 +82,11 @@ function coreTests() {
   bad(s => { s.waves = new Array(201).fill(core.defaultWave()); }, /1 to 200 waves/, '201 waves refused');
   bad(s => { s.waves[0].groups[0].enemy = 'Dragon'; }, /unknown enemy/, 'unknown enemy refused');
   bad(s => { s.waves[0].groups[0].enemy = '__proto__'; }, /unknown enemy/, 'proto enemy refused');
+  bad(s => { s.waves[0].groups[0].enemy = 'custom:'; }, /unknown enemy/, 'empty custom name refused');
+  bad(s => { s.waves[0].groups[0].enemy = 'custom:a b'; }, /unknown enemy/, 'custom name with a space refused');
+  bad(s => { s.waves[0].groups[0].enemy = 'custom:' + 'x'.repeat(33); }, /unknown enemy/, 'custom name over 32 characters refused');
+  { const sc = good(); sc.waves[0].groups[0].enemy = 'custom:Brute_2'; const r = core.normalize(sc); check('custom enemy name accepted', r.ok !== false && r.script && r.script.waves[0].groups[0].enemy === 'custom:Brute_2'); }
+
   bad(s => { s.waves[0].groups[0].count = 0; }, /count/, 'count 0 refused');
   bad(s => { s.waves[0].groups[0].count = 501; }, /count/, 'count 501 refused');
   bad(s => { s.waves[0].groups[0].count = 2.5; }, /whole number/, 'fractional count refused');

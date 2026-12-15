@@ -1,0 +1,22 @@
+{
+  "name": "Tiny Arena",
+  "id": "FG_TinyArena",
+  "skeleton": "DD_Entryway_03",
+  "lighting": "dynamic",
+  "objective": "Defend the crystal in the tiny arena!",
+  "waves": { "final": 4 },
+  "rooms": [
+    { "center": [64, 64], "size": [2048, 2048] }
+  ],
+  "playerStart": { "pos": [-576, 64], "yaw": 0 },
+  "crystal": { "pos": [576, 64] },
+  "spawns": [
+    { "pos": [64, 832] },
+    { "pos": [64, -704] }
+  ],
+  "props": [
+    { "mesh": "cube", "pos": [-192, -320], "scale": 0.5, "material": "wood" },
+    { "mesh": "cube", "pos": [-192, 448], "scale": 0.5, "material": "wood" },
+    { "mesh": "DunDefEnvironment2.Mesh.Pipe_LampShape1_HI", "pos": [320, 320], "yaw": 45 }
+  ]
+}

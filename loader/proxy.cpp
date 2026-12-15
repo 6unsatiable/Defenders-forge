@@ -26,6 +26,7 @@ extern "C" {
 
 static HMODULE real = nullptr;
 static wchar_t gameDir[MAX_PATH], modsDir[MAX_PATH], iniPath[MAX_PATH];
+static wchar_t bridgeDir[MAX_PATH];                 // ForgeMods\bridge
 static wchar_t markerPath[MAX_PATH];            // ForgeMods\forge.booting: present while the game is still starting up
 static volatile LONG crashSeen = 0;             // a fatal error was reported this run (the boot marker then stays)
 static bool safeModeAuto = false;               // the boot guard switched safe mode on for this run
@@ -328,6 +329,21 @@ static bool loadingMods = false; // hooks, commands and per-frame code can only 
 struct DepthGuard { bool& flag; int& d; DepthGuard(int& dd, bool& f) : flag(f), d(dd) { d++; } ~DepthGuard() { d--; flag = false; } };
 
 static std::string* bridgeOut = nullptr; // set while a bridge request runs
+
+// ---- per-mod cost (forge.perf): time spent in each mod's hooks, per-frame code, timers and commands, measured around every Lua call.
+// Time spent in a nested hook of another mod is charged to that mod, not to the caller.
+struct ModStat { double sum = 0, mx = 0, frame = 0, drawSum = 0; int calls = 0, errors = 0, draws = 0, drawFrame = 0; };
+static std::unordered_map<std::string, ModStat> modStats;
+static const std::string* statOwner = nullptr;       // the mod whose Lua code runs right now (for counting canvas draws)
+static double childMs = 0;                           // time of nested Lua calls inside the call being timed
+static int perfFrames = 0; static double perfDtSum = 0, perfWindowStart = 0, perfLastFrame = 0, perfStartTime = 0;
+struct ErrRec { long seq; std::string mod, msg; double t; };
+static std::vector<ErrRec> errRing; static long errSeq = 0;      // the last 40 errors raised by mod code
+static std::vector<std::string> tickMods;                        // the mod of every per-frame callback (parallel to `ticks`)
+static std::unordered_map<std::string, std::string> cmdOwner;    // console command -> the mod that registered it
+struct ModInfo { std::string name, state, error; int hooks = 0, ticks = 0, commands = 0; double loadMs = 0; };
+static std::vector<ModInfo> modInfos;                            // what the last (re)load did with each mod file
+static double QpcSeconds() { static LARGE_INTEGER f{}; if (!f.QuadPart) QueryPerformanceFrequency(&f); LARGE_INTEGER n; QueryPerformanceCounter(&n); return double(n.QuadPart) / double(f.QuadPart); }
 static const char* OBJ = "Forge.Object";
 static const char* CALL = "Forge.Call";
 
@@ -1327,6 +1343,7 @@ static int f_command(lua_State* L) {
   luaL_checktype(L, 2, LUA_TFUNCTION);
   lua_pushvalue(L, 2);
   commands[name] = luaL_ref(L, LUA_REGISTRYINDEX);
+  cmdOwner[name] = currentMod;
   return 0;
 }
 static int f_tick(lua_State* L) {
@@ -1334,6 +1351,7 @@ static int f_tick(lua_State* L) {
   luaL_checktype(L, 1, LUA_TFUNCTION);
   lua_pushvalue(L, 1);
   ticks.push_back(luaL_ref(L, LUA_REGISTRYINDEX));
+  tickMods.push_back(currentMod);
   return 0;
 }
 // every live object of a class (and its subclasses), templates excluded
@@ -1447,6 +1465,12 @@ static int DoCall(lua_State* L, bool extended) {
   for (int i = 0; i < given; i++)
     if (!lua_isnil(L, 3 + i)) SetValue(L, params[i].second, parms.data() + params[i].first, 3 + i, true);
   lastCallFn = fn; lastCallObj = obj;
+  if (statOwner) { // a canvas draw call is counted for the mod that made it (the function name is looked at once per function)
+    static std::unordered_map<uintptr_t, char> isDraw;
+    auto d = isDraw.find(fn);
+    if (d == isDraw.end()) d = isDraw.emplace(fn, Lower(NameOf(fn)).compare(0, 4, "draw") == 0 ? 1 : 0).first;
+    if (d->second) modStats[*statOwner].drawFrame++;
+  }
   CallProcessEvent((void*)obj, fn, parms.data());
   luaL_checkstack(L, (int)params.size() + 8, "too many values");
   for (int i = 0; i < given; i++) // out parameters that were handed in as tables or handles get the result written back
@@ -1463,7 +1487,7 @@ static int DoCall(lua_State* L, bool extended) {
 static int f_call(lua_State* L) { return DoCall(L, false); }
 static int f_callx(lua_State* L) { RequireStructs(L); return DoCall(L, true); }
 
-static bool CallLua(int ref, int args, const char* what);
+static bool CallLua(int ref, int args, const char* what, const std::string* owner = nullptr, const std::string* statName = nullptr);
 // ---- timers: forge.timer(seconds, fn) once, forge.every(seconds, fn) repeating, forge.cancel(id)
 struct Timer { int id; double due, every; int ref; std::string mod; bool dead; };
 static std::vector<Timer> timers;
@@ -2052,6 +2076,451 @@ static void OpenSettings(lua_State* L) { // forge.settings: natives first, then 
   }
 }
 
+// ================================================================ crash guard, files, per-mod cost (forge.guard, forge.fs, forge.perf, forge.mods)
+// Crash guard: when the previous start crashed inside the boot window (forge.booting left behind AND a crash report written after
+// that start), the mod blamed by the report (or, with no mod code involved, the newest mod file changed since the last good start) is
+// switched off for the next runs. State: ForgeMods\crashguard.json. Settings (settings.ini [crashguard]): enabled, max_disabled, retry_on_edit.
+static long long EpochOf(const FILETIME& ft) { return (long long)(((ULONGLONG)ft.dwHighDateTime << 32 | ft.dwLowDateTime) / 10000000ULL) - 11644473600LL; }
+static std::wstring ForgeBase() { std::wstring b(modsDir); return b.substr(0, b.rfind(L'\\')); }
+
+struct JV { char t = 'n'; std::string s; double n = 0; std::vector<JV> a; std::vector<std::pair<std::string, JV>> o;
+  const JV* get(const char* k) const { for (auto& kv : o) if (kv.first == k) return &kv.second; return nullptr; } };
+static void JSkip(const char*& p, const char* e) { while (p < e && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) p++; }
+static bool JStr(const char*& p, const char* e, std::string& out) {
+  if (p >= e || *p != '"') return false;
+  p++;
+  while (p < e && *p != '"') {
+    if (*p == '\\' && p + 1 < e) {
+      p++;
+      if (*p == 'n') out += '\n'; else if (*p == 't') out += '\t'; else if (*p == 'r') out += '\r';
+      else if (*p == 'u' && p + 4 < e) { unsigned v = 0; for (int i = 1; i <= 4; i++) { char c = p[i]; v = v * 16 + (c >= 'a' ? c - 'a' + 10 : c >= 'A' ? c - 'A' + 10 : c - '0'); } out += v < 128 ? (char)v : '?'; p += 4; }
+      else out += *p;
+      p++;
+    } else out += *p++;
+  }
+  if (p >= e) return false;
+  p++;
+  return out.size() < 4000;
+}
+static bool JParse(const char*& p, const char* e, JV& v, int depth) {
+  if (depth > 8) return false;
+  JSkip(p, e);
+  if (p >= e) return false;
+  if (*p == '{') {
+    v.t = 'o'; p++; JSkip(p, e);
+    if (p < e && *p == '}') { p++; return true; }
+    for (;;) {
+      JSkip(p, e); std::string k; if (!JStr(p, e, k)) return false;
+      JSkip(p, e); if (p >= e || *p != ':') return false; p++;
+      JV c; if (!JParse(p, e, c, depth + 1)) return false;
+      v.o.emplace_back(k, std::move(c)); if (v.o.size() > 400) return false;
+      JSkip(p, e); if (p < e && *p == ',') { p++; continue; }
+      if (p < e && *p == '}') { p++; return true; }
+      return false;
+    }
+  }
+  if (*p == '[') {
+    v.t = 'a'; p++; JSkip(p, e);
+    if (p < e && *p == ']') { p++; return true; }
+    for (;;) {
+      JV c; if (!JParse(p, e, c, depth + 1)) return false;
+      v.a.push_back(std::move(c)); if (v.a.size() > 400) return false;
+      JSkip(p, e); if (p < e && *p == ',') { p++; continue; }
+      if (p < e && *p == ']') { p++; return true; }
+      return false;
+    }
+  }
+  if (*p == '"') { v.t = 's'; return JStr(p, e, v.s); }
+  if (e - p >= 4 && !strncmp(p, "true", 4)) { v.t = 'b'; v.n = 1; p += 4; return true; }
+  if (e - p >= 5 && !strncmp(p, "false", 5)) { v.t = 'b'; v.n = 0; p += 5; return true; }
+  if (e - p >= 4 && !strncmp(p, "null", 4)) { v.t = 'n'; p += 4; return true; }
+  char* end = nullptr; double d = strtod(p, &end);
+  if (end == p) return false;
+  v.t = 'd'; v.n = d; p = end; return true;
+}
+static std::string JEsc(const std::string& s) {
+  std::string o = "\"";
+  for (unsigned char c : s) { if (c == '"' || c == '\\') { o += '\\'; o += (char)c; } else if (c < 32) { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); o += b; } else if (c > 126) o += '?'; else o += (char)c; }
+  return o + "\"";
+}
+
+struct GuardEntry { std::string mod, reason, crash; long long time = 0; };
+struct GuardHist { long long time = 0; std::string mod, action, reason; };
+static std::mutex guardLock;
+static std::vector<GuardEntry> guardDisabled;
+static std::vector<GuardHist> guardHist;
+static long long guardLastGood = 0;
+static std::string guardNote;            // what the guard did at this start (shown by the menu)
+static std::wstring GuardPath() { return ForgeBase() + L"\\crashguard.json"; }
+static std::string ReadWhole(const std::wstring& path, size_t cap) {
+  std::string t;
+  if (FILE* f = _wfopen(path.c_str(), L"rb")) { char b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, f)) && t.size() < cap) t.append(b, n); fclose(f); }
+  return t;
+}
+static bool WriteAtomic(const std::wstring& path, const char* data, size_t n) {
+  std::wstring tmp = path + L".tmp";
+  FILE* f = _wfopen(tmp.c_str(), L"wb");
+  if (!f) return false;
+  bool ok = fwrite(data, 1, n, f) == n;
+  ok = (fclose(f) == 0) && ok;
+  if (!ok) { DeleteFileW(tmp.c_str()); return false; }
+  return MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;   // no write-through: a disk flush every second (perf.json) would cost a frame hitch
+}
+static void GuardLoad() { // caller holds guardLock
+  guardDisabled.clear(); guardHist.clear(); guardLastGood = 0;
+  std::string t = ReadWhole(GuardPath(), 1u << 20);
+  if (t.empty()) return;
+  const char* p = t.c_str(); JV root;
+  if (!JParse(p, p + t.size(), root, 0) || root.t != 'o') { Log("crashguard.json could not be read; starting with an empty guard list"); return; }
+  if (const JV* g = root.get("lastGood")) guardLastGood = (long long)g->n;
+  if (const JV* d = root.get("disabled")) for (auto& e : d->a) {
+    GuardEntry x; const JV* m = e.get("mod"); if (!m || m->s.empty()) continue;
+    x.mod = m->s; if (const JV* r = e.get("reason")) x.reason = r->s; if (const JV* c = e.get("crash")) x.crash = c->s; if (const JV* tm = e.get("time")) x.time = (long long)tm->n;
+    guardDisabled.push_back(x);
+  }
+  if (const JV* h = root.get("history")) for (auto& e : h->a) {
+    GuardHist x; if (const JV* m = e.get("mod")) x.mod = m->s; if (const JV* r = e.get("reason")) x.reason = r->s; if (const JV* a = e.get("action")) x.action = a->s; if (const JV* tm = e.get("time")) x.time = (long long)tm->n;
+    guardHist.push_back(x);
+  }
+}
+static void GuardSave() { // caller holds guardLock
+  while (guardHist.size() > 60) guardHist.erase(guardHist.begin());
+  std::string o = "{\n  \"version\": 1,\n  \"lastGood\": " + std::to_string(guardLastGood) + ",\n  \"disabled\": [";
+  for (size_t i = 0; i < guardDisabled.size(); i++) {
+    auto& d = guardDisabled[i];
+    o += std::string(i ? "," : "") + "\n    {\"mod\": " + JEsc(d.mod) + ", \"time\": " + std::to_string(d.time) + ", \"reason\": " + JEsc(d.reason) + ", \"crash\": " + JEsc(d.crash) + "}";
+  }
+  o += "\n  ],\n  \"history\": [";
+  for (size_t i = 0; i < guardHist.size(); i++) {
+    auto& h = guardHist[i];
+    o += std::string(i ? "," : "") + "\n    {\"time\": " + std::to_string(h.time) + ", \"mod\": " + JEsc(h.mod) + ", \"action\": " + JEsc(h.action) + ", \"reason\": " + JEsc(h.reason) + "}";
+  }
+  o += "\n  ]\n}\n";
+  if (!WriteAtomic(GuardPath(), o.data(), o.size())) Log("crashguard.json could not be written");
+}
+static bool GuardSettingBool(const char* key, bool def) {
+  SetMap m; LoadSettingsFile(m);
+  auto s = m.find("crashguard"); if (s == m.end()) return def;
+  auto k = s->second.find(key); if (k == s->second.end()) return def;
+  std::string v = Lower(k->second);
+  return !(v == "false" || v == "0" || v == "no" || v == "off");
+}
+static int GuardSettingInt(const char* key, int def) {
+  SetMap m; LoadSettingsFile(m);
+  auto s = m.find("crashguard"); if (s == m.end()) return def;
+  auto k = s->second.find(key); if (k == s->second.end()) return def;
+  return atoi(k->second.c_str());
+}
+static bool GoodModName(const std::string& n) { if (n.empty() || n.size() > 60) return false; for (char c : n) if (!isalnum((unsigned char)c) && c != '_' && c != '-' && c != '.') return false; return true; }
+static bool ModFileTime(const std::string& mod, long long* epoch) {
+  WIN32_FILE_ATTRIBUTE_DATA d; std::wstring w(mod.begin(), mod.end());
+  std::wstring path = std::wstring(modsDir) + L"\\" + w + L".lua";
+  if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d)) return false;
+  *epoch = EpochOf(d.ftLastWriteTime); return true;
+}
+// true when this mod must not load (and removes the entry when the file was edited since it was switched off)
+static bool GuardBlocks(const std::string& mod, const FILETIME& modTime, std::string* why) {
+  std::lock_guard<std::mutex> g(guardLock);
+  for (size_t i = 0; i < guardDisabled.size(); i++) {
+    if (guardDisabled[i].mod != mod) continue;
+    if (EpochOf(modTime) > guardDisabled[i].time && GuardSettingBool("retry_on_edit", true)) {
+      guardHist.push_back({(long long)time(nullptr), mod, "retry", "the mod file changed after it was switched off"});
+      Log("CRASHGUARD: %s was edited after the crash guard switched it off: loading it again", mod.c_str());
+      guardDisabled.erase(guardDisabled.begin() + i); GuardSave();
+      return false;
+    }
+    if (why) *why = guardDisabled[i].reason;
+    return true;
+  }
+  return false;
+}
+// Start of the game, with the boot marker of the failed run found: decide what to switch off. markerStarted = epoch seconds from the marker.
+static void GuardOnStart(long long markerStarted, bool crashedInBoot) {
+  std::lock_guard<std::mutex> g(guardLock);
+  GuardLoad();
+  if (!crashedInBoot) return;
+  if (!GuardSettingBool("enabled", true)) { guardNote = "the previous start crashed; the crash guard is switched off (settings.ini [crashguard] enabled=false)"; return; }
+  // the newest crash report written since that start
+  std::wstring dir = ForgeBase(), best; long long bestT = 0;
+  WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((dir + L"\\crash-*.txt").c_str(), &f);
+  if (h != INVALID_HANDLE_VALUE) { do { long long t = EpochOf(f.ftLastWriteTime); if (t > bestT || (t == bestT && best < f.cFileName)) { bestT = t; best = f.cFileName; } } while (FindNextFileW(h, &f)); FindClose(h); }
+  if (best.empty() || bestT + 2 < markerStarted) {
+    guardNote = "the previous start did not finish, but no crash report was written (the game was probably closed or killed): nothing was switched off";
+    Log("CRASHGUARD: %s", guardNote.c_str());
+    guardHist.push_back({(long long)time(nullptr), "", "none", "start did not finish, no crash report"}); GuardSave();
+    return;
+  }
+  std::string report = ReadWhole(dir + L"\\" + best, 200000), culprit, reason;
+  char crashName[80]; WideCharToMultiByte(CP_UTF8, 0, best.c_str(), -1, crashName, sizeof crashName, nullptr, nullptr);
+  size_t a = report.find("Lua code from the mod \"");
+  if (a != std::string::npos) {
+    a += 23; size_t b = report.find('"', a);
+    std::string who = b == std::string::npos ? "" : report.substr(a, b - a);
+    if (who.rfind("command ", 0) == 0) { // a console command: the report says which file defines it
+      size_t c = report.find("That command is defined in: ");
+      if (c != std::string::npos) { c += 28; size_t e = report.find_first_of(",\r\n", c); who = report.substr(c, e == std::string::npos ? std::string::npos : e - c); if (who.size() > 4 && who.compare(who.size() - 4, 4, ".lua") == 0) who.resize(who.size() - 4); }
+      else who.clear();
+    }
+    if (GoodModName(who)) { long long ft; if (ModFileTime(who, &ft)) { culprit = who; reason = "its Lua code was running when the game crashed (" + std::string(crashName) + ")"; } }
+  }
+  if (culprit.empty()) { // no mod code was running: the newest mod file changed since the last good start is the best suspect
+    long long newest = 0; WIN32_FIND_DATAW m; HANDLE hm = FindFirstFileW((std::wstring(modsDir) + L"\\*.lua").c_str(), &m);
+    if (hm != INVALID_HANDLE_VALUE) {
+      do {
+        long long t = EpochOf(m.ftLastWriteTime); char nm[MAX_PATH]; WideCharToMultiByte(CP_UTF8, 0, m.cFileName, -1, nm, MAX_PATH, nullptr, nullptr);
+        std::string mod = nm; mod.resize(mod.size() - 4);
+        if (t > guardLastGood && t > newest && mod != "crashguard" && mod != "forgemenu" && Setting(L"Mods", std::wstring(mod.begin(), mod.end()).c_str(), 1)) { newest = t; culprit = mod; }
+      } while (FindNextFileW(hm, &m));
+      FindClose(hm);
+    }
+    if (!culprit.empty()) reason = "no mod code was running at the crash, so the newest mod changed since the last good start was switched off (" + std::string(crashName) + ")";
+  }
+  if (culprit.empty() || culprit == "crashguard") {
+    guardNote = "the previous start crashed (" + std::string(crashName) + ") but no mod could be blamed: nothing was switched off";
+    Log("CRASHGUARD: %s", guardNote.c_str());
+    guardHist.push_back({(long long)time(nullptr), "", "none", "crash with no suspect mod"}); GuardSave();
+    return;
+  }
+  for (auto& d : guardDisabled) if (d.mod == culprit) { guardNote = "the previous start crashed again with " + culprit + " already switched off"; Log("CRASHGUARD: %s", guardNote.c_str()); return; }
+  if ((int)guardDisabled.size() >= GuardSettingInt("max_disabled", 3)) {
+    guardNote = "the previous start crashed (" + culprit + " is suspected) but " + std::to_string(guardDisabled.size()) + " mods are already switched off (limit): use SafeMode=1 in forge.ini to find the cause";
+    Log("CRASHGUARD: %s", guardNote.c_str());
+    guardHist.push_back({(long long)time(nullptr), culprit, "limit", "max_disabled reached"}); GuardSave();
+    return;
+  }
+  GuardEntry e; e.mod = culprit; e.time = (long long)time(nullptr); e.reason = reason; e.crash = crashName;
+  guardDisabled.push_back(e);
+  guardHist.push_back({e.time, culprit, "disabled", reason});
+  GuardSave();
+  guardNote = "the previous start crashed: the mod \"" + culprit + "\" was switched off. Type 'crashguard restore " + culprit + "' to allow it again";
+  Log("CRASHGUARD: %s. Reason: %s", guardNote.c_str(), reason.c_str());
+}
+static void GuardMarkGood() { // the boot window passed without a crash
+  std::lock_guard<std::mutex> g(guardLock);
+  guardLastGood = (long long)time(nullptr);
+  GuardSave();
+}
+
+// ---- forge.guard
+static int g_status(lua_State* L) {
+  std::lock_guard<std::mutex> g(guardLock);
+  lua_newtable(L);
+  lua_pushboolean(L, GuardSettingBool("enabled", true)); lua_setfield(L, -2, "enabled");
+  lua_pushinteger(L, guardLastGood); lua_setfield(L, -2, "lastGood");
+  lua_pushstring(L, guardNote.c_str()); lua_setfield(L, -2, "note");
+  lua_newtable(L);
+  for (size_t i = 0; i < guardDisabled.size(); i++) {
+    lua_newtable(L);
+    lua_pushstring(L, guardDisabled[i].mod.c_str()); lua_setfield(L, -2, "mod");
+    lua_pushinteger(L, guardDisabled[i].time); lua_setfield(L, -2, "time");
+    lua_pushstring(L, guardDisabled[i].reason.c_str()); lua_setfield(L, -2, "reason");
+    lua_pushstring(L, guardDisabled[i].crash.c_str()); lua_setfield(L, -2, "crash");
+    lua_rawseti(L, -2, (lua_Integer)i + 1);
+  }
+  lua_setfield(L, -2, "disabled");
+  lua_newtable(L);
+  for (size_t i = 0; i < guardHist.size(); i++) {
+    lua_newtable(L);
+    lua_pushinteger(L, guardHist[i].time); lua_setfield(L, -2, "time");
+    lua_pushstring(L, guardHist[i].mod.c_str()); lua_setfield(L, -2, "mod");
+    lua_pushstring(L, guardHist[i].action.c_str()); lua_setfield(L, -2, "action");
+    lua_pushstring(L, guardHist[i].reason.c_str()); lua_setfield(L, -2, "reason");
+    lua_rawseti(L, -2, (lua_Integer)i + 1);
+  }
+  lua_setfield(L, -2, "history");
+  return 1;
+}
+static int g_restore(lua_State* L) { // forge.guard.restore("mod" | "all") -> how many mods were released
+  std::string who = luaL_optstring(L, 1, "all");
+  std::lock_guard<std::mutex> g(guardLock);
+  int n = 0;
+  for (size_t i = 0; i < guardDisabled.size();) {
+    if (who == "all" || guardDisabled[i].mod == who) {
+      guardHist.push_back({(long long)time(nullptr), guardDisabled[i].mod, "restored", "restored by command"});
+      Log("CRASHGUARD: %s restored; it loads at the next 'forge reload' or game start", guardDisabled[i].mod.c_str());
+      guardDisabled.erase(guardDisabled.begin() + i); n++;
+    } else i++;
+  }
+  if (n) GuardSave();
+  lua_pushinteger(L, n);
+  return 1;
+}
+static int g_disable(lua_State* L) { // forge.guard.disable("mod"): switch a mod off through the guard list (it stays off until restored)
+  std::string mod = luaL_checkstring(L, 1);
+  if (!GoodModName(mod) || mod == "crashguard") luaL_error(L, "forge.guard.disable: not a mod name that can be switched off");
+  std::lock_guard<std::mutex> g(guardLock);
+  for (auto& d : guardDisabled) if (d.mod == mod) { lua_pushboolean(L, 0); return 1; }
+  GuardEntry e; e.mod = mod; e.time = (long long)time(nullptr); e.reason = "switched off by command"; guardDisabled.push_back(e);
+  guardHist.push_back({e.time, mod, "disabled", e.reason}); GuardSave();
+  lua_pushboolean(L, 1);
+  return 1;
+}
+
+// ---- forge.fs: the only files a mod may touch (besides forge.store data and settings): ForgeMods\replays (read/write/list/remove),
+// ForgeMods\waves (read/list), ForgeMods\bosses and ForgeMods\heroes (data files "<name>.lua": read/write/list/remove; never run, the mods parse them as data) and two status files in the bridge folder (write, only while Bridge=1).
+struct FsArea { const char* name; std::wstring dir; bool canWrite, canRead; size_t cap; size_t maxName; bool lowerOnly; const wchar_t* ext = L".json"; bool canRemove = false; };
+static bool FsPick(lua_State* L, const char* area, bool writing, FsArea& out) {
+  std::wstring base = ForgeBase();
+  if (!strcmp(area, "replays")) out = {"replays", base + L"\\replays", true, true, 8u << 20, 64, false};
+  else if (!strcmp(area, "waves")) out = {"waves", base + L"\\waves", false, true, 2u << 20, 40, true};
+  else if (!strcmp(area, "bridge")) out = {"bridge", std::wstring(bridgeDir), true, false, 512u << 10, 20, true};
+  else if (!strcmp(area, "bosses")) { out = {"bosses", base + L"\\bosses", true, true, 256u << 10, 40, true}; out.ext = L".lua"; out.canRemove = true; }
+  else if (!strcmp(area, "heroes")) { out = {"heroes", base + L"\\heroes", true, true, 256u << 10, 40, true}; out.ext = L".lua"; out.canRemove = true; }
+  else luaL_error(L, "forge.fs: unknown area '%s' (replays, waves, bosses, heroes or bridge)", area);
+  if (writing && !out.canWrite) luaL_error(L, "forge.fs: the %s folder is read-only for mods", area);
+  if (!writing && !out.canRead) luaL_error(L, "forge.fs: the %s folder can only be written", area);
+  return true;
+}
+static std::wstring FsName(lua_State* L, const FsArea& a, const char* name) {
+  size_t n = strlen(name);
+  if (!n || n > a.maxName) luaL_error(L, "forge.fs: bad file name");
+  for (size_t i = 0; i < n; i++) { char c = name[i]; if (!(isalnum((unsigned char)c) || c == '_' || c == '-') || (a.lowerOnly && isupper((unsigned char)c))) luaL_error(L, "forge.fs: file names may use letters, digits, - and _ only"); }
+  if (!strcmp(a.name, "bridge") && strcmp(name, "perf") && strcmp(name, "selftest")) luaL_error(L, "forge.fs: only perf and selftest may be written to the bridge folder");
+  std::wstring w(name, name + n);
+  return a.dir + L"\\" + w + a.ext;
+}
+static int fs_write(lua_State* L) { // forge.fs.write(area, name, text) -> true | nil, why
+  FsArea a; FsPick(L, luaL_checkstring(L, 1), true, a);
+  std::wstring path = FsName(L, a, luaL_checkstring(L, 2));
+  size_t n; const char* text = luaL_checklstring(L, 3, &n);
+  if (n > a.cap) { lua_pushnil(L); lua_pushstring(L, "the text is too large"); return 2; }
+  if (!strcmp(a.name, "bridge") && !Setting(L"Forge", L"Bridge", 0)) { lua_pushnil(L); lua_pushstring(L, "the bridge folder is only written while Bridge=1"); return 2; }
+  CreateDirectoryW(a.dir.c_str(), nullptr);
+  if (!WriteAtomic(path, text, n)) { lua_pushnil(L); lua_pushstring(L, "could not write the file"); return 2; }
+  lua_pushboolean(L, 1);
+  return 1;
+}
+static int fs_read(lua_State* L) { // forge.fs.read(area, name) -> text | nil
+  FsArea a; FsPick(L, luaL_checkstring(L, 1), false, a);
+  std::wstring path = FsName(L, a, luaL_checkstring(L, 2));
+  WIN32_FILE_ATTRIBUTE_DATA d;
+  if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d)) { lua_pushnil(L); return 1; }
+  if (d.nFileSizeHigh || d.nFileSizeLow > a.cap) { lua_pushnil(L); lua_pushstring(L, "the file is too large"); return 2; }
+  std::string t = ReadWhole(path, a.cap + 1);
+  lua_pushlstring(L, t.data(), t.size());
+  return 1;
+}
+static int fs_list(lua_State* L) { // forge.fs.list(area) -> { {name=, size=, time=}, ... } newest first
+  FsArea a; FsPick(L, luaL_checkstring(L, 1), false, a);
+  struct It { std::string name; long long size, time; };
+  std::vector<It> items;
+  WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((a.dir + L"\\*" + a.ext).c_str(), &f);
+  if (h != INVALID_HANDLE_VALUE) {
+    do {
+      if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+      std::wstring w = f.cFileName; size_t el = wcslen(a.ext); if (w.size() <= el || w.size() - el > a.maxName || _wcsicmp(w.c_str() + w.size() - el, a.ext)) continue;
+      std::string nm; bool ok = true; for (size_t i = 0; i + el < w.size(); i++) { wchar_t c = w[i]; if (c > 127 || !(isalnum((int)c) || c == '_' || c == '-')) { ok = false; break; } nm += (char)c; }
+      if (ok && items.size() < 2000) items.push_back({nm, (long long)f.nFileSizeLow, EpochOf(f.ftLastWriteTime)});
+    } while (FindNextFileW(h, &f));
+    FindClose(h);
+  }
+  std::sort(items.begin(), items.end(), [](const It& x, const It& y) { return x.time != y.time ? x.time > y.time : x.name > y.name; });
+  lua_createtable(L, (int)items.size(), 0);
+  for (size_t i = 0; i < items.size(); i++) {
+    lua_newtable(L);
+    lua_pushstring(L, items[i].name.c_str()); lua_setfield(L, -2, "name");
+    lua_pushinteger(L, items[i].size); lua_setfield(L, -2, "size");
+    lua_pushinteger(L, items[i].time); lua_setfield(L, -2, "time");
+    lua_rawseti(L, -2, (lua_Integer)i + 1);
+  }
+  return 1;
+}
+static int fs_remove(lua_State* L) { // forge.fs.remove("replays", name): only recorded replays can be deleted
+  const char* area = luaL_checkstring(L, 1);
+  FsArea a; FsPick(L, area, true, a);
+  if (!(a.canRemove || !strcmp(area, "replays"))) luaL_error(L, "forge.fs.remove only works in the replays, bosses and heroes folders");
+  std::wstring path = FsName(L, a, luaL_checkstring(L, 2));
+  lua_pushboolean(L, DeleteFileW(path.c_str()) != 0);
+  return 1;
+}
+
+// ---- forge.perf.snapshot(reset): per-mod cost since the last reset; forge.perf.errors(sinceSeq); forge.mods()
+static int p_snapshot(lua_State* L) {
+  bool reset = lua_toboolean(L, 1) != 0;
+  double now = QpcSeconds(), win = now - perfWindowStart;
+  int frames = perfFrames > 0 ? perfFrames : 1;
+  lua_newtable(L);
+  lua_pushnumber(L, now - perfStartTime); lua_setfield(L, -2, "uptime");
+  lua_pushnumber(L, win); lua_setfield(L, -2, "window");
+  lua_pushinteger(L, perfFrames); lua_setfield(L, -2, "frames");
+  double frameMs = perfFrames > 0 ? perfDtSum / perfFrames * 1000.0 : 0;
+  lua_pushnumber(L, frameMs); lua_setfield(L, -2, "frameMs");
+  lua_pushnumber(L, frameMs > 0 ? 1000.0 / frameMs : 0); lua_setfield(L, -2, "fps");
+  std::map<std::string, std::pair<int, int>> counts; // hooks, per-frame callbacks
+  for (auto& s : specs) counts[s.mod].first++;
+  for (auto& t : tickMods) counts[t].second++;
+  std::map<std::string, bool> names;
+  for (auto& m : modInfos) if (m.state == "loaded") names[m.name] = true;
+  for (auto& kv : modStats) names[kv.first] = true;
+  lua_newtable(L);
+  double total = 0; int idx = 1;
+  for (auto& nk : names) {
+    const std::string& n = nk.first;
+    ModStat st; auto it = modStats.find(n); if (it != modStats.end()) st = it->second;
+    lua_newtable(L);
+    lua_pushstring(L, n.c_str()); lua_setfield(L, -2, "name");
+    lua_pushnumber(L, st.sum / frames); lua_setfield(L, -2, "avgMs");
+    lua_pushnumber(L, st.mx); lua_setfield(L, -2, "maxMs");
+    lua_pushinteger(L, counts[n].first); lua_setfield(L, -2, "hooks");
+    lua_pushinteger(L, counts[n].second); lua_setfield(L, -2, "ticks");
+    lua_pushinteger(L, st.calls); lua_setfield(L, -2, "calls");
+    lua_pushnumber(L, st.drawSum / frames); lua_setfield(L, -2, "drawCalls");
+    lua_pushinteger(L, st.errors); lua_setfield(L, -2, "errors");
+    lua_rawseti(L, -2, idx++);
+    total += st.sum / frames;
+  }
+  lua_setfield(L, -2, "mods");
+  lua_pushnumber(L, total); lua_setfield(L, -2, "totalMs");
+  if (reset) {
+    for (auto& kv : modStats) { ModStat& m = kv.second; m.sum = m.mx = m.drawSum = 0; m.calls = m.errors = m.draws = 0; }
+    perfFrames = 0; perfDtSum = 0; perfWindowStart = now;
+  }
+  return 1;
+}
+static int p_errors(lua_State* L) { // errors raised by mod code after sequence number `since`: { {seq, mod, msg, t}, ... }
+  long since = (long)luaL_optinteger(L, 1, 0);
+  lua_newtable(L); int i = 1;
+  for (auto& e : errRing) if (e.seq > since) {
+    lua_newtable(L);
+    lua_pushinteger(L, e.seq); lua_setfield(L, -2, "seq");
+    lua_pushstring(L, e.mod.c_str()); lua_setfield(L, -2, "mod");
+    lua_pushstring(L, e.msg.c_str()); lua_setfield(L, -2, "msg");
+    lua_pushnumber(L, e.t); lua_setfield(L, -2, "t");
+    lua_rawseti(L, -2, i++);
+  }
+  return 1;
+}
+static int f_mods(lua_State* L) { // forge.mods(): what the last load did with every mod file
+  std::map<std::string, std::pair<int, int>> counts;
+  for (auto& s : specs) counts[s.mod].first++;
+  for (auto& t : tickMods) counts[t].second++;
+  std::map<std::string, int> cmds; for (auto& kv : cmdOwner) cmds[kv.second]++;
+  lua_createtable(L, (int)modInfos.size(), 0); int i = 1;
+  for (auto& m : modInfos) {
+    lua_newtable(L);
+    lua_pushstring(L, m.name.c_str()); lua_setfield(L, -2, "name");
+    lua_pushstring(L, m.state.c_str()); lua_setfield(L, -2, "state");
+    if (!m.error.empty()) { lua_pushstring(L, m.error.c_str()); lua_setfield(L, -2, "error"); }
+    lua_pushinteger(L, counts[m.name].first); lua_setfield(L, -2, "hooks");
+    lua_pushinteger(L, counts[m.name].second); lua_setfield(L, -2, "ticks");
+    lua_pushinteger(L, cmds[m.name]); lua_setfield(L, -2, "commands");
+    lua_pushnumber(L, m.loadMs); lua_setfield(L, -2, "loadMs");
+    lua_rawseti(L, -2, i++);
+  }
+  return 1;
+}
+static void OpenInfra(lua_State* L) {
+  lua_getglobal(L, "forge");
+  luaL_Reg guard[] = {{"status", g_status}, {"restore", g_restore}, {"disable", g_disable}, {nullptr, nullptr}};
+  luaL_newlib(L, guard); lua_setfield(L, -2, "guard");
+  luaL_Reg fsr[] = {{"write", fs_write}, {"read", fs_read}, {"list", fs_list}, {"remove", fs_remove}, {nullptr, nullptr}};
+  luaL_newlib(L, fsr); lua_setfield(L, -2, "fs");
+  luaL_Reg perf[] = {{"snapshot", p_snapshot}, {"errors", p_errors}, {nullptr, nullptr}};
+  luaL_newlib(L, perf); lua_setfield(L, -2, "perf");
+  lua_pushcfunction(L, f_mods); lua_setfield(L, -2, "mods");
+  lua_pop(L, 1);
+}
+
 static void OpenApi(lua_State* L) {
   luaL_newmetatable(L, OBJ);
   luaL_Reg om[] = {{"get", obj_get}, {"set", obj_set}, {"list", obj_list}, {"array", obj_array}, {"struct", obj_struct}, {"isA", obj_isa}, {"name", obj_name}, {"class", obj_class}, {"path", obj_path}, {nullptr, nullptr}};
@@ -2086,6 +2555,7 @@ static void OpenApi(lua_State* L) {
   luaL_newlib(L, forge);
   lua_setglobal(L, "forge");
   OpenSettings(L);
+  OpenInfra(L);
   lua_pushcfunction(L, f_log); lua_setglobal(L, "print");
 }
 
@@ -2144,6 +2614,8 @@ static bool SafeModeNow() { return safeModeAuto || Setting(L"Forge", L"SafeMode"
 static void LoadMods() { // game thread
   if (Lua) lua_close(Lua);
   specs.clear(); commands.clear(); ticks.clear(); timers.clear();
+  tickMods.clear(); cmdOwner.clear(); modStats.clear(); modInfos.clear();
+  perfFrames = 0; perfDtSum = 0; perfWindowStart = QpcSeconds(); if (!perfStartTime) perfStartTime = perfWindowStart;
   { std::lock_guard<std::mutex> g(specLock); wanted.clear(); }
   Lua = LimitedState();
   structsOn = Setting(L"Forge", L"Structs", 0) != 0;
@@ -2169,18 +2641,24 @@ static void LoadMods() { // game thread
       char name[MAX_PATH]; WideCharToMultiByte(CP_UTF8, 0, f.cFileName, -1, name, MAX_PATH, nullptr, nullptr);
       std::string mod = name; mod.resize(mod.size() - 4);
       std::wstring wmod(f.cFileName); wmod.resize(wmod.size() - 4);
-      if (!Setting(L"Mods", wmod.c_str(), 1)) { Log("Mod %s is switched off", mod.c_str()); continue; }
+      if (!Setting(L"Mods", wmod.c_str(), 1)) { Log("Mod %s is switched off", mod.c_str()); modInfos.push_back({mod, "off", ""}); continue; }
+      { std::string why;
+        if (GuardBlocks(mod, f.ftLastWriteTime, &why)) { Log("Mod %s is switched off by the crash guard (%s). Type 'crashguard restore %s' to allow it again", mod.c_str(), why.c_str(), mod.c_str()); modInfos.push_back({mod, "guard", why}); continue; } }
       wchar_t path[MAX_PATH]; swprintf(path, MAX_PATH, L"%ls\\%ls", modsDir, f.cFileName);
       std::string code;
       if (FILE* file = _wfopen(path, L"rb")) { char buf[4096]; size_t n; while ((n = fread(buf, 1, sizeof buf, file))) code.append(buf, n); fclose(file); }
       currentMod = mod;
       callDeadline = GetTickCount() + 1000; // loading may take a second
+      double loadT0 = QpcSeconds();
       int failed = luaL_loadbufferx(Lua, code.c_str(), code.size(), ("@" + mod + ".lua").c_str(), "t") || lua_pcall(Lua, 0, 0, 0);
       callDeadline = 0;
+      ModInfo mi; mi.name = mod; mi.loadMs = (QpcSeconds() - loadT0) * 1000.0;
       if (failed) {
+        mi.state = "failed"; mi.error = std::string(lua_tostring(Lua, -1) ? lua_tostring(Lua, -1) : "(no message)").substr(0, 300);
         Log("Mod %s failed to load: %s", mod.c_str(), lua_tostring(Lua, -1) ? lua_tostring(Lua, -1) : "(no message)");
         lua_pop(Lua, 1);
-      } else { Log("Mod %s loaded", mod.c_str()); loaded++; }
+      } else { mi.state = "loaded"; Log("Mod %s loaded", mod.c_str()); loaded++; }
+      modInfos.push_back(mi);
     } while (FindNextFileW(h, &f));
     FindClose(h);
   }
@@ -2191,16 +2669,30 @@ static void LoadMods() { // game thread
 }
 
 // ================================================================ running mod code (game thread)
-static bool CallLua(int ref, int args, const char* what) { // function is pushed under its args by the caller
+// `owner` (if given) is the mod the callback belongs to: it is charged for the time and named in crash reports; hooks and timers
+// use currentMod (set by the caller).
+static bool CallLua(int ref, int args, const char* what, const std::string* owner, const std::string* statName) { // function is pushed under its args by the caller
+  const std::string who = statName ? *statName : owner ? *owner : currentMod;
   callDeadline = GetTickCount() + 100; // a hook or command gets 0.1 s
-  strncpy(luaMod, currentMod.c_str(), sizeof luaMod - 1); luaMod[sizeof luaMod - 1] = 0;
+  strncpy(luaMod, owner ? owner->c_str() : currentMod.c_str(), sizeof luaMod - 1); luaMod[sizeof luaMod - 1] = 0;
   strncpy(luaWhat, what, sizeof luaWhat - 1); luaWhat[sizeof luaWhat - 1] = 0;
   InterlockedIncrement(&luaActive);
+  const std::string* prevOwner = statOwner; statOwner = &who;
+  double savedChild = childMs; childMs = 0;
+  double t0 = QpcSeconds();
   int failed = lua_pcall(Lua, args, 0, 0);
+  double took = (QpcSeconds() - t0) * 1000.0;
+  statOwner = prevOwner;
   InterlockedDecrement(&luaActive);
   callDeadline = 0;
+  { double self = took - childMs; if (self < 0) self = 0; childMs = savedChild + took;
+    ModStat& st = modStats[who]; st.frame += self; st.calls++; }
   if (failed) {
-    Log("Mod %s: error in %s: %s", currentMod.c_str(), what, lua_tostring(Lua, -1));
+    const char* m = lua_tostring(Lua, -1);
+    Log("Mod %s: error in %s: %s", currentMod.c_str(), what, m ? m : "(no message)");
+    modStats[who].errors++;
+    errRing.push_back({++errSeq, who, std::string(m ? m : "(no message)").substr(0, 200), QpcSeconds() - perfStartTime});
+    if (errRing.size() > 40) errRing.erase(errRing.begin());
     lua_pop(Lua, 1);
     return false;
   }
@@ -2220,7 +2712,7 @@ static bool RunCommand(const std::string& line) {
   lua_rawgeti(Lua, LUA_REGISTRYINDEX, it->second);
   lua_pushstring(Lua, args.c_str());
   currentMod = "command " + cmd;
-  CallLua(it->second, 1, "a console command");
+  CallLua(it->second, 1, "a console command", nullptr, &cmdOwner[cmd]);
   return true;
 }
 
@@ -2265,7 +2757,6 @@ static void RestoreIntroIfOwned() { if (introHidden && introOwner) MoveIntro(fal
 
 // Test bridge: a request file ForgeMods\\bridge\\<name>.lua runs on the game thread;
 // whatever it prints or returns goes to <name>.out. Off unless Bridge=1 in forge.ini.
-static wchar_t bridgeDir[MAX_PATH];
 static DWORD lastBridgeScan = 0;
 static void RunBridge() {
   if (GetTickCount() - lastBridgeScan < 250) return;
@@ -2318,6 +2809,12 @@ static void Tick(uintptr_t viewport) {
   static bool first = true;
   if (first) { first = false; Log("Hooks live: the first frame callback arrived (FFrame layout confirmed)"); }
 #endif
+  { // close the frame that just ended: per-mod cost of the frame, then the window totals
+    double nowS = QpcSeconds();
+    if (perfLastFrame > 0 && nowS - perfLastFrame < 1.0) { perfDtSum += nowS - perfLastFrame; perfFrames++; }
+    perfLastFrame = nowS;
+    for (auto& kv : modStats) { ModStat& m = kv.second; if (m.frame > 0) { m.sum += m.frame; if (m.frame > m.mx) m.mx = m.frame; m.frame = 0; } m.drawSum += m.drawFrame; m.drawFrame = 0; }
+  }
   if (Lua && !timers.empty()) RunTimers();
   if (introHidden) { MoveIntro(false); Log("Intro videos put back (the menu is up)"); }
   if (introOwner) { CloseHandle(introOwner); introOwner = nullptr; }
@@ -2331,7 +2828,7 @@ static void Tick(uintptr_t viewport) {
     lua_rawgeti(Lua, LUA_REGISTRYINDEX, ref);
     lua_pushnumber(Lua, dt);
     currentMod = "per-frame code";
-    CallLua(ref, 1, "per-frame code");
+    CallLua(ref, 1, "per-frame code", ti < tickMods.size() ? &tickMods[ti] : nullptr);
   }
 }
 
@@ -3086,9 +3583,10 @@ static bool MarkerOwnerRunning() {
   CloseHandle(h);
   return alive;
 }
+static int bootSeconds = 20;
 static DWORD WINAPI BootWatch(LPVOID) {
-  Sleep(20000);
-  if (!InterlockedCompareExchange(&crashSeen, 0, 0) && DeleteFileW(markerPath)) Log("Boot check passed: the game ran for 20 seconds (forge.booting cleared)");
+  Sleep(bootSeconds * 1000);
+  if (!InterlockedCompareExchange(&crashSeen, 0, 0) && DeleteFileW(markerPath)) { Log("Boot check passed: the game ran for %d seconds (forge.booting cleared)", bootSeconds); GuardMarkGood(); }
   return 0;
 }
 static DWORD WINAPI Start(LPVOID) {
@@ -3098,7 +3596,13 @@ static DWORD WINAPI Start(LPVOID) {
   Log("Forge loader started in %ls (pid %lu), %s", exe, GetCurrentProcessId(), LUA_RELEASE);
   WriteDefaults();
   { // boot guard: the marker exists until the game has run for 20 seconds; one left behind means the last start did not get that far
-    if (GetFileAttributesW(markerPath) != INVALID_FILE_ATTRIBUTES && !MarkerOwnerRunning()) {
+    bootSeconds = Setting(L"Forge", L"BootCheckSeconds", 20); if (bootSeconds < 5) bootSeconds = 5; if (bootSeconds > 120) bootSeconds = 120;
+    bool leftBehind = GetFileAttributesW(markerPath) != INVALID_FILE_ATTRIBUTES && !MarkerOwnerRunning();
+    long long markerStarted = 0;
+    if (leftBehind) { if (FILE* mf = _wfopen(markerPath, L"r")) { unsigned long pid = 0; long long st = 0; if (fscanf(mf, "pid %lu started %lld", &pid, &st) == 2) markerStarted = st; fclose(mf); }
+      if (!markerStarted) { WIN32_FILE_ATTRIBUTE_DATA md; if (GetFileAttributesExW(markerPath, GetFileExInfoStandard, &md)) markerStarted = EpochOf(md.ftLastWriteTime); } }
+    GuardOnStart(markerStarted, leftBehind);
+    if (leftBehind) {
       bool autoSafe = Setting(L"Forge", L"AutoSafeMode", 0) != 0;
       Log("WARNING: the previous run did not get past startup (ForgeMods\\forge.booting was left behind): the game probably crashed or was closed while starting. %s",
           autoSafe ? "AutoSafeMode=1: starting in safe mode (no mods) this time." : "Set AutoSafeMode=1 in forge.ini to start without mods automatically after such a failure, or SafeMode=1 to do it yourself.");

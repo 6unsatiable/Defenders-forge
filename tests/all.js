@@ -28,10 +28,14 @@ const runs = [
   ['balance tests', [t('balance-tests.js'), path.join(work, 'balance'), '--port', '8799']],
   ['review ext tests', [t('review-ext-tests.js'), (require('fs').mkdirSync(path.join(work, 'review-ext'), { recursive: true }), path.join(work, 'review-ext'))]],
   ['modindex tests', [t('modindex-tests.js'), path.join(work, 'modindex')]],
+  ['mapgen tests', [t('mapgen-tests.js'), path.join(work, 'mapgen')]],
+  ['lobby tests', [t('lobby-tests.js'), path.join(work, 'lobby')]],
+  ['tunnel tests', [t('tunnel-tests.js'), path.join(work, 'tunnel')]],
   ['modcli tests', [t('modcli-tests.js'), path.join(work, 'modcli')]],
   ['perf tests', [t('perf-tests.js'), path.join(work, 'perf')]],
   ['replay tests', [t('replay-tests.js'), path.join(work, 'replay')]],
   ['forgenet logic (skips without Lua 5.4)', [t('forgenet-tests.js')]],
+  ['content mods logic (skips without Lua 5.4)', [t('content-tests.js')]],
 ];
 let bad = 0;
 for (const [name, args] of runs) {

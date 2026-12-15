@@ -1,0 +1,28 @@
+{
+  "name": "Spiral Descent",
+  "id": "FG_Spiral",
+  "skeleton": "DD_Entryway_03",
+  "lighting": "dynamic",
+  "objective": "Hold the centre of the spiral!",
+  "waves": { "final": 8 },
+  "lanes": [
+    {
+      "id": "spiral",
+      "width": 384,
+      "path": [
+        [-1984, -1984], [1984, -1984], [1984, 1984], [-1984, 1984], [-1984, -1216],
+        [1216, -1216], [1216, 1216], [-1216, 1216], [-1216, -448],
+        [448, -448], [448, 448], [-448, 448], [-448, 64], [64, 64]
+      ]
+    }
+  ],
+  "playerStart": { "pos": [-448, 320], "yaw": 0 },
+  "crystal": { "pos": [64, 64] },
+  "spawns": [
+    { "pos": [-1984, -1984] },
+    { "pos": [-1984, 1984] }
+  ],
+  "props": [
+    { "mesh": "cube", "pos": [-448, -64], "scale": 0.25, "material": "wood" }
+  ]
+}

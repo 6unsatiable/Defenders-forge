@@ -1,0 +1,236 @@
+FILE DD_TreeofLife.upk (scratch copy) raw 28025781 unpacked 28025781 wasCompressed false
+HEADER ver=679/2 flags=0x208a0009 names=2365 exports=3333 imports=427 headerSize=324220 exportTable@84048 importTable@72092 depends@310888 netObjects=3962
+WORLD #3332 TheWorld size=140   LEVEL #427 TheWorld.PersistentLevel size=1496802 @719359
+
+LEVEL FIELD MAP (offsets inside the Level export)
+  [0,4)  NetIndex   [4,40) tagged props (LightmapTotalSize=6997.563)
+  [40,44) owner ref -> TheWorld.PersistentLevel;  [44,48) actor count 250; actor refs [48,1048)
+  FURL {"protocol":"unreal","host":"","map":"DunDefEntry","portal":"","op":[],"port":7777,"valid":1}  [1048,1095)
+  [1095,1099) Model - TheWorld.PersistentLevel.Model_4
+  [1099,1103) ModelComponents - 0 refs
+  [1103,1111) GameSequences - TheWorld.PersistentLevel.Main_Sequence
+  [1111,30687) TextureToInstancesMap - 79 textures, 1447 instances x20B
+  [30687,43885) CachedPhysBSPData - 1 elements, 13190 bytes
+  [43885,45189) CachedPhysSMDataMap - 65 entries x20B (BodySetup ref, Scale3D, store index)
+  [45189,529605) PhysStore+PerTri (SMDataStore, PerTriMap, PerTriStore) - not decoded - 484416 bytes
+  [529605,529617) CachedPhysDataVersions[3] - 0x2080390 0x2080390 0x0
+  [529617,529641) Nav/Cover/Pylon list heads - NavListStart=Pylon#2083 NavListEnd=FlightPathNode#337 CoverListStart=null CoverListEnd=null PylonListStart=Pylon#2083 PylonListEnd=Pylon#2083
+  [529641,1496802) trailing (precomputed light/visibility etc.) - 967161 bytes, first ints 0 1 -967532544 -964622336
+
+WORLDINFO #3333
+  bOfficialMap = true
+  bPathsRebuilt = true
+  bHasPathNodes = true
+  TimeSeconds = 524426.1
+  RealTimeSeconds = 532500.4
+  AudioTimeSeconds = 532500.4
+  GameTypesSupportedOnThisMap = Array[1] 4B 42ffffff
+  Title = "Tree of Life"
+  Author = "Ben Burkart"
+  MyMapInfo = #221(TheWorld.PersistentLevel.WorldInfo_3.DunDefMapInfo_0)
+  KillZ = -2800
+  Tag = WorldInfo
+  -- MapInfo #221 DunDefMapInfo
+     bDisableEventEmberDrops = true
+     WaveToStartAt = 8
+     MaxTowerUnits = 20
+     DefaultMissionObjectiveText = "Defeat everyone, and reach the Score Limit!"
+     GameStatsUITemplate = #-427(DunDefStatUI.UI.GameStatsUI)
+     MaximumNumberOfEnemies = Array[4] 16B 24000000240000002400000024000000
+     NavMeshGen_StepSize = 80
+     NavMeshGen_MaxStepHeight = 140
+     NavMeshGen_ObstacleGapThreshold = 3.2
+     NavMeshGen_MaxPolyDotEdge = 0.99
+
+ACTORS (Level.Actors, 250 slots)
+  Emitter:88  AmbientSoundMovable:38  LensFlareSource:30  FlightPathNode:29  BlockingVolume:8  StaticMeshActor:7  DunDefTowerPreventionRadius:7  StaticMeshCollectionActor:7  PlayerStart:6  DunDefCustomNode:6  Note:4  StaticLightCollectionActor:4  CameraActor:4  SkeletalMeshActor:4  HeightFog:2  WorldInfo:1  (null slot):1  LightmassImportanceVolume:1  Pylon:1  NavMeshBoundsVolume:1  DunDefMiniMap:1
+
+EXPORT CLASSES (count, bytes)
+  LightMapTexture2D                              12    7171612
+  Texture2D                                      67    7066512
+  SoundNodeWave                                  12    5167017
+  StaticMesh                                    132    3689749
+  Level                                           1    1496802
+  StaticMeshComponent                           618    1220988
+  NavigationMeshBase                              2     711533
+  PointLightComponent                           380     158288
+  RB_BodySetup                                   53     125164
+  InterpTrackMove                                 1     114440
+  Material                                       47      42840
+  StaticMeshCollectionActor                       7      42248
+  MaterialExpressionMultiply                    188      39885
+  DecalComponent                                  8      37112
+  LensFlare                                       2      35751
+  SeqAct_ModifyObjectList                        12      31500
+  DunDef_SeqAct_EnemyWaveSpawner                  6      30936
+  StaticLightCollectionActor                      4      26784
+  BrushComponent                                 10      26727
+  Model                                          11      24536
+  DunDef_SeqVar_EnemyWaveEntries                 11      23004
+  ParticleSystemComponent                        88      22820
+  DunDef_SeqAct_ScaleEnemyWave                    6      20676
+  Emitter                                        88      18576
+  Polys                                          11      15264
+  ReachSpec                                      70      14580
+  MaterialInstanceConstant                       11      14358
+  FlightPathNode                                 29      11570
+  MaterialExpressionTextureSample               134      10567
+  SeqEvent_SequenceActivated                     10       9503
+  DunDef_SeqAct_BasicActorSpawner                 6       9492
+  SeqEvent_RemoteEvent                           10       8733
+  Sequence                                       12       7988
+  SeqAct_MultiplyFloat                            4       7956
+  LensFlareComponent                             30       7684
+  CylinderComponent                              45       7571
+  AmbientSoundMovable                            38       7562
+  SeqAct_ActivateRemoteEvent                      6       7353
+  LensFlareSource                                30       7223
+  DunDef_SeqAct_RegisterEnemyWaveEntry            6       6882
+  SeqAct_SetFloat                                 5       6728
+  SeqAct_ActorFactoryEx                           1       6591
+  SeqCond_CompareInt                              2       5765
+  MaterialExpressionAdd                          31       5474
+  SeqCond_CompareFloat                            2       5342
+  SeqAct_Interp                                   1       4472
+  MaterialExpressionLinearInterpolate            17       4376
+  SeqVar_Named                                   55       4360
+  ParticleModuleColorOverLife                     9       4221
+  MaterialExpressionConstant                    106       4040
+  MaterialExpressionTextureCoordinate            70       3948
+  MaterialExpressionPanner                       31       3783
+  DunDef_SeqAct_ScaleFloatForPlayerCount          3       3636
+  MaterialExpressionStaticSwitchParameter        12       3606
+  DunDef_SeqAct_ShowNotification                  2       3475
+  SeqAct_PlayMusicTrack                           4       3366
+  SeqAct_Gate                                     2       3294
+  SeqVar_Object                                  33       3124
+  MaterialExpressionComponentMask                20       3082
+  StaticMeshActor                                14       2954
+  ParticleModuleSize                             10       2951
+  ParticleModuleSpawn                            11       2947
+  SeqVar_Float                                   16       2860
+  ParticleModuleVelocity                          7       2800
+  MaterialExpressionVectorParameter              19       2781
+  ParticleModuleLifetime                          9       2593
+  ParticleModuleRequired                         10       2537
+  ParticleLODLevel                               15       2536
+  SeqEvent_LevelLoaded                            2       2521
+  BlockingVolume                                  8       2419
+  MaterialExpressionScalarParameter              20       2400
+  DunDef_SeqAct_ResetEnemyWaveEntries             2       2388
+  SeqAct_Delay                                    1       2365
+  SpotLightComponent                              5       2257
+  SeqAct_PlaySound                                1       2252
+  PlayerStart                                     6       2244
+  ParticleModuleLocation                          8       2227
+  DunDef_SeqAct_SetWaveNumber                     2       2202
+  ParticleSystem                                  7       2201
+  MaterialExpressionConstant3Vector              28       2200
+  MaterialExpressionAppendVector                 11       2076
+  AudioComponent                                 38       1840
+  SeqAct_AddFloat                                 1       1778
+  SeqAct_AddInt                                   1       1778
+  MaterialExpressionDepthBiasedAlpha             14       1716
+  ParticleModuleColor                             6       1706
+  SeqVar_ObjectList                              12       1632
+  DunDefTowerPreventionRadius                     8       1621
+  DunDef_SeqEvent_SkipToWave                      1       1578
+  DunDef_SeqVar_LocalizedString                   6       1491
+  SeqEvent_PlayerSpawned                          1       1489
+  SoundCue                                       12       1472
+  MaterialExpressionClamp                         8       1388
+  MaterialExpressionOneMinus                     13       1364
+  SeqAct_FinishSequence                           4       1304
+  ParticleSpriteEmitter                          16       1290
+  SeqAct_Destroy                                  1       1282
+  MaterialExpressionBumpOffset                    6       1280
+  Package                                       106       1272
+  MaterialExpressionConstantClamp                15       1256
+  MaterialExpressionTextureSampleParameter2D      7       1248
+  SeqAct_Switch                                   1       1196
+  SequenceFrame                                   4       1159
+  SeqAct_MultiLevelStreaming                      1       1119
+  MaterialExpressionDotProduct                    6       1112
+  DunDefCustomNode                                6       1080
+  DunDef_SeqCond_IsInCombatPhase                  1       1074
+  InterpTrackFade                                 1       1040
+  MaterialExpressionDivide                        7       1036
+  SeqVar_Int                                      7        972
+  WorldInfo                                       1        926
+  DunDef_SeqEvent_PlayerLeft                      1        919
+  ParticleModuleAcceleration                      3        898
+  ParticleModuleLocationPrimitiveCylinder         2        888
+  MaterialExpressionRotator                       9        876
+  MaterialExpressionDesaturation                  4        856
+  SkeletalMeshActor                               4        840
+  ParticleModuleRotation                          5        745
+  PrefabSequence                                  4        736
+  ParticleModuleSizeScale                         3        711
+  ForcedReachSpec                                 4        704
+  ParticleModuleSizeMultiplyLife                  2        702
+  Note                                            4        701
+  DunDef_SeqAct_RefreshWaveEntries                1        677
+  ParticleModuleLocationPrimitiveSphere           2        658
+  SoundNodeAttenuation                            8        616
+  CameraActor                                     4        584
+  SkeletalMeshComponent                           5        572
+  MaterialExpressionLightmassReplace              3        556
+  MaterialExpressionPower                         3        556
+  DirectionalLightComponent                       2        554
+  ParticleModuleAccelerationOverLifetime          1        490
+  SoundNodeLooping                               11        484
+  MaterialExpressionStaticComponentMaskParameter      2        482
+  ParticleModuleColorScaleOverLife                1        453
+  Pylon                                           1        370
+  ParticleModuleOrientationAxisLock               3        363
+  DunDefMapInfo                                   1        349
+  DunDefMiniMap                                   1        342
+  SeqVar_Bool                                     2        340
+  HeightFogComponent                              2        300
+  ParticleModuleRotationRate                      1        300
+  InterpTrackSound                                1        288
+  HeightFog                                       2        284
+  MaterialExpressionSquareRoot                    2        254
+  InterpTrackEvent                                1        244
+  ProscribedReachSpec                             2        240
+  SequenceFrameWrapped                            6        240
+  ParticleModuleSubUV                             1        221
+  SoundNodeModulator                              5        220
+  InterpData                                      1        216
+  SkyLightComponent                               1        209
+  DunDefTreasureChest                             1        208
+  MaterialExpressionSubtract                      1        204
+  LightmassImportanceVolume                       1        198
+  NavMeshBoundsVolume                             1        198
+  MaterialExpressionTextureSampleParameterNormal      1        188
+  MaterialExpressionAbs                           2        160
+  MaterialExpressionDeriveNormalZ                 2        160
+  MaterialExpressionTransform                     2        160
+  MaterialExpressionVertexColor                  12        144
+  PrefabSequenceContainer                         1        140
+  World                                           1        140
+  InterpTrackDirector                             1        136
+  MaterialExpressionSine                          1        108
+  InterpGroupDirector                             1         92
+  MaterialExpressionNormalize                     1         80
+  InterpGroup                                     1         76
+  MaterialExpressionReflectionVector              6         72
+  MaterialExpressionLensFlareRadialDistance       5         60
+  AnimNodeSequence                                4         48
+  MaterialExpressionLensFlareIntensity            4         48
+  DunDef_SeqAct_FinishedWaveScaling               1         40
+  MaterialExpressionLensFlareOcclusion            3         36
+  MaterialExpressionPixelDepth                    3         36
+  MaterialExpressionCameraVector                  2         24
+  MaterialExpressionTime                          2         24
+  DynamicLightEnvironmentComponent                1         16
+  ActorFactoryArchetype                           1         12
+  MaterialExpressionLensFlareSourceDistance       1         12
+  MaterialExpressionMeshEmitterVertexColor        1         12
+  MaterialExpressionOcclusionPercentage           1         12
+
+OBJECTS BY TOP-LEVEL PACKAGE (n, bytes)  [TheWorld = the level itself; others = content copied into this map]
+  TheWorld:1880/4245223  TreeOfLife_geo:453/2846674  DLCForestAudio:6/2416453  Music_Rooftops:4/2006032  TreeofLife_PC:210/1536747  DunDef_Skies:8/1050562  DD_DLCMinimaps:2/1048961  DirectionalMaxComponent0_1:1/699573  DirectionalMaxComponent0_2:1/699573  DirectionalMaxComponent0_3:1/699573  DirectionalMaxComponent0_4:1/699573  DirectionalMaxComponent0_5:1/699573  NormalizedAverageColor0_1:1/699573  NormalizedAverageColor0_2:1/699573
+
+IMPORTS BY PACKAGE
+  Engine:189  DunDefKismetPrefabs:130  UDKGame:28  BasicTreasureChest_Arch:4  Generic:4  DD_Lev_02_Geo:4  DunDefCrystalCores:4  TreasureChestPlacerMesh:3  Environment:3  DunDefEnvironment8:3  DunDefFluid:3  DunDefMisc:3  Textures:3  EngineMaterials:3  JordansEnvironmentAssets:3  SFX_Player:3  Core:2  Arabia_Geo:2  UI:2  towerRadius:2  SFX_Environmental:2  Summit_Geo:2  EnemyDarkElf:1  EnemyGoblin:1  EnemyKobold:1  EnemyOgre:1  EnemyOrc:1  EnemyWyvern:1  Lit_Surface_Opaque:1  torchFire_MAT:1  waterSplash_MAT:1  volumetric_MAT:1  TowerPlacementModeLoop_Cue:1  fogPlane_lm_SM:1  Default_n:1  Default_tex:1  starfield512_new:1  Earth_COLOR_Rock:1  RockFloor_NRM:1  flare_01_o:1  lavaNoise_n:1  lavaNoise_o:1  ringsMerge_1_2_3_o:1  ringsMerge_4_5_6_o:1  beams_e:1  fogSheet_o:1  water_n:1

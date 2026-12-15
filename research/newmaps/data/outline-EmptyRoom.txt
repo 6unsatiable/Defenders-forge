@@ -1,0 +1,49 @@
+FILE EmptyRoom.upk raw 21826 unpacked 109815 wasCompressed true
+HEADER ver=679/2 flags=0x8a0009 names=100 exports=24 imports=26 headerSize=5178 exportTable@3446 importTable@2718 depends@5082 netObjects=38
+WORLD #23 TheWorld size=140   LEVEL #3 TheWorld.PersistentLevel size=1390 @6221
+
+LEVEL FIELD MAP (offsets inside the Level export)
+  [0,4)  NetIndex   [4,40) tagged props (LightmapTotalSize=85.51563)
+  [40,44) owner ref -> TheWorld.PersistentLevel;  [44,48) actor count 5; actor refs [48,68)
+  FURL {"protocol":"unreal","host":"","map":"UTFrontEnd","portal":"","op":[],"port":7777,"valid":1}  [68,114)
+  [114,118) Model - TheWorld.PersistentLevel.Model_0
+  [118,154) ModelComponents - 8 refs
+  [154,158) GameSequences - 
+  [158,658) TextureToInstancesMap - 2 textures, 24 instances x20B
+  [658,1330) CachedPhysBSPData - 1 elements, 664 bytes
+  [1330,1334) CachedPhysSMDataMap - 0 entries x20B (BodySetup ref, Scale3D, store index)
+  [1334,1346) PhysStore+PerTri (SMDataStore, PerTriMap, PerTriStore) - not decoded - 12 bytes
+  [1346,1358) CachedPhysDataVersions[3] - 0x2080390 0x2080390 0x0
+  [1358,1382) Nav/Cover/Pylon list heads - NavListStart=PlayerStart#18 NavListEnd=PlayerStart#18 CoverListStart=null CoverListEnd=null PylonListStart=null PylonListEnd=null
+  [1382,1390) trailing (precomputed light/visibility etc.) - 8 bytes, first ints 0 0 - -
+
+WORLDINFO #24
+  bPathsRebuilt = true
+  TimeSeconds = 1879.509
+  RealTimeSeconds = 1994.028
+  AudioTimeSeconds = 1994.028
+  Author = "Michael Allar"
+  KillZ = -256926.3
+  Tag = WorldInfo
+
+ACTORS (Level.Actors, 5 slots)
+  WorldInfo:1  (null slot):1  PlayerStart:1  LightmassImportanceVolume:1  StaticLightCollectionActor:1
+
+EXPORT CLASSES (count, bytes)
+  LightMapTexture2D                               2      88586
+  Model                                           2       9468
+  ModelComponent                                  8       1716
+  Level                                           1       1390
+  Polys                                           2       1128
+  BrushComponent                                  1        909
+  PointLightComponent                             1        337
+  WorldInfo                                       1        249
+  PlayerStart                                     1        246
+  StaticLightCollectionActor                      1        168
+  LightmassImportanceVolume                       1        154
+  World                                           1        140
+  CylinderComponent                               1        134
+  Package                                         1         12
+
+OBJECTS BY TOP-LEVEL PACKAGE (n, bytes)  [TheWorld = the level itself; others = content copied into this map]
+  DirectionalMaxComponent0_1:1/44293  NormalizedAverageColor0_1:1/44293  TheWorld:21/16039  EmptyRoom:1/12

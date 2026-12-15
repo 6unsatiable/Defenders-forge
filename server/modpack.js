@@ -87,7 +87,7 @@ module.exports = function createPacks(mods) {
     if (!ID_RE.test(m.id || '')) throw fail('Package id must be lowercase letters, digits, - and _.');
     if (!VER_RE.test(m.version || '')) throw fail('Version must look like 1.0 or 1.2.3.');
     if (typeof m.name !== 'string' || !m.name || m.name.length > 80) throw fail('The package needs a name.');
-    if (!Array.isArray(m.mods) || !m.mods.length || m.mods.length > 40 || !m.mods.every(n => NAME_RE.test(n))) throw fail('The package must list its mods by safe names.');
+    if (!Array.isArray(m.mods) || !m.mods.length || m.mods.length > 60 || !m.mods.every(n => NAME_RE.test(n))) throw fail('The package must list its mods by safe names.');
     if (m.loader != null && (!Number.isInteger(m.loader) || m.loader > LOADER_FORMAT)) throw fail('This package needs a newer loader (format ' + m.loader + ').');
     for (const k of ['depends', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || !m[k].every(x => ID_RE.test(x)))) throw fail(k + ' must be a list of package ids.');
     return m;

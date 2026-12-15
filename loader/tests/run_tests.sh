@@ -26,3 +26,8 @@ done
 ../build/test/settings_test64.exe
 "$BIN/i686-w64-mingw32-clang++" -std=c++20 -O1 -Wall -Wno-unused-function -static -I"$LUA" -o ../build/test/settings_test32.exe settings_test.cpp ../build/lua/*.o -luuid
 ../build/test/settings_test32.exe
+# forge.fs, forge.perf / forge.mods, crash guard
+"$BIN/x86_64-w64-mingw32-clang++" -std=c++20 -O1 -Wall -Wno-unused-function -static -I"$LUA" -o ../build/test/infra_test64.exe infra_test.cpp ../build/lua64/*.o -luuid
+../build/test/infra_test64.exe
+"$BIN/i686-w64-mingw32-clang++" -std=c++20 -O1 -Wall -Wno-unused-function -static -I"$LUA" -o ../build/test/infra_test32.exe infra_test.cpp ../build/lua/*.o -luuid
+../build/test/infra_test32.exe

@@ -1,0 +1,50 @@
+FILE DunDefEntry.upk raw 3091 unpacked 10722 wasCompressed true
+HEADER ver=679/2 flags=0x208a0009 names=92 exports=14 imports=19 headerSize=3915 exportTable@2903 importTable@2371 depends@3859 netObjects=17
+WORLD #13 TheWorld size=140   LEVEL #4 TheWorld.PersistentLevel size=163 @5375
+
+LEVEL FIELD MAP (offsets inside the Level export)
+  [0,4)  NetIndex   [4,12) tagged props (none)
+  [12,16) owner ref -> TheWorld.PersistentLevel;  [16,20) actor count 3; actor refs [20,32)
+  FURL {"protocol":"unreal","host":"","map":"TestMap","portal":"","op":[],"port":7777,"valid":1}  [32,75)
+  [75,79) Model - TheWorld.PersistentLevel.Model_0
+  [79,83) ModelComponents - 0 refs
+  [83,91) GameSequences - TheWorld.PersistentLevel.Main_Sequence
+  [91,95) TextureToInstancesMap - 0 textures, 0 instances x20B
+  [95,103) CachedPhysBSPData - 1 elements, 0 bytes
+  [103,107) CachedPhysSMDataMap - 0 entries x20B (BodySetup ref, Scale3D, store index)
+  [107,119) PhysStore+PerTri (SMDataStore, PerTriMap, PerTriStore) - not decoded - 12 bytes
+  [119,131) CachedPhysDataVersions[3] - 0x0 0x2080390 0x0
+  [131,155) Nav/Cover/Pylon list heads - NavListStart=PlayerStart#7 NavListEnd=PlayerStart#7 CoverListStart=null CoverListEnd=null PylonListStart=null PylonListEnd=null
+  [155,163) trailing (precomputed light/visibility etc.) - 8 bytes, first ints 0 0 - -
+
+WORLDINFO #14
+  bPathsRebuilt = true
+  TimeSeconds = 257.5863
+  RealTimeSeconds = 380.797
+  AudioTimeSeconds = 380.797
+  MyMapInfo = #3(TheWorld.PersistentLevel.WorldInfo_0.DunDefMapInfo_0)
+  Tag = WorldInfo
+  -- MapInfo #3 DunDefMapInfo
+     IsGameplayLevel = false
+     bDelayedStart = true
+
+ACTORS (Level.Actors, 3 slots)
+  WorldInfo:1  (null slot):1  PlayerStart:1
+
+EXPORT CLASSES (count, bytes)
+  SeqEvent_LevelLoaded                            2       2608
+  SeqAct_Gate                                     1       1643
+  DunDef_SeqAct_LoadLevel                         1       1264
+  PlayerStart                                     1        246
+  WorldInfo                                       1        207
+  Model                                           1        164
+  Level                                           1        163
+  Sequence                                        1        140
+  World                                           1        140
+  CylinderComponent                               1        134
+  DunDefMapInfo                                   1         62
+  Polys                                           1         24
+  Package                                         1         12
+
+OBJECTS BY TOP-LEVEL PACKAGE (n, bytes)  [TheWorld = the level itself; others = content copied into this map]
+  TheWorld:13/6795  DunDefEntry:1/12

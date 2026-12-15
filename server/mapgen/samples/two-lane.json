@@ -1,0 +1,27 @@
+{
+  "name": "Two Lane Crossing",
+  "id": "FG_TwoLane",
+  "skeleton": "DD_Entryway_03",
+  "lighting": "dynamic",
+  "objective": "Hold the crystal against two lanes of enemies!",
+  "waves": { "final": 6 },
+  "rooms": [
+    { "center": [512, 0], "size": [1024, 1024], "comment": "crystal chamber" },
+    { "center": [-1792, 1024], "size": [768, 768], "comment": "north spawn court" },
+    { "center": [-1792, -1024], "size": [768, 768], "comment": "south spawn court" }
+  ],
+  "lanes": [
+    { "id": "north", "path": [[-1728, 1088], [-192, 1088], [-192, 64]], "width": 384 },
+    { "id": "south", "path": [[-1728, -960], [-192, -960], [-192, 64]], "width": 384 }
+  ],
+  "playerStart": { "pos": [192, 64], "yaw": 0 },
+  "crystal": { "pos": [704, 64] },
+  "spawns": [
+    { "pos": [-1856, 1088], "lane": "north" },
+    { "pos": [-1856, -960], "lane": "south" }
+  ],
+  "props": [
+    { "mesh": "cube", "pos": [832, 320], "scale": 0.5, "material": "wood" },
+    { "mesh": "cube", "pos": [832, -192], "scale": 0.5, "material": "wood" }
+  ]
+}

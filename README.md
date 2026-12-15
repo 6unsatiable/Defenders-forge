@@ -5,7 +5,7 @@
   <img src="assets/banner-dark.svg" alt="Defender's Forge: golden shield emblem with a crystal above an anvil, castle towers behind" width="100%">
 </picture>
 
-**A mod tool, a Lua loader and 22 in-game mods for Dungeon Defenders.**
+**A mod tool, a Lua loader and 45 in-game mods for Dungeon Defenders.**
 Edit items and heroes, script the game in Lua, watch your run live, and share what you build.
 
 [![CI](https://github.com/6unsatiable/Defenders-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/6unsatiable/Defenders-forge/actions/workflows/ci.yml)
@@ -81,7 +81,7 @@ Seventeen pages in one dark, gold-trimmed web app that runs only on your own PC 
 
 ### In-game mods
 
-Twenty-two Lua mods ship in the starter package (both builds identical). A few highlights:
+Forty-five Lua mods ship in the starter package (both builds identical). A few highlights:
 
 <table>
 <tr>
@@ -110,7 +110,7 @@ Twenty-two Lua mods ship in the starter package (both builds identical). A few h
 </tr>
 </table>
 
-Also in the set: god mode, glow unlock, movie skip, cheats, custom items, hero profiles, maps, ForgeNet / ForgeMult helpers. See [MODDING.md](MODDING.md).
+Also in the set: perks, achievements, a roguelike run map and daily challenges, custom enemies and bosses, custom hero tweaks, a wave script runner for the Wave editor, an item box sorter, a mission shopping list, defense blueprints, a minimap, hero swap and resume, a profiler feed, a replay recorder, a crash guard that switches off the mod behind a crash loop, an in-game self-test, spectate, recent players, co-op ranking, god mode, glow unlock, movie skip, cheats, custom items, hero profiles, maps, ForgeNet / ForgeMult helpers. See [MODDING.md](MODDING.md).
 
 ### Loader
 
@@ -130,7 +130,7 @@ Also in the set: god mode, glow unlock, movie skip, cheats, custom items, hero p
 <table>
 <tr>
 <td width="64"><img src="assets/icons/docs.svg" alt="" width="40"></td><td>User guides, a cookbook of 17 example mods and a generated API reference, in the tool and as a static site (<code>node docs/build-docs.js</code>).</td>
-<td width="64"><img src="assets/icons/package.svg" alt="" width="40"></td><td><code>.forgemod</code> packages: share mods as one file. The starter package holds all 22 mods; <code>packages/index.json</code> feeds the Workshop offline.</td>
+<td width="64"><img src="assets/icons/package.svg" alt="" width="40"></td><td><code>.forgemod</code> packages: share mods as one file. The starter package holds all 45 mods; <code>packages/index.json</code> feeds the Workshop offline.</td>
 </tr>
 </table>
 
@@ -170,11 +170,11 @@ The editor is a plain Node.js server with no npm dependencies. The loader lives 
 
 ## Status and honesty
 
-Version 0.3.0. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.md); this is the short form.
+Version 0.4.0. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.md); this is the short form.
 
-- [x] **Built, offline tested:** editor and all tool pages, loader, 22 mods, packages, Windows executable and a Linux executable (built, never run). `node tests/all.js <empty dir outside the game>` runs 16 suites (about 2400 checks) with no game.
-- [x] **Verified in the real game (one PC, 32-bit mostly):** hooks and console commands, god mode, item and enemy spawning, HUD drawing, struct access, Apply / Restore byte-identical, save sync, custom missions, safe mode and boot guard, settings, damage meter, combat HUD, key bindings, run modifiers, loot filter, layout, crash report.
-- [ ] **Not verified:** the queued menu-page registration across six mods; hero import from the Builds page; the Workshop online fetch and drag-and-drop in a browser; loot, boss events and dashboard in 64-bit; tower and pet damage attribution; the Linux executable (never run); **multiplayer** (no host + join test was possible, ForgeNet is tested offline only).
+- [x] **Built, offline tested:** editor and all tool pages, loader, 45 mods, packages, Windows executable and a Linux executable (built, never run). `node tests/all.js <empty dir outside the game>` runs 27 suites with no game (last run: all ok).
+- [x] **Verified in the real game (one PC, 32-bit mostly; the newest mods in 32-bit in full and 64-bit for named checks, see PROJECT_STATUS.md):** hooks and console commands, god mode, item and enemy spawning, HUD drawing, struct access, Apply / Restore byte-identical, save sync, custom missions, safe mode and boot guard, settings, damage meter, combat HUD, key bindings, run modifiers, loot filter, layout, crash report.
+- [ ] **Not verified:** the queued menu-page registration across six mods; hero import from the Builds page; the Workshop online fetch and drag-and-drop in a browser; loot, boss events and dashboard in 64-bit; tower and pet damage attribution; the Linux executable (never run); **multiplayer for every mod** (no host + join test was possible, ForgeNet is tested offline only).
 - Known limits: brand-new map geometry is impossible, live editing is Windows only, the game only answers the test bridge while its window is in the foreground.
 
 Playing online with modded files can desync or get you removed by other players. Use at your own risk, and keep the backups.

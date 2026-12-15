@@ -290,7 +290,18 @@ function renderPalette() {
     const add = () => addGroup(sel.wave, e.id);
     chip.onclick = add; chip.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); add(); } };
     return chip;
-  }));
+  }).concat([(() => {
+    const chip = el('span', { className: 'we-enemy', tabIndex: 0, role: 'button', title: 'An enemy made by the customenemies mod (ce list in the game console): enter its name. Stored as custom:<name>; a name the game does not know is skipped when the script runs.' },
+      el('i', { style: 'background:#b0b0b0' }), '+ Custom enemy');
+    const add = () => {
+      const name = (prompt('Name of the custom enemy (letters, digits, - and _), for example brute or warlord') || '').trim();
+      if (!name) return;
+      if (!C.CUSTOM_RE.test('custom:' + name)) { toast('Use letters, digits, - and _ only (up to 32)', true); return; }
+      addGroup(sel.wave, 'custom:' + name);
+    };
+    chip.onclick = add; chip.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); add(); } };
+    return chip;
+  })()]));
 }
 function addGroup(w, id) {
   if (script.waves[w].groups.length >= C.LIMITS.groups) { toast(`At most ${C.LIMITS.groups} groups in one wave`, true); return; }

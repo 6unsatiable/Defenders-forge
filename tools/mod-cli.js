@@ -79,7 +79,7 @@ function checkManifest(m) {
   if (!ID_RE.test(m.id || '')) problems.push('id must be lowercase letters, digits, - and _ (up to 60)');
   if (!VER_RE.test(m.version || '')) problems.push('version must look like 1.0 or 1.2.3');
   if (typeof m.name !== 'string' || !m.name || m.name.length > 80) problems.push('name is required (up to 80 characters)');
-  if (!Array.isArray(m.mods) || !m.mods.length || m.mods.length > 40) problems.push('mods must list 1 to 40 mod names');
+  if (!Array.isArray(m.mods) || !m.mods.length || m.mods.length > 60) problems.push('mods must list 1 to 60 mod names');
   if (typeof m.description === 'string' && m.description.length > 300) problems.push('description is longer than 300 characters');
   for (const k of ['depends', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || !m[k].every(x => ID_RE.test(x)))) problems.push(k + ' must be a list of package ids');
   return problems;
