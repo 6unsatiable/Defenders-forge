@@ -26,7 +26,9 @@ jobs:
           W="${RUNNER_TEMP}/forge-work"
           node tests/docs-tests.js "$W/docs"
           node tests/pack-tests.js "$W/pack"
-          node tests/mods-tests.js "$W/mods" --port 8793
+          node tests/workshop-tests.js "$W/workshop"
+          node tests/devtools-tests.js "$W/devtools"
+          node tests/dashboard-tests.js "$W/dashboard"
 
       - name: Documentation builds and links are valid
         run: node docs/build-docs.js --check --out "${{ runner.temp }}/docs-site"
