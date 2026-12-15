@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Docs</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body class="docsPage">
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Docs</b><small id="sub">Guides, Lua API and cookbook</small></div></div>
+  <div class="spacer"></div>
+  <div class="searchBox">
+    <input id="q" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the documentation">
+    <div id="results" role="listbox" hidden></div>
+  </div>
+  <button id="settingsBtn" class="ghost" aria-expanded="false" aria-controls="settingsPanel" title="Reading options">Reading options</button>
+  <a href="/" class="link">← Mod tool</a>
+  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+</header>
+
+<div id="settingsPanel" class="panel" hidden>
+  <h3>Reading options</h3>
+  <label class="opt"><span>Text size <output id="sizeOut"></output></span>
+    <input id="optSize" type="range" min="12" max="20" step="1">
+    <small>Size of the text in the page. 12 to 20 pixels, default 15.</small></label>
+  <label class="opt"><span>Page width</span>
+    <select id="optWidth"><option value="narrow">Narrow (comfortable lines)</option><option value="normal">Normal</option><option value="wide">Wide (tables and code)</option></select>
+    <small>How wide the text column may grow on a large screen.</small></label>
+  <label class="opt check"><input id="optWrap" type="checkbox"><span>Wrap long code lines</span>
+    <small>Off: code scrolls sideways.</small></label>
+  <label class="opt check"><input id="optToc" type="checkbox"><span>Show the outline of the page</span>
+    <small>The list of headings on the right of wide screens.</small></label>
+  <label class="opt check"><input id="optRemember" type="checkbox"><span>Reopen the page I was reading</span>
+    <small>Off: the docs always open on the home page.</small></label>
+  <div class="row"><button id="optReset">Reset to defaults</button><span id="optSaved" class="saved">Saved automatically</span></div>
+</div>
+
+<div class="docsLayout">
+  <nav id="nav" aria-label="Documentation pages"></nav>
+  <main id="content" tabindex="-1"><p class="muted">Loading…</p></main>
+  <aside id="toc" aria-label="On this page"></aside>
+</div>
+<script src="/api/docs/md.js"></script>
+<script src="docs-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "name": "Defender's Forge local packages",
+ "generated": "2026-12-15T12:55:43.844Z",
+ "packages": [
+  {
+   "id": "forge-starter",
+   "name": "Forge Starter Pack",
+   "version": "1.5",
+   "author": "Defender's Forge",
+   "description": "All Defender's Forge mods: core cheats and tools, in-game menu with item box editor and themes, key rebinding, damage meter, combat HUD, chaos waves, run modifiers, loot filter, layout save, boss events, live dashboard, maps, multiplayer host panel.",
+   "tags": [
+    "commands",
+    "gameplay",
+    "hud",
+    "items",
+    "maps"
+   ],
+   "mods": [
+    "godmode",
+    "glowunlock",
+    "skipmovies",
+    "hud",
+    "cheats",
+    "customitems",
+    "heroprofiles",
+    "maps",
+    "forgenet",
+    "forgemult",
+    "forgemenu",
+    "chaos",
+    "loot",
+    "bossevents",
+    "dashboard",
+    "damagemeter",
+    "combathud",
+    "forgekeys",
+    "runmods",
+    "lootfilter",
+    "layout",
+    "hostpanel"
+   ],
+   "builds": [
+    "32",
+    "64"
+   ],
+   "file": "forge-starter-1.5.forgemod",
+   "size": 95057,
+   "sha256": "f3e849c5d8f1f895ac975822c64da8664a5093790c37b71730fee2f719cd1094"
+  }
+ ]
+}

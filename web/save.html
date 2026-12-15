@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — My items</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>My Items</b><small id="file">Your save file</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+  <a href="/" class="link">← Mod tool</a>
+  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+  <a href="/workshop.html" class="link" title="Package index, mod compatibility check, safe mode">Workshop</a>
+  <a href="/backups.html" class="link" title="Automatic save backups and restore">Backups</a>
+  <a href="/history.html" class="link" title="Save snapshots, progress, rules presets, setup backup and updates">History</a>
+  <a href="/builds.html" class="link" title="Save, share and compare hero builds, check your save">Builds</a>
+  <a href="/docs.html" class="link" title="Guides, Lua API reference and cookbook">Docs</a>
+  <a href="/devtools.html" class="link" title="Logs, Lua console, mod scaffolds and bug reports">Dev tools</a>
+  <a href="/dashboard.html" class="link" title="Live numbers from the running game and quick controls">Dashboard</a>
+  <button id="syncBtn" class="ghost" title="Keep the 32-bit and 64-bit hero saves the same">Sync 32/64-bit</button>
+  <button id="reload" class="ghost">Reload</button>
+  <button id="undo" class="ghost">Undo last save</button>
+  <button id="save" class="primary" disabled>Write to save</button>
+</header>
+<main class="two">
+  <aside id="library">
+    <button id="giveBtn" class="primary">+ Give me an item</button>
+    <div id="list"></div>
+  </aside>
+  <section id="editor"><div class="empty">Pick a hero or item</div></section>
+</main>
+<dialog id="give">
+  <h3>Give an item</h3>
+  <div class="note">A new item for your item box. The game's default items are not changed.</div>
+  <input id="giveSearch" type="search" placeholder="Search weapons, pets, armor…">
+  <div id="giveList"></div>
+  <div class="presets"><button id="giveClose">Close</button></div>
+</dialog>
+<dialog id="sync"></dialog>
+<div id="toast"></div>
+<script src="xp.js"></script>
+<script src="save-page.js"></script>
+</body>
+</html>

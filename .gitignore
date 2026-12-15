@@ -1,0 +1,22 @@
+# generated or machine-specific
+/dist/
+/data/
+forge-data/
+node_modules/
+/docs/site/
+
+# loader build output (the known-good baseline DLLs are kept)
+/loader/build/*
+!/loader/build/baseline/
+
+# backups and editor leftovers
+*.bak
+*.tmp
+*.orig
+Thumbs.db
+.DS_Store
+
+# kept on purpose: packages/ (the shipped .forgemod files)
+
+# build scratch
+/build-exe/work/

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Live dashboard</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{overflow:auto}
+main.dash{display:block;padding:16px 22px 40px;max-width:1280px;margin:0 auto;width:100%}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar .pill{margin:0}
+.pill.ok{color:var(--green);border-color:#285c39}.pill.bad{color:var(--red);border-color:#6e2b2b}
+.note{border:1px solid #6a5126;background:#1d1a12;border-radius:9px;padding:9px 13px;margin-bottom:14px;color:#e6d4a6}
+.note code{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:16px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:11px 14px}
+.card h3{font:600 11px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:6px}
+.big{font:700 30px Georgia,serif;color:var(--gold);line-height:1.1}
+.sub{color:var(--dim);font-size:12px;margin-top:3px}
+.gauge{height:13px;border-radius:7px;background:#0e1016;border:1px solid var(--line);overflow:hidden;margin:7px 0 4px}
+.gauge i{display:block;height:100%;width:0;transition:width .35s;background:linear-gradient(90deg,#2f6bd6,#62b0ff)}
+.gauge.hp i{background:linear-gradient(90deg,#b3392f,#ff6f6f)}
+.gauge.hp.mid i{background:linear-gradient(90deg,#a8751f,#e8b455)}
+.gauge.mana i{background:linear-gradient(90deg,#2f6bd6,#62b0ff)}
+.gauge.wave i{background:linear-gradient(90deg,#2d7a46,#6fd58a)}
+canvas.spark{width:100%;height:46px;display:block;margin-top:6px}
+.mods{display:flex;flex-wrap:wrap;gap:6px;min-height:26px}
+.mods span{border:1px solid #6a5126;color:var(--gold);border-radius:99px;padding:2px 10px;font-size:12px}
+.mods em{color:var(--dim);font-style:normal}
+h2{font:700 16px Georgia,serif;color:var(--gold);margin:6px 0 8px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.ctl .card{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row label{color:var(--dim);font-size:12px;min-width:96px}
+.row input[type=range]{flex:1;min-width:110px;accent-color:var(--gold)}
+.row .val{min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.row input[type=number]{width:84px}
+.locked .ctl{opacity:.5;pointer-events:none}
+.toggle{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+.tag{font:11px Consolas,monospace;color:var(--dim)}
+#log{font:12px Consolas,monospace;color:var(--dim);max-height:120px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:12px;background:#0e1016}
+#log div.bad{color:var(--red)}
+.bl{display:flex;flex-direction:column;gap:4px;max-height:140px;overflow:auto;font-size:12px}
+.bl div{display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Live dashboard</b><small id="sub">The running game, twice a second</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+  <a href="/" class="link">← Mod tool</a>
+  <a href="/save.html" class="link" title="Edit your own items and heroes, or give yourself items">My items</a>
+  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+  <a href="/workshop.html" class="link" title="Package index, mod compatibility check, safe mode">Workshop</a>
+  <a href="/backups.html" class="link" title="Automatic save backups and restore">Backups</a>
+  <a href="/builds.html" class="link" title="Save, share and compare hero builds, check your save">Builds</a>
+  <a href="/docs.html" class="link" title="Guides, Lua API reference and cookbook">Docs</a>
+  <a href="/devtools.html" class="link" title="Logs, Lua console, mod scaffolds and bug reports">Dev tools</a>
+</header>
+<main class="dash" id="root">
+  <div class="bar">
+    <label>Game build <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
+    <span id="pGame" class="pill">Game: ?</span>
+    <span id="pBridge" class="pill">Bridge: ?</span>
+    <span id="pLive" class="pill">Live data: ?</span>
+    <label class="toggle" title="The sliders and buttons below only work while this is ticked"><input type="checkbox" id="allow"> Allow controls</label>
+    <span class="tag" id="age"></span>
+  </div>
+  <div id="notes"></div>
+
+  <div class="grid" id="gauges">
+    <div class="card"><h3>Wave</h3><div class="big" id="wave">-</div><div class="gauge wave"><i id="waveBar"></i></div><div class="sub" id="waveSub"></div></div>
+    <div class="card"><h3>Hero health</h3><div class="big" id="hp">-</div><div class="gauge hp" id="hpG"><i id="hpBar"></i></div><div class="sub" id="hero"></div></div>
+    <div class="card"><h3>Mana</h3><div class="big" id="mana">-</div><div class="gauge mana"><i id="manaBar"></i></div><div class="sub" id="manaSub"></div></div>
+    <div class="card"><h3>Enemies alive</h3><div class="big" id="enemies">-</div><div class="sub" id="enemySub"></div></div>
+    <div class="card"><h3>Kills</h3><div class="big" id="kills">-</div><div class="sub" id="killSub"></div></div>
+    <div class="card"><h3>Damage per second (estimate)</h3><div class="big" id="dps">-</div><canvas class="spark" id="dpsC" width="400" height="60"></canvas></div>
+    <div class="card"><h3>Frames per second</h3><div class="big" id="fps">-</div><canvas class="spark" id="fpsC" width="400" height="60"></canvas></div>
+    <div class="card"><h3>Banked mana (gold equivalent)</h3><div class="big" id="bank">-</div><div class="sub" id="bankSub"></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px"><h3>Active modifiers</h3><div class="mods" id="mods"></div></div>
+
+  <div id="ctlWrap" class="locked">
+    <h2>Controls</h2>
+    <div class="tag" style="margin-bottom:8px">Each button sends one fixed command to the running game through the test bridge. Nothing typed here is ever run as code.</div>
+    <div class="ctl">
+      <div class="card"><h3>Hero</h3>
+        <div class="row"><label class="toggle"><input type="checkbox" id="god"> God mode</label><button data-cmd="mana_refill">Refill mana</button><button data-cmd="heal">Heal</button></div>
+        <div class="row"><label>Max mana</label><input type="number" id="manaN" min="100" max="99999" step="100" value="5000"><button id="manaSet">Set</button></div>
+        <div class="row"><label>Hero speed</label><input type="range" id="speed" min="0.5" max="3" step="0.25" value="1"><span class="val" id="speedV">x1</span></div>
+      </div>
+      <div class="card"><h3>Enemies</h3>
+        <div class="row"><label>Enemy health</label><input type="range" id="eh" min="0.25" max="5" step="0.25" value="1"><span class="val" id="ehV">x1</span></div>
+        <div class="row"><label>Enemy damage</label><input type="range" id="ed" min="0.25" max="5" step="0.25" value="1"><span class="val" id="edV">x1</span></div>
+        <div class="row"><select id="spEnemy"></select><input type="number" id="spCount" min="1" max="10" value="1"><button id="spawn">Spawn</button><button data-cmd="wave_start">Start wave</button></div>
+      </div>
+      <div class="card"><h3>Waves</h3>
+        <div class="row"><label class="toggle"><input type="checkbox" id="chaos"> Chaos waves</label><button data-cmd="chaos_roll">Roll now</button></div>
+        <div class="row"><label class="toggle"><input type="checkbox" id="boss"> Boss events</label><select id="bossEv"></select><button id="bossNow">Start now</button></div>
+      </div>
+      <div class="card"><h3>Loot</h3>
+        <div class="row"><select id="gRar"></select><select id="gKind"></select><input type="number" id="gCount" min="1" max="10" value="1"><button id="give">Give</button></div>
+        <div class="row"><button data-cmd="reroll_last">Re-roll last item</button><button data-cmd="upgrade_last">Max-level last item</button><button data-cmd="junk_sell">Sell junk</button></div>
+      </div>
+      <div class="card"><h3>Saved builds</h3>
+        <div class="bl" id="builds"><em class="tag">loading…</em></div>
+        <div class="row"><button id="sendBuilds" title="Writes the builds into the game folder so 'build <name>' works in the console">Send builds to the game</button><span class="tag" id="buildNote"></span></div>
+      </div>
+    </div>
+    <div id="log"></div>
+  </div>
+</main>
+<div id="toast"></div>
+<script src="dashboard-page.js"></script>
+</body>
+</html>

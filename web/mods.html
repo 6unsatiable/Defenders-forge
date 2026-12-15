@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Mods</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Mods</b><small id="folder">In-game Lua mods (Forge loader)</small></div></div>
+  <div class="spacer"></div>
+  <span id="buildSwitch" class="seg" title="The 32-bit and 64-bit game each have their own loader and ForgeMods folder">
+    <button data-build="32">32-bit</button><button data-build="64">64-bit</button>
+  </span>
+  <span id="status" class="pill">Loading…</span>
+  <a href="/" class="link">← Mod tool</a>
+  <a href="/history.html" class="link" title="Save snapshots, progress, rules presets, setup backup and updates">History</a>
+  <a href="/save.html" class="link" title="Edit your own items and heroes, or give yourself items">My items</a>
+  <a href="/workshop.html" class="link" title="Package index, mod compatibility check, safe mode">Workshop</a>
+  <a href="/backups.html" class="link" title="Automatic save backups and restore">Backups</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+  <a href="/builds.html" class="link" title="Save, share and compare hero builds, check your save">Builds</a>
+  <a href="/docs.html" class="link" title="Guides, Lua API reference and cookbook">Docs</a>
+  <a href="/devtools.html" class="link" title="Logs, Lua console, mod scaffolds and bug reports">Dev tools</a>
+  <a href="/dashboard.html" class="link" title="Live numbers from the running game and quick controls">Dashboard</a>
+  <button id="installBtn" class="primary" title="Add a .lua mod file from your computer">Install mod…</button>
+  <input type="file" id="installFile" accept=".lua,text/plain" hidden>
+  <button id="packBtn" title="Bundle mods into one .forgemod file to share">Export package…</button>
+  <button id="unpackBtn" title="Install a .forgemod package">Install package…</button>
+  <input type="file" id="unpackFile" accept=".forgemod,.zip" hidden>
+</header>
+<div id="game"></div>
+<main class="mods">
+  <aside id="library">
+    <div class="note">Mods reload in the running game within a second or two of a change. Switching a mod off or on is written to forge.ini.</div>
+    <div id="buildBar" class="note"><button id="syncAll" title="Copy mods that are missing or newer to the other build. Nothing is deleted; on/off switches in forge.ini are not copied.">Sync all mods to the other build…</button></div>
+    <div id="modList"></div>
+    <div id="packList"></div>
+  </aside>
+  <section id="modsRight">
+    <div id="modEdit"><div class="empty">Pick a mod to see its source</div></div>
+    <div id="logBox">
+      <div class="bar">
+        <b>forge.log</b>
+        <input id="logFilter" type="search" placeholder="Filter, e.g. a mod name" autocomplete="off">
+        <button id="logPause" class="chip">Pause</button>
+        <span id="logInfo" class="note"></span>
+      </div>
+      <div id="log"></div>
+    </div>
+  </section>
+</main>
+<dialog id="ask"></dialog>
+<div id="toast"></div>
+<script src="mods-page.js"></script>
+</body>
+</html>

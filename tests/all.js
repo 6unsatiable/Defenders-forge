@@ -1,0 +1,34 @@
+'use strict';
+// Runs the tool's tests in one go, each on its own fake tree under <work dir>:
+//   node tests/all.js <work dir outside the game>
+const { spawnSync } = require('child_process');
+const path = require('path');
+const work = process.argv[2];
+if (!work) { console.error('usage: node tests/all.js <work dir outside the game>'); process.exit(2); }
+const t = f => path.join(__dirname, f);
+const runs = [
+  ['pack tests', [t('pack-tests.js'), path.join(work, 'pack')]],
+  ['mods tests (32/64 builds, copy, sync)', [t('mods-tests.js'), path.join(work, 'mods'), '--port', '8793']],
+  ['save sync tests', [t('sync-tests.js'), path.join(work, 'sync'), '--port', '8796']],
+  ['end-to-end (quick)', [t('run-tests.js'), path.join(work, 'e2e'), '--quick']],
+  ['workshop tests', [t('workshop-tests.js'), path.join(work, 'workshop')]],
+  ['buildlib tests', [t('buildlib-tests.js'), path.join(work, 'buildlib')]],
+  ['dashboard tests', [t('dashboard-tests.js'), path.join(work, 'dashboard')]],
+  ['settings tests', [t('settings-tests.js'), path.join(work, 'settings'), '--port', '8797']],
+  ['devtools tests', [t('devtools-tests.js'), path.join(work, 'devtools')]],
+  ['devtools review tests', [t('devtools-review-tests.js')]],
+  ['docs tests', [t('docs-tests.js'), path.join(work, 'docs')]],
+  ['history tests', [t('history-tests.js'), path.join(work, 'history')]],
+  ['missions tests', [t('missions-tests.js'), path.join(work, 'missions'), '--port', '8794']],
+  ['save load tests', [t('saveload-tests.js'), path.join(work, 'saveload')]],
+  ['save backup tests', [t('savebackup-tests.js'), path.join(work, 'savebackup')]],
+  ['forgenet logic (skips without Lua 5.4)', [t('forgenet-tests.js')]],
+];
+let bad = 0;
+for (const [name, args] of runs) {
+  const r = spawnSync(process.execPath, args, { encoding: 'utf8' });
+  const last = (r.stdout || '').trim().split(/\r?\n/).filter(l => /passed|failed/.test(l)).pop() || '(no summary)';
+  console.log(`${r.status === 0 ? 'ok  ' : 'FAIL'} ${name}: ${last}`);
+  if (r.status !== 0) { bad++; console.log((r.stdout || '').split(/\r?\n/).filter(l => /FAIL/.test(l)).join('\n') + (r.stderr || '')); }
+}
+process.exit(bad ? 1 : 0);

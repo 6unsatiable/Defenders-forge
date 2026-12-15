@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Dungeon Defenders mod tool</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Defender's Forge</b><small>Dungeon Defenders mod tool</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+  <button id="liveBtn" class="ghost" title="Send changes into the running game as you make them">Live: off</button>
+  <a href="/save.html" class="link" title="Edit your own items and heroes, or give yourself items">My items</a>
+  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+  <a href="/workshop.html" class="link" title="Package index, mod compatibility check, safe mode">Workshop</a>
+  <a href="/backups.html" class="link" title="Automatic save backups and restore">Backups</a>
+  <a href="/missions.html" class="link" title="Add your own selectable missions on existing maps">Missions</a>
+  <a href="/history.html" class="link" title="Save snapshots, progress, rules presets, setup backup and updates">History</a>
+  <a href="/builds.html" class="link" title="Save, share and compare hero builds, check your save">Builds</a>
+  <a href="/docs.html" class="link" title="Guides, Lua API reference and cookbook">Docs</a>
+  <a href="/devtools.html" class="link" title="Logs, Lua console, mod scaffolds and bug reports">Dev tools</a>
+  <a href="/dashboard.html" class="link" title="Live numbers from the running game and quick controls">Dashboard</a>
+  <button id="rulesBtn" class="ghost" title="About the old ini multipliers">Game rules</button>
+  <button id="importBtn" class="ghost" title="Load a mod file">Import</button>
+  <button id="exportBtn" class="ghost" title="Save your edits as a mod file">Export</button>
+  <button id="revertAll" class="ghost">Discard all</button>
+  <button id="restore" class="ghost">Restore original game</button>
+  <button id="install" class="primary">Apply to game</button>
+  <input type="file" id="importFile" accept=".json" hidden>
+</header>
+
+<main>
+  <aside id="library">
+    <input id="search" type="search" placeholder="Search items, packs…" autocomplete="off">
+    <nav id="cats"></nav>
+    <div id="list"></div>
+  </aside>
+
+  <section id="stage">
+    <div id="viewport">
+      <canvas id="gl"></canvas>
+      <div id="viewMsg">Pick an item on the left</div>
+      <div class="viewTools">
+        <button id="spin" class="chip on">Spin</button>
+        <button id="tint" class="chip on">Tint</button>
+        <button id="wire" class="chip">Wireframe</button>
+        <button id="recentre" class="chip">Recentre</button>
+      </div>
+      <div class="hint">Drag to rotate · scroll to zoom · right-drag to pan</div>
+    </div>
+    <div id="card" hidden></div>
+  </section>
+
+  <aside id="inspector"><div class="empty">Nothing selected</div></aside>
+</main>
+<dialog id="rules"></dialog>
+<div id="toast"></div>
+<datalist id="objects"></datalist>
+<script src="viewer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

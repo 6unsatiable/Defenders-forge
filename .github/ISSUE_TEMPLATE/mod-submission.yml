@@ -1,0 +1,50 @@
+name: Mod submission
+description: Offer a Lua mod or a .forgemod package for the cookbook or the starter package
+labels: [mod]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Mod name
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What does it do?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The mod
+      description: Paste the Lua code (one file), or link a `.forgemod` package.
+      render: lua
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Tested on
+      multiple: true
+      options: ["32-bit game", "64-bit game", "Single player", "Hosting", "Joined as a client"]
+    validations:
+      required: true
+  - type: textarea
+    id: hooks
+    attributes:
+      label: Hooks and functions it uses
+      description: For example `DunDefPlayer.TakeDamage`, `forge.call(pc, "NotifyManaChanged")`. Say which ones you verified in the game.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Checklist
+      options:
+        - label: It uses only the documented API (see the API reference).
+          required: true
+        - label: It registers hooks and commands at the top of the file.
+          required: true
+        - label: It contains no game files, decompiled game code or keys.
+          required: true
+        - label: I wrote it, or I have the author's permission to share it.
+          required: true

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Builds</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="builds.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Hero Builds</b><small id="file">Your save file</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+  <a href="/" class="link">← Mod tool</a>
+  <a href="/save.html" class="link" title="Edit your own items and heroes, or give yourself items">My items</a>
+  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+  <a href="/history.html" class="link" title="Save snapshots, progress, rules presets, setup backup and updates">History</a>
+  <a href="/missions.html" class="link" title="Add your own selectable missions on existing maps">Missions</a>
+  <button id="reload" class="ghost">Reload</button>
+  <button id="undo" class="ghost" title="Put back the save as it was before the last write">Undo last save write</button>
+</header>
+<main class="two builds">
+  <aside id="library">
+    <input id="filter" type="search" placeholder="Filter library by name or tag…" autocomplete="off">
+    <div id="list"></div>
+  </aside>
+  <section id="editor">
+    <div class="tabs" id="tabs">
+      <button data-tab="overview" class="on">Selected</button>
+      <button data-tab="import">Import</button>
+      <button data-tab="compare">Compare</button>
+      <button data-tab="health">Save health</button>
+    </div>
+    <div id="panel"></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="xp.js"></script>
+<script src="builds-page.js"></script>
+</body>
+</html>

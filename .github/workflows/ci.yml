@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # These tests build their own fake game tree (no game files needed), so they run anywhere.
+      - name: Tests that need no game files
+        shell: bash
+        run: |
+          set -e
+          W="${RUNNER_TEMP}/forge-work"
+          node tests/docs-tests.js "$W/docs"
+          node tests/pack-tests.js "$W/pack"
+          node tests/mods-tests.js "$W/mods" --port 8793
+
+      - name: Documentation builds and links are valid
+        run: node docs/build-docs.js --check --out "${{ runner.temp }}/docs-site"
+
+      # tests/all.js also runs the save-sync and end-to-end tests, which read the real game data and hero saves.
+      # They cannot be stored in the repository, so this step only runs where a maintainer provides them:
+      # set the repository variable DD_GAME_AVAILABLE to "true" on a self-hosted runner that has the game.
+      - name: Full suite (needs the game data)
+        if: ${{ vars.DD_GAME_AVAILABLE == 'true' }}
+        shell: bash
+        run: node tests/all.js "${RUNNER_TEMP}/forge-all"

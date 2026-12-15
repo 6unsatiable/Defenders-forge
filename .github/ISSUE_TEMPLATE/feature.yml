@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest something for the editor, the loader or the docs
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: Describe the goal, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Which page or Lua function, and which options should be configurable?
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options: [Editor, My items, Mods page, Missions, Loader (Lua API), Docs, Other]
+    validations:
+      required: true
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Safety
+      options:
+        - label: It does not need to touch launcher or copy-protection files.
+          required: true
