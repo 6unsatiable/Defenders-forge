@@ -8,6 +8,8 @@ node_modules/
 # loader build output (the known-good baseline DLLs are kept)
 /loader/build/*
 !/loader/build/baseline/
+# the current loader builds are tracked here (see loader/prebuilt/README.txt)
+!/loader/prebuilt/
 
 # backups and editor leftovers
 *.bak

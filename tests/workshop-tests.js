@@ -113,6 +113,15 @@ const A = (mods, o) => analyze(mods.map(([name, source, enabled]) => ({ name, so
     ok(find(r, 'dep-missing')[0].severity === 'info', 'X and X.f() is a guard');
     r = A([['zeta', 'local m = ForgeNet.mode()\n'], ['forgenet', fnet]]);
     ok(!find(r, 'load-order').length, 'provider loads first: fine');
+    // the lazy page registration used by chaos and friends: no load-time use of ForgeMenu, so no load-order finding
+    const fmenu = 'ForgeMenu = ForgeMenu or {}\nfunction ForgeMenu.page(t, f) end\nif ForgeMenuLater then local q = ForgeMenuLater; for i = 1, #q do pcall(q[i]) end end\n';
+    const lazy = 'local function onForgeMenu(fn) if ForgeMenu then fn() else ForgeMenuLater = ForgeMenuLater or {}; table.insert(ForgeMenuLater, fn) end end\nonForgeMenu(function() ForgeMenu.page("X", function() return {} end) end)\n';
+    r = A([['chaos', lazy], ['forgemenu', fmenu], ['hostpanel', lazy]]);
+    ok(!find(r, 'load-order').length && !find(r, 'global-clash').length && !find(r, 'dep-missing').length, 'lazy menu page registration: no load-order or clash finding');
+    r = A([['chaos', 'if ForgeMenu then ForgeMenu.page("X", function() return {} end) end\n'], ['forgemenu', fmenu]]);
+    ok(find(r, 'load-order').length === 1, 'the old eager pattern is still flagged');
+    r = A([['a', 'forge.settings.declare("a", {})']]);
+    ok(!find(r, 'unknown-api').length, 'forge.settings is known API');
     r = A([['a', 'local x = Totally.Unknown\nfunction useIt() return Totally2() end']]);
     ok(find(r, 'undefined-global').length >= 1, 'undefined global');
     r = A([['a', 'Shared = {}\n'], ['b', 'Shared = 1\n']]);

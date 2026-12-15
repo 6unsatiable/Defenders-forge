@@ -11,10 +11,10 @@ const md = require('./md');
 const apilib = require('./apilib');
 
 const DOCS = __dirname;
-const ORDER = ['index', 'getting-started', 'guide-editor', 'guide-save', 'guide-mods', 'guide-missions', 'guide-live',
+const ORDER = ['index', 'install', 'getting-started', 'guide-editor', 'guide-save', 'guide-mods', 'guide-missions', 'guide-live',
   'lua-api', 'api-reference', 'cookbook', 'troubleshooting'];
 const GROUPS = [
-  ['Start', ['index', 'getting-started']],
+  ['Start', ['index', 'install', 'getting-started']],
   ['User guide', ['guide-editor', 'guide-save', 'guide-mods', 'guide-missions', 'guide-live']],
   ['Modding', ['lua-api', 'api-reference', 'cookbook']],
   ['Help', ['troubleshooting']],

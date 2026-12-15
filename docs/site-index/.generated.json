@@ -1,0 +1,13 @@
+{
+ "generated": "2026-12-15T16:16:31.416Z",
+ "files": [
+  "packages.json",
+  "mods.json",
+  "files/forge-starter-1.5.forgemod",
+  "index.html",
+  "packages/forge-starter.html",
+  "site.css",
+  "site.js",
+  ".nojekyll"
+ ]
+}

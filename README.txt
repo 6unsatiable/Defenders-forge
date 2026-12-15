@@ -69,6 +69,7 @@ Forge loader (in-game mods)
    skipped by the skipmovies mod.
  * If the game build is not the one the loader was made for, it switches hooks off.
  * Source: ModTool\loader (build.sh; needs llvm-mingw and Lua in %USERPROFILE%\tools).
+   Ready-made current builds: ModTool\loader\prebuilt (used when loader\build does not exist).
 
 
 Single-file programs

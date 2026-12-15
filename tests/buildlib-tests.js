@@ -175,7 +175,7 @@ begin('import items into the item box');
   const d = C.importBuild({ json: wild, mode: 'items' });
   const adj = d.adjustments.map(a => a.field);
   check('out of range values are clamped and listed', ['MaxEquipmentLevel', 'NameIndex_QualityDescriptor', 'WeaponDrawScaleMultiplier', 'WeaponKnockbackBonus', 'StatModifiers[0]', 'StatModifiers[1]'].every(f => adj.includes(f)) && d.canWrite, adj);
-  const r = C.importBuild({ json: wild, mode: 'items', dryRun: false });
+  const r = C.importBuild({ json: wild, mode: 'items', dryRun: false, version: C.overview().version });
   const v = parsed().groups.find(g => g.kind === 'box').items.at(-1).values;
   check('clamped values stored', v.MaxEquipmentLevel === 1000 && v.Level === 900 && v.NameIndex_QualityDescriptor === 19 && v.WeaponDrawScaleMultiplier === 1 && v.StatModifiers[0] - 127 === 11500 && v.StatModifiers[1] - 127 === -11500 && v.WeaponKnockbackBonus === 255, v);
   check('result passes the editor check', S.check(raw(), catalog).filter(i => i.level === 'BLOCK').length === 0 && r.written);
@@ -200,7 +200,7 @@ begin('import into a hero slot');
   check('written with a backup', r.written && r.backup && saves.list().length === 1, r);
   const d = parsed();
   const h = d.heroes[0].values;
-  check('hero values replaced', h.HeroName === 'Tank' && h.HeroLevel === 60 && h.HeroHealthModifier === 100 && h.HeroDamageModifier === 100 && h.EquipmentCount === 3, h);
+  check('hero values replaced', h.HeroName === 'Tank' && h.HeroLevel === 60 && h.HeroHealthModifier === 100 && h.HeroDamageModifier === 100 && raw().readInt32LE(d.heroes[0].end) === 3, h);
   check('hero identity (GUIDs) kept', ['GUID1', 'GUID2', 'GUID3', 'GUID4'].every((k, i) => h[k] === guids[i]));
   const eq = d.groups.find(g => g.kind === 'equipped');
   check('three worn items read back in order', eq && eq.hero === 0 && eq.items.map(i => i.values.EquipmentTemplate.split('.').pop()).join() === 'HelmetArmorBase_Leather,BootsArmorBase_Leather,BroadswordStyle2', eq?.items.length);
@@ -216,13 +216,13 @@ begin('import into a hero slot');
   const ver2 = C.overview().version;
   C.importBuild({ json: heroBuild({}, [helmet()]), mode: 'hero', slot: 0, dryRun: false, version: ver2 });
   check('second import replaces the gear', parsed().groups.find(g => g.kind === 'equipped').items.length === 1 && parsed().items.length === 15);
-  C.importBuild({ json: heroBuild({ HeroName: 'Naked' }, []), mode: 'hero', slot: 0, dryRun: false });
+  C.importBuild({ json: heroBuild({ HeroName: 'Naked' }, []), mode: 'hero', slot: 0, dryRun: false, version: C.overview().version });
   check('import with no gear removes the gear', !parsed().groups.some(g => g.kind === 'equipped') && parsed().heroes[0].values.HeroName === 'Naked' && parsed().items.length === 14);
   // keepGear leaves worn items alone
-  C.importBuild({ json: heroBuild({}, [helmet()]), mode: 'hero', slot: 0, dryRun: false });
-  C.importBuild({ json: heroBuild({ HeroName: 'Same Gear' }, []), mode: 'hero', slot: 0, keepGear: true, dryRun: false });
+  C.importBuild({ json: heroBuild({}, [helmet()]), mode: 'hero', slot: 0, dryRun: false, version: C.overview().version });
+  C.importBuild({ json: heroBuild({ HeroName: 'Same Gear' }, []), mode: 'hero', slot: 0, keepGear: true, dryRun: false, version: C.overview().version });
   check('keepGear keeps the worn helmet', parsed().groups.find(g => g.kind === 'equipped')?.items.length === 1 && parsed().heroes[0].values.HeroName === 'Same Gear');
-  C.importBuild({ json: heroBuild({ HeroName: 'Other' }, []), mode: 'hero', slot: 0, keepName: true, keepGear: true, dryRun: false });
+  C.importBuild({ json: heroBuild({ HeroName: 'Other' }, []), mode: 'hero', slot: 0, keepName: true, keepGear: true, dryRun: false, version: C.overview().version });
   check('keepName keeps the slot name', parsed().heroes[0].values.HeroName === 'Same Gear');
 }
 {
@@ -230,14 +230,14 @@ begin('import into a hero slot');
   const dryOf = (hero, items = [], extra = {}) => C.importBuild({ json: heroBuild(hero, items), mode: 'hero', slot: 0, ...extra });
   const lv = dryOf({ HeroLevel: 250, HeroExperience: 5 });
   check('level above the cap is clamped to 100 with the matching experience', lv.adjustments.some(a => a.field === 'HeroLevel') && lv.adjustments.some(a => a.field === 'HeroExperience') && lv.canWrite);
-  C.importBuild({ json: heroBuild({ HeroLevel: 250, HeroExperience: 5 }), mode: 'hero', slot: 0, dryRun: false });
+  C.importBuild({ json: heroBuild({ HeroLevel: 250, HeroExperience: 5 }), mode: 'hero', slot: 0, dryRun: false, version: C.overview().version });
   check('stored level 100', parsed().heroes[0].values.HeroLevel === 100);
   reset();
   const over = dryOf({ HeroLevel: 20, HeroExperience: XPfor(20), HeroHealthModifier: 9999 });
   check('too many stat points: blocked, overridable', !over.canWrite && over.overridable && over.blocking.some(b => b.rule === 'H4'), over.blocking);
-  check('refused on write without override', throws(() => dryOf({ HeroLevel: 20, HeroExperience: XPfor(20), HeroHealthModifier: 9999 }, [], { dryRun: false }), /respec|Not written/));
+  check('refused on write without override', throws(() => dryOf({ HeroLevel: 20, HeroExperience: XPfor(20), HeroHealthModifier: 9999 }, [], { dryRun: false, version: C.overview().version }), /respec|Not written/));
   check('save unchanged', Buffer.compare(fs.readFileSync(mine), pristine) === 0);
-  const ok = dryOf({ HeroLevel: 20, HeroExperience: XPfor(20), HeroHealthModifier: 9999 }, [], { dryRun: false, override: true });
+  const ok = dryOf({ HeroLevel: 20, HeroExperience: XPfor(20), HeroHealthModifier: 9999 }, [], { dryRun: false, version: C.overview().version, override: true });
   check('override writes it', ok.written && parsed().heroes[0].values.HeroHealthModifier === 9999);
   reset();
   check('unknown hero class cannot be written', !dryOf({ HeroTemplate: 'Nope.hero.Archetypes.HeroTemplateNope' }).canWrite);
@@ -258,6 +258,40 @@ begin('import into a hero slot');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+begin('add a new hero slot (layout measured on a save written by the game: hero count, record, own worn-item count, items)');
+{
+  reset();
+  const ver = C.overview().version;
+  const b = heroBuild({ HeroName: 'Second', HeroLevel: 20, HeroExperience: XPfor(20), HeroHealthModifier: 0, HeroDamageModifier: 0 }, [helmet({ UserEquipmentName: 'New Helm' }), { EquipmentTemplate: T.boots }]);
+  const dry = C.importBuild({ json: b, mode: 'hero', slot: 'new' });
+  check('dry run says a new hero is added', dry.canWrite && dry.changes.some(c => c.action === 'new hero slot') && dry.changes.filter(c => c.where === 'worn').length === 2, { w: dry.canWrite, b: dry.blocking, n: dry.changes.length });
+  check('dry run leaves the save alone', Buffer.compare(fs.readFileSync(mine), pristine) === 0);
+  const r = C.importBuild({ json: b, mode: 'hero', slot: 'new', dryRun: false, version: ver });
+  check('written with a backup', r.written && saves.list().length === 1, r);
+  const d = parsed(), rw = raw();
+  check('two heroes, the hero count word is 2', d.heroes.length === 2 && rw.readInt32LE(d.heroes[0].start - 4) === 2);
+  check('old hero untouched', d.heroes[0].values.HeroName === S.parse(S.unpack(pristine).raw).heroes[0].values.HeroName);
+  check('new hero values', d.heroes[1].values.HeroName === 'Second' && d.heroes[1].values.HeroLevel === 20 && d.heroes[1].values.IsInitialized === 1);
+  const g = d.groups.find(x => x.kind === 'equipped' && x.hero === 1);
+  check('new hero wears its two items; its count word sits right after the record', g && g.items.length === 2 && rw.readInt32LE(d.heroes[1].end) === 2 && g.countAt === d.heroes[1].end);
+  check('first hero has no gear list, the box and shops are intact', !d.groups.some(x => x.kind === 'equipped' && x.hero === 0) && d.groups.filter(x => x.kind !== 'equipped').map(x => x.kind + x.items.length).join() === 'box5,shop3,shop3,shop3');
+  const ids = [0, 1].map(i => ['GUID1', 'GUID2', 'GUID3', 'GUID4'].map(k => d.heroes[i].values[k]).join());
+  check('new hero has its own ids in 0..63999', ids[0] !== ids[1] && ['GUID1', 'GUID2', 'GUID3', 'GUID4'].every(k => d.heroes[1].values[k] >= 0 && d.heroes[1].values[k] < 64000));
+  const pr = S.unpack(pristine).raw;
+  check('section length word grew by exactly the added bytes', rw.readInt32LE(4) - pr.readInt32LE(4) === rw.length - pr.length && rw.length > pr.length);
+  check('no new problems', S.check(rw, catalog).filter(i => i.level === 'BLOCK').length === 0, S.check(rw, catalog));
+  const ex = C.heroBuild(1);
+  check('export of the new hero shows its gear', ex.items.length === 2 && ex.hero.HeroName === 'Second');
+  // replace the second hero (the one with gear) by a build with one item, then export hero 0 into slot 1 (a round trip)
+  C.importBuild({ json: heroBuild({ HeroName: 'Third' }, [helmet()]), mode: 'hero', slot: 1, dryRun: false, version: C.overview().version });
+  check('replacing the last hero keeps two heroes and one worn item', parsed().heroes.length === 2 && parsed().groups.find(x => x.kind === 'equipped' && x.hero === 1)?.items.length === 1 && parsed().heroes[1].values.HeroName === 'Third');
+  const first = C.heroBuild(0, { name: 'copy' });
+  C.importBuild({ json: first, mode: 'hero', slot: 'new', dryRun: false, version: C.overview().version });
+  check('three heroes after a second add; gear lists stay with their heroes', parsed().heroes.length === 3 && parsed().groups.filter(x => x.kind === 'equipped').map(x => x.hero + ':' + x.items.length).join() === '1:1' && raw().readInt32LE(parsed().heroes[0].start - 4) === 3);
+  check('adding refuses when the game runs', (() => { running = true; try { return throws(() => C.importBuild({ json: first, mode: 'hero', slot: 'new', dryRun: false, version: C.overview().version }), /Close Dungeon Defenders/); } finally { running = false; } })());
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 begin('write guards');
 {
   reset();
@@ -271,6 +305,11 @@ begin('write guards');
   check('library still editable while the game runs', !throws(() => mod.post('/api/buildlib/save', { hero: 0, name: 'while running' })));
   running = false;
   check('stale version refused', throws(() => C.importBuild({ json: C.itemBuild(1), mode: 'items', dryRun: false, version: 'old' }), /changed since/));
+  check('import without version refused', throws(() => C.importBuild({ json: C.itemBuild(1), mode: 'items', dryRun: false }), /needs the "version"/));
+  check('import with empty/non-text version refused', throws(() => C.importBuild({ json: C.itemBuild(1), mode: 'items', dryRun: false, version: '' }), /needs the "version"/) && throws(() => C.importBuild({ json: C.itemBuild(1), mode: 'items', dryRun: false, version: 5 }), /needs the "version"/));
+  check('import route without version refused', throws(() => mod.post('/api/buildlib/import', { json: C.itemBuild(1), mode: 'items', dryRun: false }), /needs the "version"/));
+  check('fix without version refused (core and route)', throws(() => C.fix({ dryRun: false }), /needs the "version"/) && throws(() => mod.post('/api/buildlib/fix', { dryRun: false }), /needs the "version"/));
+  check('previews need no version', !throws(() => C.importBuild({ json: C.itemBuild(1), mode: 'items' })) && !throws(() => C.fix({ dryRun: true })));
   const ok = C.importBuild({ json: C.itemBuild(1), mode: 'items', dryRun: false, version: ver });
   check('current version accepted', ok.written);
   check('all three copies of the save are in the backup', fs.readdirSync(path.join(DATA, 'save-backups', saves.list()[0])).filter(n => /^\d$/.test(n)).length === saves.copies(mine).length);
@@ -370,7 +409,7 @@ begin('health check and fixes');
   check('colour clamped and level fixed', p.heroes[0].values.C1.slice(0, 3).every(x => x >= 0 && x <= 2) && p.heroes[0].values.HeroLevel === 100);
   check('ids now unique', new Set(p.items.map(i => `${Math.fround(i.values.EquipmentID1)}:${Math.fround(i.values.EquipmentID2)}`)).size === p.items.length);
   check('item count and shape unchanged', p.items.length === 14 && p.groups.map(g => g.items.length).join() === '5,3,3,3');
-  check('fixing a clean save is a no-op', (() => { const r = C.fix({ dryRun: false }); return r.written === false && r.changed === false; })());
+  check('fixing a clean save is a no-op', (() => { const r = C.fix({ dryRun: false, version: C.overview().version }); return r.written === false && r.changed === false; })());
   saves.undo();
   check('undo restores the damaged file', Buffer.compare(fs.readFileSync(mine), damaged) === 0);
   running = true;

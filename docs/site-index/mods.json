@@ -1,0 +1,298 @@
+{
+ "schema": 1,
+ "generated": "2026-12-15T16:16:31.416Z",
+ "mods": [
+  {
+   "name": "godmode",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefPlayer.TakeDamage",
+    "DunDefPlayer_Summoner.TakeDamage"
+   ],
+   "commands": [
+    "god"
+   ],
+   "description": "God mode: heroes take no damage. Type \"god\" in the console (F1) to switch it. Settings (Mod settings page in the Forge menu, or ForgeMods\\settings.ini [godmode]): enabled"
+  },
+  {
+   "name": "glowunlock",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefPlayer.SetMyCustomColors",
+    "QuitToMainMenu",
+    "WipeKickedPlayers"
+   ],
+   "commands": [],
+   "description": "Glow unlock: lets hero colours go above 2.0 (true glow) or below 0. The game checks hero colours when a hero spawns and, if any channel is outside 0..2, quits to the main menu (DunDefPlayer.SetMyCustomColors). This mod lets the colours appl"
+  },
+  {
+   "name": "skipmovies",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "PlayMovie"
+   ],
+   "commands": [],
+   "description": "Skip story movies: cancels every movie the game tries to play (story cinematics, mission intros, credits). Add a movie name to `keep` to let that one play."
+  },
+  {
+   "name": "hud",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefViewportClient.PostRender",
+    "DunDefPlayerController.ControlEmulatorPlayer4"
+   ],
+   "commands": [],
+   "description": "Status panel: draws hero health and mana on screen. F5 refills mana. Edit `show` to hide the panel. Settings (Mod settings page in the Forge menu, or ForgeMods\\settings.ini [hud]): show, scale, x, y, alpha"
+  },
+  {
+   "name": "cheats",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [],
+   "commands": [
+    "spawn",
+    "give",
+    "mana"
+   ],
+   "description": "Cheat commands (type in the F1 console): spawn Orc         spawns an enemy in front of you (Orc Goblin Kobold Ogre DarkElf DarkElfMage Skeleton Wyvern) give Giraffe      gives a pet/item by its template name part (see list in the tool); lev"
+  },
+  {
+   "name": "customitems",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [],
+   "commands": [
+    "item"
+   ],
+   "description": "Custom items: your own weapons, armour and pets built on any game template. Console:  item list      shows the catalog item <key>     gives that item to the hero (it is a normal item and is saved with the hero) Add your own entries to `cata"
+  },
+  {
+   "name": "heroprofiles",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [],
+   "commands": [],
+   "description": "Hero profiles: give a hero a custom look and stats whenever they spawn in a level. Edit `profiles`. Key = the hero's name in your save (e.g. \"Aliz\"). \"*\" applies to every hero. pawn  = properties set on the player character   (DrawScale siz"
+  },
+  {
+   "name": "maps",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "Main.SetFinalWaveNumber",
+    "DunDefGameReplicationInfo.PostBeginPlay",
+    "Main.WaveSpawnerCreateEnemy"
+   ],
+   "commands": [
+    "maps",
+    "map",
+    "mission"
+   ],
+   "description": "Maps: list levels and load any level, with a difficulty and modes. maps [text]                       list missions (tag, file, name); text filters map <tag|file> [diff] [modes...]  load it. diff: 0-5 or easy medium hard insane nightmare rut"
+  },
+  {
+   "name": "forgenet",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [],
+   "commands": [],
+   "description": "Multiplayer helpers for mods:  ForgeNet.mode()  ForgeNet.isHost()  ForgeNet.isClient()  ForgeNet.localPC() ForgeNet.players()  ForgeNet.isLocalPawn(pawn)  ForgeNet.hostOnly(name)  (logs and returns false on a client) NetMode: 0 standalone, "
+  },
+  {
+   "name": "forgemult",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefGameReplicationInfo.PostBeginPlay"
+   ],
+   "commands": [],
+   "description": "ForgeMult: one shared place for \"multiply a Main value\" so several mods can scale enemies at the same time. ForgeMult.set(\"mymod\", \"GlobalEnemyHealthMultiplier\", 2)   -- your factor (replaces your earlier factor for that value) ForgeMult.cl"
+  },
+  {
+   "name": "forgemenu",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "Console.InputKey",
+    "DunDefViewportClient.PostRender"
+   ],
+   "commands": [],
+   "description": "Forge menu: an in-game control panel. Insert          open / close Numpad 8 / 2    move up / down        Numpad 4 / 6   change value (left / right) Numpad 5 or Enter   activate          Numpad 0 or Escape   back / close Mouse: hover highlig"
+  },
+  {
+   "name": "chaos",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefGameReplicationInfo.BeganCombatPhase",
+    "DunDefGameReplicationInfo.EndedCombatPhase",
+    "Main.WaveSpawnerCreateEnemy"
+   ],
+   "commands": [
+    "chaos"
+   ],
+   "description": "Chaos waves: every wave starts with a random modifier. Console: chaos on|off|now|list   (also in the Forge menu) Modifiers use only host-side levers (enemy swaps, enemy health/damage multipliers, hero speed), so only the host should enable "
+  },
+  {
+   "name": "loot",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefGameReplicationInfo.EndedCombatPhase"
+   ],
+   "commands": [
+    "drop",
+    "reroll",
+    "upgrade",
+    "junk",
+    "build",
+    "loot"
+   ],
+   "description": "Loot and build helpers (console commands and the Forge menu page \"Loot and builds\"). drop [rarity] [type] [count] [floor]   make an item and put it in your item box (floor = leave it on the ground) rarity: junk common uncommon rare epic leg"
+  },
+  {
+   "name": "bossevents",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefGameReplicationInfo.BeganCombatPhase",
+    "DunDefGameReplicationInfo.EndedCombatPhase",
+    "DunDefGameReplicationInfo.PostBeginPlay",
+    "Main.WaveSpawnerCreateEnemy",
+    "DunDefEnemy.PostBeginPlay"
+   ],
+   "commands": [
+    "boss"
+   ],
+   "description": "Boss events: special waves. Console: boss list | on | off | now <event> | every <n> | clear     (also the Forge menu page \"Boss events\") Boss Rush    every ground enemy becomes a boss-class enemy (an Ogre by default) with more health and da"
+  },
+  {
+   "name": "dashboard",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefEnemy.TakeDamage",
+    "DunDefEnemy.Died",
+    "DunDefGameReplicationInfo.PostBeginPlay"
+   ],
+   "commands": [
+    "dashboard"
+   ],
+   "description": "Dashboard: live numbers for the tool's Dashboard page (Mod tool > Dashboard) and a few whitelisted controls. How it works (nothing here opens a network connection): * With Bridge=1 in forge.ini the tool can send small test scripts to the ga"
+  },
+  {
+   "name": "damagemeter",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefEnemy.TakeDamage",
+    "DunDefEnemy.Died",
+    "DunDefGameReplicationInfo.BeganCombatPhase",
+    "DunDefGameReplicationInfo.EndedCombatPhase",
+    "DunDefGameReplicationInfo.PostBeginPlay",
+    "DunDefViewportClient.PostRender"
+   ],
+   "commands": [
+    "meter"
+   ],
+   "description": "Damage meter: damage, DPS (rolling window), kills and the biggest hit per player, a summary at the end of every wave and session totals. On screen: a small overlay (position, size, opacity, columns and what it shows are all settings). Conso"
+  },
+  {
+   "name": "combathud",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "Main.SpawnedEnemy",
+    "DunDefEnemy.PostBeginPlay",
+    "DunDefGameReplicationInfo.PostBeginPlay",
+    "DunDefViewportClient.PostRender",
+    "DunDefHUD.PostRender"
+   ],
+   "commands": [
+    "combathud"
+   ],
+   "description": "Combat HUD: enemy health bars over the enemies near you, a boss banner (health and fight timer), a preview of the next wave and a mana + ability cooldown tracker. Every element can be switched off, moved and scaled in the menu (Forge menu >"
+  },
+  {
+   "name": "forgekeys",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "Console.InputKey"
+   ],
+   "commands": [],
+   "description": "Key bindings: rebind the Forge menu keys and bind optional hotkeys, all from the menu (Forge menu > Key bindings, or Mod settings > Key bindings). Enter (or click) on a row, then press the new key. Escape cancels, Delete or Backspace unbind"
+  },
+  {
+   "name": "runmods",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefGameReplicationInfo.BeganCombatPhase",
+    "DunDefGameReplicationInfo.AwardWaveCompletion",
+    "DunDefGameReplicationInfo.EndedCombatPhase",
+    "DunDefGameReplicationInfo.PostBeginPlay",
+    "Main.ShowGameOver",
+    "DunDefEnemy.PostBeginPlay",
+    "DunDefEnemy.TakeDamage",
+    "DunDefEnemy.Died",
+    "DunDefPlayer.Died",
+    "DunDefViewportClient.PostRender"
+   ],
+   "commands": [
+    "runmods"
+   ],
+   "description": "Run modifiers and modes: modifier draft between waves, hardcore, endless, daily seeded challenge, per-run summary. runmods on|off|status|list|summary|daily|pick <n>|draft|add <id>|remove <id>|clear|hardcore on|off|endless on|off|daily on|of"
+  },
+  {
+   "name": "lootfilter",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "DunDefGameReplicationInfo.EndedCombatPhase",
+    "Main.WaveSpawnerCreateEnemy",
+    "DunDefGameReplicationInfo.BeganCombatPhase",
+    "DunDefGameReplicationInfo.PostBeginPlay",
+    "DunDefEnemy.Died",
+    "DunDefHUD.PostRender"
+   ],
+   "commands": [
+    "lootfilter"
+   ],
+   "description": "Loot filter: auto-keep / auto-sell rules for the item box, rarity-coloured markers on dropped items, and a \"loot goblin\" event. lootfilter status|preview|apply|goblin|dry on|off|markers on|off|help        (also: Forge menu > Loot filter, Mo"
+  },
+  {
+   "name": "layout",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [],
+   "commands": [
+    "layout"
+   ],
+   "description": "Defense layout: save the towers you built and build them again later (also in another run of the same map). layout save <name>     remember every defense of yours: which one, where, which way it faces (and its upgrade level, for the record)"
+  },
+  {
+   "name": "hostpanel",
+   "package": "forge-starter",
+   "version": "1.5",
+   "hooks": [
+    "PlayerController.ClientMessage",
+    "PlayerController.TeamMessage",
+    "Main.ShowGameOver",
+    "DunDefGameReplicationInfo.DoLevelVictory",
+    "DunDefGameReplicationInfo.EndedCombatPhase",
+    "PlayerController.ServerSay",
+    "DunDefGameReplicationInfo.PostBeginPlay",
+    "DunDefViewportClient.PostRender"
+   ],
+   "commands": [
+    "host"
+   ],
+   "description": "Host panel: tools for whoever hosts a game. Everything that changes the game is host-only (ForgeNet.isHost); a client only sees a note. Menu: Forge menu > Host panel.   Console: host | host kick <name> | host diff <0-5> | host vote diff <0-"
+  }
+ ]
+}

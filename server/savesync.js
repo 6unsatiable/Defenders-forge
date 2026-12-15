@@ -74,9 +74,11 @@ function planMerge(base, other) {
     return { bi, oi };
   });
   const unit = (d, i) => {
+    // a hero is its record, then its own int32 item count, then that many items (see parse() in save.js)
     const h = d.heroes[i], g = d.groups.find(x => x.kind === 'equipped' && x.hero === i);
-    if (h.values.EquipmentCount !== (g ? g.items.length : 0)) throw mergeFail(`the equipment list of ${h.values.HeroName} could not be read for certain.`);
-    return { from: h.start, to: g ? g.items.at(-1).end : h.end, items: g ? g.items : [] };
+    const side = d === B ? base : other;
+    if (side.raw.readInt32LE(h.end) !== (g ? g.items.length : 0)) throw mergeFail(`the equipment list of ${h.values.HeroName} could not be read for certain.`);
+    return { from: h.start, to: g ? g.items.at(-1).end : h.end + 4, items: g ? g.items : [] };
   };
   const rec = (side, it) => ({ key: itemKey(it, side.raw), bytes: side.raw.subarray(it.start, it.end) });
 

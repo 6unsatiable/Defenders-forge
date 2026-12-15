@@ -294,3 +294,125 @@ module.exports = function missions({ pkg, data, cooked }) {
   return { HERO_MANAGER, FIELDS, active, patch, list, post, summary, markApplied, validate };
 };
 module.exports.HERO_MANAGER = HERO_MANAGER;
+
+// ---- other languages ----
+// The game loads Startup_<LANG>.upk for the language it runs in. server.js patches only the one named by DD_LANG (default INT).
+// languages() patches the other Startup_*.upk files in the same way (same custom missions, built from each file's own
+// original), with a backup of each original in data/backup/Startup_<LANG>.upk (the same place server.js uses), all or nothing,
+// and puts the originals back on restore. It writes only the hero manager export. Template (item) edits from the main page are
+// NOT copied to other languages.
+const LANG_RE = /^Startup_([A-Z]{3})\.upk$/;
+const isCompressed = file => {
+  const b = Buffer.alloc(256), fd = fs.openSync(file, 'r');
+  try { fs.readSync(fd, b, 0, 256, 0); } finally { fs.closeSync(fd); }
+  return !!(b.readUInt32LE(16 + b.readInt32LE(12)) & 0x02000000);
+};
+module.exports.languages = function languages({ cooked, data, main = 'INT', gameRunning = () => false }) {
+  const { Package, decompress } = require('./upk');
+  const backupDir = path.join(data, 'backup');
+  const stampFile = path.join(data, 'missions-languages.json');
+  const customNow = () => { const s = safe.readJson(path.join(data, 'missions.json'), { custom: [] }); return Array.isArray(s.custom) ? s.custom : []; };
+  const stampNow = () => { const c = customNow(); return c.length ? safe.hash(JSON.stringify(c)) : ''; };
+  const entries = () => {
+    let names = [];
+    try { names = fs.readdirSync(cooked); } catch { /* no folder */ }
+    return names.map(f => LANG_RE.exec(f)).filter(Boolean).map(m => ({ lang: m[1], target: path.join(cooked, m[0]), backup: path.join(backupDir, m[0]) })).sort((a, b) => a.lang.localeCompare(b.lang));
+  };
+  const ours = L => fs.existsSync(L.backup) && fs.existsSync(L.target) && !isCompressed(L.target);
+  const stamps = () => safe.readJson(stampFile, {});
+
+  function status() {
+    const now = stampNow(), st = stamps();
+    return entries().map(L => {
+      const mod = ours(L);
+      return { lang: L.lang, file: path.basename(L.target), main: L.lang === main, size: fs.statSync(L.target).size, modified: mod, hasBackup: fs.existsSync(L.backup),
+        pending: L.lang === main ? null : (mod ? (st[L.lang] || '') !== now : now !== '') };
+    });
+  }
+  const readTags = P => {
+    const ref = P.findPath(HERO_MANAGER), x = P.parseExport(ref);
+    const arr = x.props.find(p => p.name === ARRAY).raw;
+    const n = arr.readInt32LE(0), tags = [];
+    let o = 4;
+    for (let i = 0; i < n; i++) {
+      const rp = P.readProps(arr, o);
+      if (!rp) throw new Error('mission entry ' + i + ' cannot be read');
+      tags.push(readFstr(rp.props.find(p => p.name === 'EntryIdentifierTag').raw)); o = rp.end;
+    }
+    if (o !== arr.length) throw new Error('mission array has trailing bytes');
+    return tags;
+  };
+  // New file contents for one language, or null when it should simply be the original.
+  function plan(L) {
+    const mod = ours(L);
+    if (!mod && !isCompressed(L.target)) throw new Error('is not the original game file and has no backup; not touched (verify the game files in Steam)');
+    const P = new Package(decompress(fs.readFileSync(mod ? L.backup : L.target)));
+    const inst = module.exports({ pkg: P, data, cooked });
+    if (!inst.active()) return { out: null, count: 0 };
+    const ref = P.findPath(HERO_MANAGER);
+    if (ref <= 0) throw new Error('has no ' + HERO_MANAGER);
+    const e = P.exports[ref - 1], x = P.parseExport(ref);
+    const stockTags = readTags(P);
+    inst.patch(x.props);
+    const blob = Buffer.concat([x.head, P.writeProps(x.props), x.tail]);
+    const inPlace = blob.length <= e.size, offset = inPlace ? e.offset : P.d.length;
+    const out = Buffer.concat(inPlace ? [P.d] : [P.d, blob]);
+    if (inPlace) blob.copy(out, offset);
+    out.writeInt32LE(blob.length, e.sizePos); out.writeInt32LE(offset, e.sizePos + 4);
+    const want = [...stockTags, ...customNow().map(c => c.set.EntryIdentifierTag)];
+    const got = readTags(new Package(out));
+    if (got.length !== want.length || got.some((t, i) => t !== want[i])) throw new Error('self-check failed: mission list does not match what was meant to be written');
+    return { out, count: want.length - stockTags.length };
+  }
+  const only = (list, pick) => list.filter(L => L.lang !== main && (!pick || pick.includes(L.lang)));
+
+  function apply(pick) {
+    if (gameRunning()) throw new Error('Close Dungeon Defenders first.');
+    const todo = only(entries(), pick), plans = [], problems = [];
+    for (const L of todo) { try { plans.push({ L, ...plan(L) }); } catch (e) { problems.push(`${L.lang}: ${e.message}`); } }
+    if (problems.length) throw Object.assign(new Error(problems[0] + (problems.length > 1 ? ` (+${problems.length - 1} more)` : '')), { issues: problems });
+    const written = [], newBackups = [], done = [];
+    fs.mkdirSync(backupDir, { recursive: true });
+    try {
+      for (const p of plans) {
+        if (p.out) {
+          if (!ours(p.L)) { safe.copy(p.L.target, p.L.backup); newBackups.push(p.L); }
+          safe.write(p.L.target, p.out); written.push(p.L);
+          done.push({ lang: p.L.lang, action: 'patched', custom: p.count });
+        } else if (ours(p.L)) { safe.copy(p.L.backup, p.L.target); done.push({ lang: p.L.lang, action: 'restored', custom: 0 }); }
+        else done.push({ lang: p.L.lang, action: 'unchanged', custom: 0 });
+      }
+    } catch (err) { // undo what this call did
+      for (const L of written) { try { safe.copy(L.backup, L.target); } catch { /* best effort */ } }
+      for (const L of newBackups) { try { fs.unlinkSync(L.backup); } catch { /* best effort */ } }
+      throw new Error('Writing failed, other languages were put back: ' + err.message);
+    }
+    const st = stamps(), now = stampNow();
+    for (const d of done) { if (d.action === 'patched') st[d.lang] = now; else delete st[d.lang]; }
+    safe.write(stampFile, JSON.stringify(st));
+    return done;
+  }
+  function restore(pick) {
+    if (gameRunning()) throw new Error('Close Dungeon Defenders first.');
+    const done = [], st = stamps();
+    for (const L of only(entries(), pick)) {
+      if (ours(L)) { safe.copy(L.backup, L.target); done.push({ lang: L.lang, action: 'restored' }); } else done.push({ lang: L.lang, action: 'unchanged' });
+      delete st[L.lang];
+    }
+    safe.write(stampFile, JSON.stringify(st));
+    return done;
+  }
+  // Reads every package back: custom tags present in each language (slow: unpacks each file).
+  function verify() {
+    const want = customNow().map(c => c.set.EntryIdentifierTag);
+    return entries().map(L => {
+      try {
+        const mod = ours(L);
+        const tags = readTags(new Package(decompress(fs.readFileSync(L.target))));
+        const present = want.filter(t => tags.includes(t));
+        return { lang: L.lang, main: L.lang === main, entries: tags.length, custom: present.length, missing: want.filter(t => !tags.includes(t)), ok: mod ? present.length === want.length : want.length === 0 || present.length === 0 };
+      } catch (e) { return { lang: L.lang, main: L.lang === main, error: e.message, ok: false }; }
+    });
+  }
+  return { entries, status, apply, restore, verify };
+};

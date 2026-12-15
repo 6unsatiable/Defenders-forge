@@ -85,7 +85,7 @@ function lex(src) {
 }
 
 // ======================================================================= what the loader offers
-const FORGE_API = ['log', 'hook', 'after', 'command', 'tick', 'all', 'find', 'call', 'callx', 'crashtest', 'timer', 'every', 'cancel', 'time', 'store', 'recall'];
+const FORGE_API = ['log', 'hook', 'after', 'command', 'tick', 'all', 'find', 'call', 'callx', 'crashtest', 'timer', 'every', 'cancel', 'time', 'store', 'recall', 'settings'];
 const STD_GLOBALS = new Set(['assert', 'error', 'getmetatable', 'ipairs', 'next', 'pairs', 'pcall', 'xpcall', 'rawequal', 'rawget', 'rawlen', 'rawset', 'select', 'setmetatable',
   'tonumber', 'tostring', 'type', 'print', 'warn', '_G', '_VERSION', 'string', 'table', 'math', 'utf8', 'coroutine', 'os', 'forge', 'self', 'arg']);
 // removed from the loader's sandbox (see OpenSafeLibs in loader/proxy.cpp)

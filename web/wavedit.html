@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Wave editor</title>
+<link rel="stylesheet" href="style.css">
+<style>
+header{flex-wrap:wrap;row-gap:6px}.brand{white-space:nowrap}.brand small{display:block}
+main.we{grid-template-columns:260px minmax(0,1fr) 380px}
+main.we>aside,main.we>section{min-height:0;min-width:0}
+#weLib{border-right:1px solid var(--line);padding:12px;gap:8px;overflow-y:auto}
+#weLib h3,#weInsp h3,.we-sec h3{font:700 12px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:6px 0 2px}
+.we-btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.we-btnrow button{padding:4px 10px;font-size:12px}
+#weLibList .row{content-visibility:visible}
+#weLibList .row .t small{white-space:normal}
+.we-badge{display:inline-block;font-size:10px;padding:0 6px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin-left:4px}
+.we-badge.on{color:var(--green);border-color:#285c39}
+#weCenter{display:flex;flex-direction:column;overflow-y:auto;padding:12px 14px 30px;gap:12px}
+.we-palette{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.we-enemy{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:99px;background:var(--panel2);cursor:grab;user-select:none;font-size:12px}
+.we-enemy:hover,.we-enemy:focus-visible{border-color:var(--gold2);outline:none}
+.we-enemy i,.we-chip i{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.we-timeline{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;align-items:flex-start;min-height:210px}
+.we-wave{flex:none;width:176px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;min-height:190px}
+.we-wave.sel{border-color:#6a5126;background:#1d1a12}
+.we-wave.over{border-color:var(--gold);box-shadow:0 0 0 2px #e8b45533}
+.we-wave.bad{border-color:#6e2b2b}
+.we-wh{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.we-wh b{font:700 13px Georgia,serif;color:var(--gold)}
+.we-wh span{color:var(--dim);font-size:11px;margin-left:auto}
+.we-wh .boss{color:var(--red)}
+.we-groups{flex:1;display:flex;flex-direction:column;gap:4px;padding:6px;min-height:80px}
+.we-chip{display:flex;gap:6px;align-items:center;padding:3px 7px;border:1px solid var(--line);border-radius:7px;background:#10131b;cursor:grab;font-size:12px}
+.we-chip.sel{border-color:var(--gold);background:#262114}
+.we-chip:focus-visible{outline:2px solid var(--gold2)}
+.we-chip em{font-style:normal;color:var(--dim);margin-left:auto;font-size:11px}
+.we-chip .bosstag{color:var(--red);font-size:10px;font-weight:700}
+.we-hint{color:var(--dim);font-size:11px;padding:2px 4px}
+.we-wf{display:flex;gap:3px;padding:4px 6px;border-top:1px solid var(--line)}
+.we-wf button{padding:1px 7px;font-size:12px;flex:1}
+.we-add{flex:none;width:60px;min-height:190px;border:1px dashed var(--line);border-radius:10px;background:transparent;font-size:22px;color:var(--dim)}
+.we-sec{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px}
+.we-sec canvas{width:100%;display:block}
+.we-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:4px}
+.we-legend label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.we-legend i{width:10px;height:3px;display:inline-block;border-radius:2px}
+#weTip{position:fixed;pointer-events:none;background:#0b0c11;border:1px solid var(--gold2);border-radius:7px;padding:5px 8px;font-size:11px;display:none;z-index:50;white-space:pre}
+#weInsp{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.we-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0}
+.we-tabs button{padding:3px 10px;font-size:12px;border-radius:99px;color:var(--dim)}
+.we-tabs button.on{color:var(--gold);border-color:var(--gold2);background:#2a2214}
+#weTab{flex:1;overflow-y:auto;padding:8px 12px 30px}
+.we-f{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}
+.we-f label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.we-f input[type=text],.we-f input[type=number],.we-f select,.we-f textarea{width:100%}
+.we-f textarea{min-height:56px;resize:vertical}
+.we-f .h{grid-column:2;color:var(--dim);font-size:11px;margin-top:-4px}
+.we-f .er{grid-column:2;color:var(--red);font-size:11px}
+.we-f.bad input,.we-f.bad select,.we-f.bad textarea{border-color:var(--red)}
+.we-f.changed label{color:var(--gold);font-weight:600}
+.we-box{border:1px solid var(--line);border-radius:9px;padding:8px 12px;margin:8px 0;background:#171a23;font-size:12px}
+.we-box.err{border-color:#6e2b2b}.we-box.wrn{border-color:#6a5126}.we-box.ok{border-color:#285c39}
+.we-box .e{color:var(--red)}.we-box .w{color:var(--gold)}
+.we-table{width:100%;border-collapse:collapse;font-size:11px}
+.we-table th,.we-table td{padding:2px 6px;border-bottom:1px solid var(--line);text-align:right}
+.we-table th:first-child,.we-table td:first-child{text-align:left}
+#weMini{width:100%;border-radius:8px;border:1px solid var(--line);background:#0b0c11}
+.we-note{color:var(--dim);font-size:11px;margin:4px 0}
+body.compact .we-wave{width:150px;min-height:150px}body.compact .we-f{padding:1px 0}
+dialog.we-dlg{background:var(--panel);color:var(--text);border:1px solid var(--gold2);border-radius:10px;padding:16px 18px;max-width:440px}
+dialog.we-dlg::backdrop{background:#000a}
+dialog.we-dlg .we-btnrow{margin-top:12px;justify-content:flex-end}
+@media (max-width:1150px){
+  body{overflow:auto}
+  main.we{display:flex;flex-direction:column;overflow:visible}
+  #weLib{border-right:0;border-bottom:1px solid var(--line);max-height:260px}
+  #weInsp{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  #weTab{overflow:visible}
+  header{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Wave editor</b><small id="sub">Build waves and missions</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+  <a href="/" class="link">← Mod tool</a>
+  <a href="/save.html" class="link" title="Edit your own items and heroes, or give yourself items">My items</a>
+  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+  <a href="/workshop.html" class="link" title="Package index, mod compatibility check, safe mode">Workshop</a>
+  <a href="/backups.html" class="link" title="Automatic save backups and restore">Backups</a>
+  <a href="/history.html" class="link" title="Save snapshots, progress, rules presets, setup backup and updates">History</a>
+  <a href="/builds.html" class="link" title="Save, share and compare hero builds, check your save">Builds</a>
+  <a href="/docs.html" class="link" title="Guides, Lua API reference and cookbook">Docs</a>
+  <a href="/perf.html" class="link" title="Per-mod frame cost">Profiler</a>
+  <a href="/replay.html" class="link" title="Recorded timelines of past runs">Replays</a>
+  <a href="/devtools.html" class="link" title="Logs, Lua console, mod scaffolds and bug reports">Dev tools</a>
+  <a href="/wavedit.html" class="link" title="Visual wave editor and mission builder">Wave editor</a>
+  <a href="/dashboard.html" class="link" title="Live numbers from the running game and quick controls">Dashboard</a>
+  <button id="undo" class="ghost" title="Undo (Ctrl+Z)" disabled>Undo</button>
+  <button id="redo" class="ghost" title="Redo (Ctrl+Y)" disabled>Redo</button>
+  <button id="saveScript" title="Save the wave script to the library (and copy it to the game, see Settings)">Save script</button>
+  <button id="saveBoth" class="primary" title="Add or update the mission, then save the wave script">Save mission + script</button>
+  <button id="install" class="ghost" title="Write custom missions into the game files (the same as Apply on the Missions page)">Apply to game</button>
+</header>
+<main class="we">
+  <aside id="weLib">
+    <div class="we-btnrow">
+      <button id="newScript" class="primary">New script</button>
+      <button id="importBtn" title="Paste a wave script (JSON)">Import</button>
+    </div>
+    <input id="libSearch" type="search" placeholder="Search saved scripts…" autocomplete="off" aria-label="Search saved scripts">
+    <h3>Saved scripts</h3>
+    <div id="weLibList"></div>
+    <p class="we-note" id="libNote"></p>
+  </aside>
+  <section id="weCenter">
+    <div>
+      <h3 style="font:700 12px 'Segoe UI';text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin-bottom:6px">Enemies <span style="text-transform:none;letter-spacing:0;font-weight:400">— drag onto a wave, or click to add to the selected wave</span></h3>
+      <div id="wePalette" class="we-palette"></div>
+    </div>
+    <div>
+      <div class="we-btnrow" style="margin-bottom:6px">
+        <button id="addWave">Add wave</button>
+        <button id="autoFill" title="Create all waves from a few options">Auto-fill…</button>
+        <span class="we-note" id="tlNote" style="margin-left:auto"></span>
+      </div>
+      <div id="weTimeline" class="we-timeline" aria-label="Wave timeline"></div>
+    </div>
+    <div class="we-sec">
+      <h3>Enemies and threat per wave</h3>
+      <canvas id="chartEnemies" height="190" aria-label="Enemies per wave"></canvas>
+      <div class="we-legend" id="legendEnemies"></div>
+    </div>
+    <div class="we-sec">
+      <h3>Difficulty scaling</h3>
+      <canvas id="chartCurves" height="170" aria-label="Scaling curves"></canvas>
+      <div class="we-legend" id="legendCurves"></div>
+    </div>
+  </section>
+  <aside id="weInsp">
+    <div class="we-tabs" id="weTabs" role="tablist"></div>
+    <div id="weTab"></div>
+  </aside>
+</main>
+<div id="weTip"></div>
+<div id="toast"></div>
+<script src="wavedit-core.js"></script>
+<script src="wavedit-page.js"></script>
+</body>
+</html>

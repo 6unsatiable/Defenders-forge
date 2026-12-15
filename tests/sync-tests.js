@@ -75,12 +75,11 @@ const mk = (opts = {}) => createSync({ game: GAME, backups: BACKUPS, flag: FLAG,
 // synthetic variations of a real save
 const seq = (() => { let n = 1000; return () => 1000000 + (n += 7919) * 3; })();
 function variant(buf, request) { const p = parts(buf); return file(S.modify(p.raw, request, { random: seq }), p.unknown); }
-// moves box item #i to the hero's equipment (the layout parse() expects: equipment directly after the hero record)
+// moves box item #i to the hero's equipment (the real layout: hero record, its own int32 item count, then the items)
 function equip(buf, boxIndex) {
   const p = parts(buf), d = p.data, box = d.groups.find(g => g.kind === 'box'), h = d.heroes[0], it = box.items[boxIndex], raw = p.raw;
   const n = v => { const b = Buffer.alloc(4); b.writeInt32LE(v); return b; };
-  const cnt = h.spans.EquipmentCount[0];
-  const out = Buffer.concat([raw.subarray(0, cnt), n(1), raw.subarray(cnt + 4, h.end), raw.subarray(it.start, it.end), raw.subarray(h.end, box.countAt), n(box.items.length - 1), raw.subarray(box.countAt + 4, it.start), raw.subarray(it.end)]);
+  const out = Buffer.concat([raw.subarray(0, h.end), n(1), raw.subarray(it.start, it.end), raw.subarray(h.end + 4, box.countAt), n(box.items.length - 1), raw.subarray(box.countAt + 4, it.start), raw.subarray(it.end)]);
   return file(out, p.unknown);
 }
 const level = (buf, lvl) => variant(buf, { changes: [{ target: 'hero', id: 0, field: 'HeroLevel', value: lvl }] });
@@ -246,12 +245,12 @@ async function main() {
   const eqBase = equip(A, 0);           // base wears box item #0
   const eqOther = equip(level(A, 14), 1); // other (more advanced) wears box item #1; item #0 is still in its box
   const pb = { build: '32', ...parts(eqBase) }, po = { build: '64', ...parts(eqOther) };
-  check('synthetic equipment fixtures parse as equipped', pb.data.items.filter(i => i.group.kind === 'equipped').length === 1 && po.data.items.filter(i => i.group.kind === 'equipped').length === 1 && pb.data.heroes[0].values.EquipmentCount === 1);
+  check('synthetic equipment fixtures parse as equipped', pb.data.items.filter(i => i.group.kind === 'equipped').length === 1 && po.data.items.filter(i => i.group.kind === 'equipped').length === 1 && pb.raw.readInt32LE(pb.data.heroes[0].end) === 1);
   m = planMerge(pb, po);
   check('hero unit (hero + worn items) replaced as a whole; the displaced worn item goes to the box, no loss, no dupes', (() => {
     const d = S.parse(m.raw), keys = d.items.filter(i => i.group.kind !== 'shop').map(i => createSync.internals.itemKey(i, m.raw));
     const want = new Set([...ids(eqBase), ...ids(eqOther)]);
-    return d.heroes[0].values.HeroLevel === 14 && d.heroes[0].values.EquipmentCount === 1 && new Set(keys).size === keys.length && keys.length === want.size && keys.every(k => want.has(k));
+    return d.heroes[0].values.HeroLevel === 14 && m.raw.readInt32LE(d.heroes[0].end) === 1 && new Set(keys).size === keys.length && keys.length === want.size && keys.every(k => want.has(k));
   })(), m.summary);
   check('equipment merge passes verification (no problem the inputs did not already have; the synthetic fixtures themselves trigger I7 advice)', (() => { createSync.internals.verifyMerge(m, pb, po); return S.check(m.raw).every(i => i.rule === 'I7'); })(), S.check(m.raw).map(i => i.rule));
   // hero sets that differ

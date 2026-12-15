@@ -22,6 +22,15 @@ const runs = [
   ['missions tests', [t('missions-tests.js'), path.join(work, 'missions'), '--port', '8794']],
   ['save load tests', [t('saveload-tests.js'), path.join(work, 'saveload')]],
   ['save backup tests', [t('savebackup-tests.js'), path.join(work, 'savebackup')]],
+  ['structs auto-enable tests', [t('structs-tests.js'), path.join(work, 'structs')]],
+  ['wavedit tests', [t('wavedit-tests.js'), path.join(work, 'wavedit'), '--port', '8798', '--quick']],
+  ['wavedit review tests', [t('wavedit-review-tests.js'), path.join(work, 'wavedit-review')]],
+  ['balance tests', [t('balance-tests.js'), path.join(work, 'balance'), '--port', '8799']],
+  ['review ext tests', [t('review-ext-tests.js'), (require('fs').mkdirSync(path.join(work, 'review-ext'), { recursive: true }), path.join(work, 'review-ext'))]],
+  ['modindex tests', [t('modindex-tests.js'), path.join(work, 'modindex')]],
+  ['modcli tests', [t('modcli-tests.js'), path.join(work, 'modcli')]],
+  ['perf tests', [t('perf-tests.js'), path.join(work, 'perf')]],
+  ['replay tests', [t('replay-tests.js'), path.join(work, 'replay')]],
   ['forgenet logic (skips without Lua 5.4)', [t('forgenet-tests.js')]],
 ];
 let bad = 0;

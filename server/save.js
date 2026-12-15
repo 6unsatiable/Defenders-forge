@@ -135,16 +135,19 @@ function parse(raw) {
   const groups = [];
   for (const it of items) {
     const g = groups.at(-1);
-    if (g && g.items.at(-1).end === it.start && !heroes.some(h => h.end === it.start)) g.items.push(it);
+    if (g && g.items.at(-1).end === it.start) g.items.push(it);
     else groups.push({ items: [it] });
   }
   // The save lists the item box first, then the three shop shelves. With fewer lists
   // than that we cannot tell which is which (for example an empty box), so none is the box.
-  const loose = groups.filter(g => !heroes.some(h => h.end === g.items[0].start));
+  // Worn gear (measured on saves the game wrote itself with two heroes wearing items): each hero record is followed by its OWN int32 item
+  // count and then that many items. The record's EquipmentCount field stays 0 there and is not the count. A hero without gear has a 0 there.
+  const ownerOf = g => heroes.findIndex(h => h.end + 4 === g.items[0].start && raw.readInt32LE(h.end) === g.items.length);
+  const loose = groups.filter(g => ownerOf(g) < 0);
   for (const g of groups) {
     const first = g.items[0].start;
-    const owner = heroes.findIndex(h => h.end === first);
-    if (owner >= 0) { g.kind = 'equipped'; g.hero = owner; g.countAt = heroes[owner].spans.EquipmentCount[0]; }
+    const owner = ownerOf(g);
+    if (owner >= 0) { g.kind = 'equipped'; g.hero = owner; g.countAt = heroes[owner].end; }
     else {
       g.countAt = raw.readInt32LE(first - 4) === g.items.length ? first - 4 : null;
       g.kind = g === loose[0] && loose.length >= 4 && g.countAt !== null ? 'box' : 'shop';

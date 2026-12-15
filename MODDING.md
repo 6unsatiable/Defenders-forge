@@ -342,13 +342,25 @@ game keeps its own save (`Binaries\Win64\DunDefHeroes.dun`).
 * `mission <id>` runs a custom mission defined in the `CUSTOM` table at the bottom of `maps.lua`: a stock mission plus your
   difficulty, final wave, enemy health/damage multipliers and enemy swaps (`replace = { Goblin = "Ogre" }`). Tested:
   swapped enemies spawn (5 Ogres in wave 1), the health multiplier and final wave apply.
-* Map files that have no menu entry load with `map <file>`. Measured on the 64-bit game: **CrystalArea1** ("Inside The Crystal", a scripted boss
-  level with no wave cycle of its own) keeps all 4 PlayerStarts at `bEnabled=false` until its Kismet (a `SeqAct_Toggle` in `Main_Sequence`)
-  fires, which the normal mission flow never does when the file is loaded directly, so no hero spawns. `maps.lua` now notices a level
-  that has a controller, player starts and no hero after 6 s, switches the starts on and calls `GameInfo.RestartPlayer` (setting
-  "Fix levels with no hero", on by default); the hero spawns, the level has no spawners so no waves run. **EmeraldCity** spawned a hero by itself
-  in the last test. **Frostdale** has no GameInfo at all (no `Main`, no GRI, no mission flow); `?game=UDKGame.main` and `?game=DunDefSpecial.CTF_GameInfo`
-  via LoadLevel and ServerTravel were both ignored, so no hero can spawn there (it is the base level of the Frostdale PvP missions); the mod logs that once.
+* Map files that have no menu entry load with `map <file>`. Measured on the 32-bit game (2026-12-15):
+  * **CrystalArea1** ("Inside The Crystal") is a scripted boss level, not a wave level. Its `Main_Sequence` has none of the standard
+    `Prefab_CoreGameplayCycle_Seq` / `Prefab_PerLevelWaveSpawners_Seq` sequences, so no `StartCycle` ever runs and `FinalWaveNumber` stays 0.
+    Its own Kismet is driven by remote events that nothing inside the level sends (the parent mission flow is missing): `StartArea1`
+    (`SeqAct_Toggle` switches the 4 PlayerStarts on, teleports the players, sets tower units), `SetupEnemiesArea1` and `SpawnEnemiesArea1`
+    (its spawner sequences: Ogres, Spiders, Squire bots ...). `maps.lua` fires those three (`SequenceEvent.CheckActivate` on the level's
+    `SeqEvent_RemoteEvent`) about 6 s after the level is up; the game then spawns the hero itself and the fight runs (Ogre, Spider and a
+    Squire bot appear, Spiders keep coming). Setting "Run scripted levels" (`start_scripted`) switches it off. There is no wave counter or
+    wave timer; the fight ends through the level's own `BossDied` / `FinishArea1` events.
+  * If a scripted level still has no hero afterwards, the older fallback applies (starts on, `GameInfo.RestartPlayer`, setting "Fix levels with no hero").
+  * **EmeraldCity** is a normal wave level (full PerLevelWaveSpawners prefab, `StartCycle`, `LevelVictory`). The hero spawns unaided; skipping
+    the build phase started a wave of 164 enemies (Goblin, DarkElf, Orc, Wyvern, DarkElfMage). Nothing to fix.
+  * **Frostdale** has `WorldInfo.Game = nil`: no GameInfo, no GRI, no `Main`, 8 PlayerStarts and one controller, so no hero. The level file has no
+    `DD_` prefix and its mission entries (`SPECSV`/`SPECS3`, files `DD_SnowyVillage2/3`) carry the mode as `GameInfoClassOverride=DunDefSpecial.CTF_GameInfo`
+    (`CTF_MultiFlag_GameInfo.uc` for SPECS3, a typo in the ini), which `LoadLevel` does not pass for a bare file. `?game=` via `LoadLevel` and `ServerTravel` is ignored;
+    the console `open` command does nothing. `PlayerController.ClientTravel("Frostdale.udk?game=UDKGame.Main")` does honour it and
+    **crashes the game** (access violation at `DunDefGame.exe+0x371778`, null read, right after the level's actors are initialised), so there is no
+    safe way to give this level a game mode. Not fixed; the mod logs that once. `ClientTravel("MenuLevel")` is the way back out of a level
+    with no GRI (the `map` command needs a GRI).
   `as=TAG` borrows a mission's settings but changes none of this.
 * Not possible with the current game files: brand-new level geometry (there is no editor or cooker, all maps are cooked).
   A new *mission entry* on a stock map can be added by editing `Startup_INT.upk` (offline helper in the project's research
@@ -495,7 +507,7 @@ At most 8 commands a second. There is no way to send Lua from this page (use Dev
 Every option below is a `forge.settings.declare` setting: Forge menu > **Mod settings** (or **Key bindings**), the tool's **Settings** page, or `ForgeMods\settings.ini`.
 
 **Damage meter** (`[damagemeter]`, console `meter`). Counts the damage every player does to enemies (`DunDefEnemy.TakeDamage`, attributed through the instigator, or the owner of the projectile / tower that did it;
-damage that cannot be traced to a player goes to a "Defenses" row, enemies hurting each other is ignored), kills (`DunDefEnemy.Died`, falling back to the last player that hit the enemy), the biggest hit and a rolling DPS
+tower and pet damage is credited to their owner (the hit carries the owner's controller as instigator; measured in the 64-bit game with a Fireball Tower), only damage that cannot be traced to a player goes to a "Defenses" row, enemies hurting each other is ignored), kills (`DunDefEnemy.Died`, falling back to the last player that hit the enemy), the biggest hit and a rolling DPS
 (the last `window` seconds). Numbers are kept for the **wave**, the **level** and the whole **session**; `scope` picks which one the overlay shows. Overkill is not counted (`exact`: only the health the enemy had left).
 At the end of a wave a summary panel (every player: damage, DPS, kills, share) stays for `summary_seconds`, a line goes to the log (`[damagemeter] Wave 3: ...`) and the wave is kept in `DamageMeter.history()`.
 The overlay's position (`x`, `y`, `anchor` left or right), size, background, columns (DPS, damage, kills, share, biggest hit, average DPS), number of rows, share bars, colours (own theme or the menu's) and idle auto-hide are settings.
@@ -621,3 +633,67 @@ Open **Workshop** in the tool's top bar (`/workshop.html`). Code: `server/ext/wo
   (`GET /api/workshop/schema`). A GitHub-hosted index can be added by setting the index URL and ticking "Allow fetching the index"; both are off by default and only the list of names is fetched, never packages.
 * **Compatibility check**: static analysis of every installed Lua mod in each build: hook/command/global/stored-key clashes, missing or disabled helpers (ForgeNet, ForgeMenu), load order (mods load in file-name order), sandbox and Lua 5.1 names, unknown `forge.*` functions, Structs=1 needs, hooks switched off by a failed engine check. Findings are sorted error, warning, note, each with a fix hint. It is a static check: forge.log is the final word.
 * **Safe mode**: `[Forge] SafeMode=1` in forge.ini (loader loads no mods or hooks). "Disable all mods" writes `name=0` for every mod and saves the previous set in `data\safe-mode-state.json`; "Restore previous set" puts it back. Mod files are never deleted. Routes: `POST /api/workshop/safe/set|disable-all|restore {build}`.
+
+## Profiler and replay files (tool pages **Profiler** and **Replays**)
+
+The Profiler (`web/perf.html`, `server/ext/perf.js`) and Replays (`web/replay.html`, `server/ext/replay.js`) pages read two data formats that the Lua side (`perf.lua`, `replay.lua`) writes. The tool only reads them (as data, never run), clamps every field, and shows nothing it cannot validate. Both pages have a **Demo data** switch that shows generated example numbers, clearly labelled DEMO and never written to the game folder (generators: `generatePerf` in `perf.js`, `generateReplay` in `replay.js`).
+
+### `ForgeMods\bridge\perf.json` (per-mod frame cost, rewritten about once a second while `Bridge=1`)
+```json
+{ "version": 1, "time": 1800000000, "uptime": 312.5, "window": 1.0, "frameMs": 16.4, "fps": 61, "totalMs": 1.9,
+  "mods": [ { "name": "combathud", "avgMs": 0.42, "maxMs": 1.6, "hooks": 4, "calls": 300, "drawCalls": 60, "errors": 0 } ] }
+```
+`time` is epoch seconds of the write (a new value means a new sample), `uptime` seconds since game start, `window` the seconds the averages cover, `frameMs` / `fps` the whole frame, `totalMs` the sum of the mods (optional; computed when missing).
+Per mod: `avgMs` and `maxMs` are milliseconds spent in that mod's hooks, ticks and draw callbacks per frame (average and worst frame in the window), `hooks` installed hooks, `calls` callbacks run in the window, `drawCalls` canvas draws per frame, `errors` errors raised in the window.
+Limits: file under 512 KB, 200 mods, names up to 40 characters. `GET /api/perf?build=32|64[&demo=1][&n=120]` returns the checked numbers, a short in-memory history and the state (game running, bridge, mod installed, file age). Thresholds (warning and critical ms per mod, total, frame time, hooks, draw calls, history length, refresh rate) are set on the page, validated, and saved in the browser.
+
+### `ForgeMods\replays\<id>.json` (one timeline per run)
+`<id>` is 1 to 64 characters from `A-Z a-z 0-9 _ -` (for example the start time `20261215-153000`).
+```json
+{ "version": 1, "id": "20261215-153000", "started": 1800000000, "duration": 523.4, "map": "Dungeon Defenders - The Summit", "difficulty": "Hard", "build": "32",
+  "players": [ { "name": "Aliz", "hero": "Apprentice" } ],
+  "events": [
+    { "t": 20.0, "type": "wave_start", "wave": 1, "enemies": 14 },
+    { "t": 23.4, "type": "kill", "wave": 1, "player": "Aliz", "enemy": "Goblin", "damage": 212 },
+    { "t": 31.0, "type": "death", "wave": 1, "player": "Aliz", "cause": "Orc" },
+    { "t": 31.1, "type": "drop", "wave": 1, "player": "Aliz", "item": "Ember Staff", "rarity": "rare" },
+    { "t": 40.2, "type": "mod", "mod": "chaos", "msg": "double enemy speed" },
+    { "t": 52.9, "type": "error", "mod": "lootfilter", "msg": "attempt to index a nil value" },
+    { "t": 80.0, "type": "wave_end", "wave": 1 } ] }
+```
+`t` is seconds since the run started. Types: `wave_start` (`wave`, `enemies`), `wave_end`, `kill` (`player`, `enemy`, `damage`), `death` (a player died: `player`, `cause`), `drop` (`player`, `item`, `rarity` one of junk, common, uncommon, rare, epic, legendary), `mod` (`mod`, `msg`), `error` (`mod`, `msg`). Unknown types and fields are ignored. Limits: file under 8 MB, 20000 events, 8 players, strings up to 60 characters (`msg` 200).
+Routes: `GET /api/replays` (list), `/api/replay?id=` (one), `/api/replay/stats` and `/api/replay/summary` (time window, type, player and text filters; the summary is a Markdown bug-report text), `POST /api/replay/delete {build, id}` (refused while the game runs; only `replays\<id>.json` is touched).
+
+
+## Wave scripts and the wave editor (tool page **Wave editor**, `server/ext/wavedit.js`, `web/wavedit-core.js`)
+The page builds waves visually and saves them two ways: as a **mission** (through the normal Missions API: a custom entry cloned from a stock mission, last wave = number of waves) and as a **wave script**, a JSON file the in-game Lua runner reads.
+Status: the editor, the file format and the checks are built and tested offline. The in-game runner that plays a script is a separate piece of work and has **not been tested in the game**; this section is the contract it implements.
+
+**Where files live.** The editor keeps its library in `data\wavedit\scripts\<name>.json`. "Save" (setting *Copy to the game when saving*, on by default) also copies the script to `Binaries\Win32\ForgeMods\waves\<name>.json` and/or `Win64` (setting *Game builds to deploy to*; a build without a `ForgeMods` folder is skipped). A replaced file is first copied to `data\wavedit\backups\<32|64|library>\<name>-<time>.json` (the newest N are kept, setting 1 to 100). Nothing is written while the game runs. The Lua sandbox has no file access (see the Save backups section), so how the JSON text reaches the runner (a loader function or a generated copy) is up to the runner; the file name and format are the contract.
+
+**Format** (`format` = `"forge-waves"`, `version` = 1; unknown keys are ignored by the tool, which writes only the keys below):
+```json
+{ "format": "forge-waves", "version": 1,
+  "name": "ogre_rush",                 "title": "Ogre Rush",  "description": "text up to 400 characters",
+  "map": { "tag": "XMOGRE", "file": "DD_Lev_02.udk" },      // mission tag and map; either may be empty (the runner then applies to the loaded level)
+  "scaling": { "health": CURVE, "damage": CURVE, "count": CURVE, "speed": CURVE },   // for editing only; the runner uses waves[i].mult
+  "waves": [ {
+      "label": "", "bossWave": false,
+      "buildSeconds": null,            // null = the level's normal build phase, otherwise seconds
+      "spawnDelay": 0,                 // seconds after the wave starts before the first group begins
+      "mult": { "health": 1, "damage": 1, "count": 1, "speed": 1 },   // resolved from the curves for this wave
+      "groups": [ { "enemy": "Orc", "count": 10, "delay": 0, "interval": 0.8, "boss": false, "health": 1, "scale": 1 } ]
+  } ] }
+```
+* `name`: 1 to 40 characters, lower case `a-z`, `0-9`, `_`, `-`; it is the file name. `title` 1 to 80 characters, one line. 1 to 200 waves, at most 24 groups per wave.
+* `enemy`: one of `Goblin Kobold Skeleton Orc DarkElf DarkElfMage DarkElfWarrior Wyvern Ogre` (templates `DunDefArchetypes.Enemy<Name>`, the same names as `maps.lua` `replace`).
+* Group: `count` 1 to 500 (before `mult.count`), `delay` 0 to 600 seconds after `spawnDelay`, `interval` 0 to 60 seconds between spawns (0 = all at once), `boss` (a boss for banners and stats), `health` 0.01 to 1000 (on top of `mult.health`), `scale` 0.1 to 10 (size).
+* **How a runner plays a wave** (the contract): when wave `i` starts, for every group wait `spawnDelay + delay`, then create `max(1, round(count * mult.count))` enemies of that template, one every `interval` seconds (through `Main.WaveSpawnerCreateEnemy`, so the game counts them). Multiply enemy health by `mult.health * group.health`, damage by `mult.damage` (through ForgeMult), movement speed by `mult.speed`, size by `scale`. The wave ends when all its enemies are dead; `bossWave` and `group.boss` only drive banners. The final wave is the number of waves; build time comes from `buildSeconds` when it is not null.
+* **Curves** (`CURVE`): `{ "type": "flat|linear|exponential|step|custom", "start": 1, "end": 1, "every": 5, "inc": 0.25, "points": [{"wave": 3, "value": 2}] }`. For wave `w` of `N`, `t = (w-1)/(N-1)`: flat = `start`; linear = `start + (end-start)*t`; exponential = `start * (end/start)^t` (both above 0); step = `start + floor((w-1)/every)*inc`; custom = straight lines between the points (sorted by wave, held flat before the first and after the last). Results are limited to health and damage 0.01 to 1000, count 0.1 to 20, speed 0.25 to 4 and rounded to 4 decimals. The tool writes the result of every curve into `waves[i].mult`.
+* A script with problems is never written; the page shows every problem on its **Check** tab.
+
+**Mission side.** *Add mission* / *Save mission + script* call `/api/missions/add` or `/update` with the tag, title, description, map and a few options (game mode, recommended hero level, XP multiplier, max players, always unlocked, special). The mission is only written into the game by **Apply to game**.
+
+**Other languages.** The game loads `Startup_<LANG>.upk` for its own language, but `server.js` patches only `Startup_<DD_LANG>.upk` (INT by default). The Wave editor extension also patches every other `Startup_*.upk` it finds with the same custom missions, each built from that file's own original, when you press Apply (setting *Patch other languages on Apply*, on by default, with an optional list of languages) and puts all of them back on Restore (always). Backups of the originals are in `data\backup\Startup_<LANG>.upk`. The run is all or nothing: every language is built and read back first, nothing is written if one fails, and a failed write puts the earlier ones back. A Startup file that is neither the shipped original nor ours is not touched. The **Languages** tab shows each file (original / patched / not applied yet), applies or restores a selection, and *Verify all* reads every package back. Item edits from the main page are not copied to other languages. Tested offline on copies of INT and DEU; not tested in the game in another language.
+
+Routes: `GET /api/wavedit/state`, `/api/wavedit/script?name=`, `/api/wavedit/langs`; `POST /api/wavedit/validate | import` (no writes), `save {script, overwrite?, deploy?, builds?}`, `delete {name, removeDeployed?}`, `deploy | undeploy {name, builds?}`, `config {config}`, `config/reset`, `langs/apply | restore {languages?}`, `langs/verify`. Every route that writes refuses while the game runs. Tests: `tests/wavedit-tests.js`.

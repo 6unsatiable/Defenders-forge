@@ -1,5 +1,7 @@
 # Defender's Forge documentation
 
+> Unofficial fan project, not affiliated with or endorsed by Trendy Entertainment. You need your own legitimate copy of the game; this tool ships no game files and makes no crack or DRM changes. Project overview with pictures: the repository `README.md`.
+
 Defender's Forge is a mod tool for **Dungeon Defenders** (the first game). It has two halves:
 
 * **The editor**, a web page that runs on your PC (`http://localhost:8777`). It edits items, pets, armour, heroes and

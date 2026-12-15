@@ -2,10 +2,13 @@
 
 ## 0.3.0 (2026-12-15)
 Fixed
+- Save layout: a hero is its record, its own int32 count of worn items, then the items (found by letting the game write a save with two heroes). The parser, save sync, hero export and hero import now agree with it; before, worn gear was read as the item box or a shop shelf and hero import wrote a layout the game could crash on.
 - Loot filter and `junk sell` never treat an unreadable grade / rating / stat as zero (that made the item look worthless and sellable); such items are left alone.
 - Run-mod draft keys (Num 1 to 3) are no longer swallowed while no draft is open (`ForgeKeys` actions may return `false` for "key not used").
 
 Added
+- `maps.lua`: scripted levels without a wave cycle (CrystalArea1) now get their own Start/Setup/Spawn remote events fired, so the hero spawns through the level's own flow and its boss fight runs (setting "Run scripted levels").
+- Builds page: "Add as a new hero" (adds a hero slot with its gear to the save; verified by loading the result in the 64-bit game).
 - `damagemeter.lua`: per-player damage, rolling DPS, kills, biggest hit, wave / level / session totals, wave summary panel and log line, configurable overlay, `meter` command; feeds the dashboard (`meter`).
 - `combathud.lua`: enemy health bars (nearest N, range, bosses only), boss banner with fight timer, wave preview, mana bar and ability cooldowns; every element has its own switch, position and size, a draw budget and `combathud perf`.
 - `forgekeys.lua`: rebind the menu keys and bind optional hotkeys (god mode, meter, combat HUD, status panel) by pressing a key in the menu; live conflict warnings from the game's own key table.

@@ -19,7 +19,7 @@ addDir(path.join(ROOT, 'server'), 'server', n => /\.(js|json|ps1)$/.test(n));
 addDir(path.join(ROOT, 'web'), 'web');
 for (const f of ['README.txt', 'MODDING.md']) if (fs.existsSync(path.join(ROOT, f))) add(f, path.join(ROOT, f));
 addDir(path.join(ROOT, 'packages'), 'packages', n => n.endsWith('.forgemod'));
-for (const d of ['dinput8.dll', 'dinput8_x64.dll']) { const p = path.join(ROOT, 'loader', 'build', d); if (fs.existsSync(p)) add('loader/' + d, p); }
+for (const d of ['dinput8.dll', 'dinput8_x64.dll']) { const p = [path.join(ROOT, 'loader', 'build', d), path.join(ROOT, 'loader', 'prebuilt', d)].find(x => fs.existsSync(x)); if (p) add('loader/' + d, p); }
 const modsDir = path.resolve(ROOT, '..', 'Binaries', 'Win32', 'ForgeMods', 'mods');
 addDir(modsDir, 'example-mods', n => n.endsWith('.lua'));
 add('sea-main.js', path.join(__dirname, 'sea-main.js'));

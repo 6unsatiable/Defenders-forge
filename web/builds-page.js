@@ -193,7 +193,7 @@ function importTab() {
   const text = el('textarea', { className: 'code', placeholder: 'Paste a share code (DDF1:…) or a build JSON here', value: imp.text, oninput: () => { imp.text = text.value; imp.lib = null; imp.report = null; } });
   const mode = el('select', { onchange: () => { imp.mode = mode.value; imp.report = null; render(); } },
     el('option', { value: 'hero', textContent: 'Replace a hero (stats and worn gear)', selected: imp.mode === 'hero' }), el('option', { value: 'items', textContent: 'Add its items to the item box', selected: imp.mode === 'items' }));
-  const slot = el('select', { onchange: () => { imp.slot = +slot.value; imp.report = null; } }, s.heroes.map(h => el('option', { value: h.id, textContent: `${h.name} (level ${h.level})`, selected: h.id === imp.slot })));
+  const slot = el('select', { onchange: () => { imp.slot = slot.value === 'new' ? 'new' : +slot.value; imp.report = null; } }, [...s.heroes.map(h => el('option', { value: h.id, textContent: `Replace ${h.name} (level ${h.level})`, selected: h.id === imp.slot })), el('option', { value: 'new', textContent: 'Add as a new hero', selected: imp.slot === 'new' })]);
   const chk = (k, t) => el('label', {}, el('input', { type: 'checkbox', checked: imp[k], onchange: e => { imp[k] = e.target.checked; imp.report = null; render(); } }), t);
   const source = () => (imp.lib ? { lib: imp.lib } : /^\s*[{[]/.test(imp.text) ? { json: imp.text } : { code: imp.text });
   const args = dry => ({ ...source(), mode: imp.mode, slot: imp.slot, keepName: imp.keepName, keepGear: imp.keepGear, override: imp.override, dryRun: dry, version: st.save.version });
@@ -263,7 +263,7 @@ function healthTab() {
     el('div', {}, el('span', { textContent: i.message }), el('small', { className: i.level === 'BLOCK' ? 'bad' : '', textContent: `${i.rule} · ${i.level}${i.fixable ? ' · fixable' : ''}` }))))));
   if (h.fixable) {
     out.push(el('div', { className: 'btns' },
-      btn('Preview fixes', () => run(async () => { hl.fix = await api('/api/buildlib/fix', { dryRun: true }); render(); })),
+      btn('Preview fixes', () => run(async () => { hl.fix = await api('/api/buildlib/fix', { dryRun: true, version: h.version }); render(); })),
       Object.assign(btn(st.running ? 'Close the game to fix' : 'Fix everything fixable', () => run(async () => {
         const r = await api('/api/buildlib/fix', { dryRun: false, version: h.version });
         toast(r.written ? 'Fixed. Backup ' + r.backup + '.' : 'Nothing needed fixing.'); hl.data = null; hl.fix = null; await load(); tab = 'health'; render();

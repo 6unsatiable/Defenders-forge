@@ -9,7 +9,7 @@ The copyright line reads "Defender's Forge contributors"; change it if you want 
 
 ## What must never be committed
 Nothing from the game: no `.upk` files, textures, models, saves, decompiled code, and none of the launcher / copy-protection files.
-`.gitignore` already excludes `data/`, `dist/`, `loader/build/` (except `baseline/`) and generated docs. Do not commit saves or
+`.gitignore` already excludes `data/`, `dist/`, `loader/build/` (except `baseline/`; `loader/prebuilt/` is tracked) and generated docs. Do not commit saves or
 `forge.log` (they can contain your Steam id or personal paths).
 
 ## Layout

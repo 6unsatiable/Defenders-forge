@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Profiler</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{overflow:auto}
+main.pf{display:block;padding:16px 22px 40px;max-width:1280px;margin:0 auto;width:100%}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar .pill{margin:0}
+.pill.ok{color:var(--green);border-color:#285c39}.pill.bad{color:var(--red);border-color:#6e2b2b}.pill.warn{color:var(--gold);border-color:#6a5126}
+.note{border:1px solid #6a5126;background:#1d1a12;border-radius:9px;padding:9px 13px;margin-bottom:12px;color:#e6d4a6}
+.note code{color:var(--gold)}
+.demo{border:1px dashed var(--gold2);background:#2a2214;color:var(--gold);border-radius:9px;padding:8px 13px;margin-bottom:12px;font-weight:700;letter-spacing:.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:11px 14px;min-width:0}
+.card h3{font:600 11px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:6px}
+.big{font:700 26px Georgia,serif;color:var(--gold);line-height:1.1}
+.big.warn{color:#f0b24a}.big.crit{color:var(--red)}
+.sub{color:var(--dim);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+canvas.spark{width:100%;height:42px;display:block;margin-top:6px}
+h2{font:700 16px Georgia,serif;color:var(--gold);margin:14px 0 8px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.tools input[type=search]{flex:1;min-width:140px;max-width:280px}
+.toggle{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.tag{font:11px Consolas,monospace;color:var(--dim)}
+.list{border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}
+.hd,.mr{display:grid;grid-template-columns:minmax(110px,1.1fr) minmax(160px,3fr) 70px 70px 56px 64px 130px;gap:10px;align-items:center;padding:6px 12px}
+.hd{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.hd button{all:unset;cursor:pointer}.hd button:hover{color:var(--gold)}
+.mr{border-bottom:1px solid #1d2030}.mr:last-child{border-bottom:0}
+.mr .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mr .n{text-align:right;font-variant-numeric:tabular-nums}
+.meter{height:12px;border-radius:6px;background:#0e1016;border:1px solid var(--line);overflow:hidden;position:relative}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#2d7a46,#6fd58a);transition:width .3s}
+.meter.warn i{background:linear-gradient(90deg,#a8751f,#e8b455)}.meter.crit i{background:linear-gradient(90deg,#b3392f,#ff6f6f)}
+.mr canvas{width:100%;height:26px;display:block}
+.mr.warn .nm{color:#f0b24a}.mr.crit .nm{color:var(--red)}
+.empty{padding:22px;text-align:center;color:var(--dim)}
+#warns{display:flex;flex-direction:column;gap:5px;margin-bottom:6px}
+#warns div{border:1px solid #6a5126;background:#1d1a12;border-radius:8px;padding:5px 11px;font-size:12px}
+#warns div.crit{border-color:#6e2b2b;background:#1f1214;color:#ffb0b0}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.fld{display:flex;flex-direction:column;gap:3px}
+.fld label{font-weight:600}.fld .help{color:var(--dim);font-size:12px}
+.fld .in{display:flex;gap:6px;align-items:center}.fld input{width:110px}.fld .unit{color:var(--dim);font-size:12px}
+.fld.bad input{border-color:var(--red)}.fld .err{color:var(--red);font-size:12px;min-height:15px}
+details.card summary{cursor:pointer;font-weight:700;color:var(--gold)}
+@media (max-width:820px){
+  .hd,.mr{grid-template-columns:1fr 1fr 70px 70px}
+  .hd .c-max,.hd .c-hooks,.hd .c-draw,.hd .c-spark,.mr .c-max,.mr .c-hooks,.mr .c-draw,.mr .c-spark{display:none}
+  main.pf{padding:12px 10px 40px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Profiler</b><small id="sub">What each mod costs per frame</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+  <a href="/" class="link">← Mod tool</a>
+  <a href="/save.html" class="link" title="Edit your own items and heroes, or give yourself items">My items</a>
+  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+  <a href="/dashboard.html" class="link" title="Live numbers from the running game">Dashboard</a>
+  <a href="/wavedit.html" class="link" title="Visual wave editor and mission builder">Wave editor</a>
+  <a href="/perf.html" class="link" title="Per-mod frame cost">Profiler</a>
+  <a href="/replay.html" class="link" title="Recorded timelines of past runs">Replays</a>
+  <a href="/devtools.html" class="link" title="Logs, Lua console, mod scaffolds and bug reports">Dev tools</a>
+</header>
+<main class="pf">
+  <div class="bar">
+    <label>Game build <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
+    <label class="toggle" title="Show generated example numbers instead of reading the game"><input type="checkbox" id="demo"> Demo data</label>
+    <button id="pause" title="Stop updating so you can read the numbers">Pause</button>
+    <span id="pGame" class="pill">Game: ?</span>
+    <span id="pBridge" class="pill">Bridge: ?</span>
+    <span id="pLive" class="pill">Profiler data: ?</span>
+    <span class="tag" id="age"></span>
+  </div>
+  <div id="demoBanner" class="demo" hidden>DEMO: these numbers are generated, not measured. Untick “Demo data” to read the running game.</div>
+  <div id="notes"></div>
+
+  <div class="grid">
+    <div class="card"><h3>Frame time</h3><div class="big" id="frame">-</div><div class="sub" id="frameSub"></div><canvas class="spark" id="frameC" width="400" height="60"></canvas></div>
+    <div class="card"><h3>All mods together</h3><div class="big" id="total">-</div><div class="sub" id="totalSub"></div><canvas class="spark" id="totalC" width="400" height="60"></canvas></div>
+    <div class="card"><h3>Heaviest mod</h3><div class="big" id="worst">-</div><div class="sub" id="worstSub"></div></div>
+    <div class="card"><h3>Hooks and draw calls</h3><div class="big" id="hooks">-</div><div class="sub" id="hooksSub"></div></div>
+  </div>
+
+  <div id="warns"></div>
+
+  <h2>Cost per mod</h2>
+  <div class="tools">
+    <input type="search" id="find" placeholder="Filter mods…" aria-label="Filter mods by name">
+    <label class="toggle"><input type="checkbox" id="onlyWarn"> Only warnings</label>
+    <span class="spacer" style="flex:1"></span>
+    <button id="expJson" title="Download the current numbers, history and thresholds">Export JSON</button>
+    <button id="expCsv" title="Download the table as CSV">Export CSV</button>
+  </div>
+  <div class="list" id="list" role="table" aria-label="Per-mod cost">
+    <div class="hd" role="row">
+      <button data-sort="name" class="c-name">Mod</button><button data-sort="avgMs" class="c-bar">Average ms per frame</button>
+      <button data-sort="avgMs" class="n" style="text-align:right">Avg</button><button data-sort="maxMs" class="c-max" style="text-align:right">Max</button>
+      <button data-sort="hooks" class="c-hooks" style="text-align:right">Hooks</button><button data-sort="drawCalls" class="c-draw" style="text-align:right">Draws</button><span class="c-spark">History</span>
+    </div>
+    <div id="rows"></div>
+  </div>
+
+  <h2>Thresholds</h2>
+  <details class="card" id="thrBox" open>
+    <summary>Warning levels (saved in this browser)</summary>
+    <p class="sub" style="margin:6px 0 10px">Rows turn amber at the warning level and red at the critical level. Changes apply at once and are remembered. Times are milliseconds per frame (60 fps is 16.7 ms in total).</p>
+    <div class="set" id="set"></div>
+    <div class="tools" style="margin-top:10px"><button id="reset" title="Put every threshold back to its default">Reset to defaults</button><span class="tag" id="setNote"></span></div>
+  </details>
+</main>
+<div id="toast"></div>
+<script src="perf-page.js"></script>
+</body>
+</html>

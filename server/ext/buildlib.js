@@ -13,8 +13,10 @@
  * checked by reading the result back, and preceded by the editor's own backup (SaveFile.backup, undo = /api/save/undo).
  * Library edits only touch <data>/builds, so they are allowed while the game runs.
  *
- * The hero list in the save has a count and layout that was never seen with more than one hero, so this module
- * replaces heroes in place and never adds or removes a hero record.
+ * Hero list layout (measured on 64-bit saves the game wrote itself with two heroes, one wearing a pet each, and proven by loading
+ * the imported saves in the game): an int32 hero count, then per hero the hero record, its OWN int32 count of worn items, and that
+ * many items (the record's EquipmentCount field stays 0 and is not the count). Import replaces a hero in place or adds one after the
+ * last hero (slot 'new': count + 1, fresh GUIDs). Removing a hero is not implemented.
  */
 const fs = require('fs');
 const path = require('path');
@@ -34,6 +36,7 @@ const BIASED = new Set(['StatModifiers', 'DamageReductionPercentage', 'WeaponNum
 const STAT_LIMIT = 11500;
 const MAX_JSON = 512 * 1024;
 const MAX_GEAR = 40;
+const MAX_HEROES = 12;
 const OVERRIDABLE = new Set(['H4', 'H6', 'I16']);
 
 const ITEM_FIELDS = schema.EquipmentSaveInfo;
@@ -342,14 +345,15 @@ function create(ctx) {
   };
   const guardWrite = (version, cur) => {
     if (gameRunning()) throw fail('Close Dungeon Defenders first. The game would overwrite your changes.');
-    if (version && version !== cur.version) throw fail('The save changed since you opened it. Reload the page and try again.');
+    if (typeof version !== 'string' || !version) throw fail('A write needs the "version" from the preview (it proves the save has not changed since you read it). Preview again, then write with that version.');
+    if (version !== cur.version) throw fail('The save changed since you opened it. Reload the page and try again.');
   };
   // Writes (all copies, after a backup) once the result passes the read-back and re-check.
   function commit(cur, outRaw, expectShape) {
     const out = S.pack(outRaw, cur.unknown);
     const back = S.unpack(out).raw;
     const got = shapeOf(S.parse(back));
-    if (!same(got, expectShape)) throw fail('The new save did not read back correctly, so nothing was written.');
+    if (!same(got, expectShape)) { if (process.env.DDF_DEBUG) console.error(JSON.stringify(got), JSON.stringify(expectShape)); throw fail('The new save did not read back correctly, so nothing was written.'); }
     const copies = saves.copies(cur.file);
     saves.backup(copies, String(Date.now()));
     for (const f of copies) safe.write(f, out);
@@ -394,7 +398,8 @@ function create(ctx) {
   }
 
   // ---- import planning (never writes)
-  function plan(build, opts, cur) {
+  const raw = cur => cur.raw;
+function plan(build, opts, cur) {
     const { d, gear } = describe(cur.raw, catalog);
     const mode = opts.mode === 'items' ? 'items' : 'hero';
     const issues = [], changes = [];
@@ -430,15 +435,30 @@ function create(ctx) {
     }
     // hero slot
     if (build.kind !== 'hero') throw fail('This build is a single item. Import it as items into the item box.');
-    const slotId = opts.slot;
-    const slot = d.heroes[slotId];
-    if (!Number.isInteger(slotId) || !slot) throw fail('Choose which hero slot to replace.');
+    // slot: the number of a hero in the save (replace it) or 'new' (add a hero after the last one)
+    const isNew = opts.slot === 'new';
+    const slotId = isNew ? d.heroes.length : opts.slot;
+    const slot = isNew ? { values: { ...d.heroes[0]?.values, EquipmentCount: 0 } } : d.heroes[slotId];
+    if (!isNew && (!Number.isInteger(slotId) || !slot)) throw fail('Choose which hero slot to replace, or add a new hero.');
+    if (isNew) {
+      if (!d.heroes.length) throw fail('The save has no hero to copy the layout from, so a hero cannot be added.');
+      if (raw(cur).readInt32LE(d.heroes[0].start - 4) !== d.heroes.length) throw fail('The hero count in the save is not where it was measured, so a hero cannot be added to this save.');
+      if (d.heroes.length >= MAX_HEROES) throw fail(`The save already has ${d.heroes.length} heroes (the most this tool adds is ${MAX_HEROES}).`);
+    }
     const r = readHero(build.hero, catalog, slot.values);
     issues.push(...r.issues);
     const nv = { ...slot.values, ...r.values };
-    if (opts.keepName) nv.HeroName = slot.values.HeroName;
-    const gearOnly = !!opts.keepGear;
-    const oldGear = gear[slotId];
+    if (isNew) {
+      // a new hero needs ids of its own (0..63999, the range the game uses)
+      const used = new Set(d.heroes.map(h => [h.values.GUID1, h.values.GUID2, h.values.GUID3, h.values.GUID4].join()));
+      let g;
+      do g = [1, 2, 3, 4].map(() => crypto.randomInt(0, 64000)); while (used.has(g.join()));
+      [nv.GUID1, nv.GUID2, nv.GUID3, nv.GUID4] = g;
+      nv.IsInitialized = 1; nv.EquipmentCount = 0;
+    }
+    if (opts.keepName && !isNew) nv.HeroName = slot.values.HeroName;
+    const gearOnly = !!opts.keepGear && !isNew;
+    const oldGear = isNew ? [] : gear[slotId];
     let newGear = oldGear.map(g => g.values);
     if (!gearOnly) {
       newGear = build.items.map((src, i) => {
@@ -448,21 +468,32 @@ function create(ctx) {
       });
       // ids are made fresh so two copies of a build never share ids
       newGear.forEach(v => freshIds(v));
-      nv.EquipmentCount = newGear.length;
-    } else nv.EquipmentCount = oldGear.length;
+    }
     // field diff
     for (const [name] of HERO_F) {
       if (HERO_SKIP.has(name)) continue;
+      if (isNew) { if (['HeroName', 'HeroTemplate', 'HeroLevel', 'HeroExperience'].includes(name)) changes.push({ action: 'add hero', field: name, to: clean(nv[name]) }); continue; }
       if (!same(clean(slot.values[name]), clean(nv[name]))) changes.push({ action: 'set', field: name, from: clean(slot.values[name]), to: clean(nv[name]) });
     }
     if (!gearOnly) {
       for (const g of oldGear) changes.push({ action: 'remove', where: 'worn', name: nameOf(g.values), template: g.values.EquipmentTemplate });
       for (const v of newGear) changes.push({ action: 'add', where: 'worn', name: nameOf(v), template: v.EquipmentTemplate, level: v.Level, maxLevel: v.MaxEquipmentLevel });
     }
-    const from = slot.start, to = oldGear.length ? oldGear.at(-1).end : slot.end;
-    const data = Buffer.concat([rec(HERO_F, nv), ...(gearOnly ? oldGear.map(g => rec(ITEM_FIELDS, g.values)) : newGear.map(v => rec(ITEM_FIELDS, v)))]);
-    splices.push({ from, to, data });
-    expect = { ...expect, equipped: expect.equipped.map((n, i) => i === slotId ? newGear.length : n) };
+    // layout (measured on saves written by the game): hero record, its own int32 count of worn items, the items
+    const wornNow = gearOnly ? oldGear.map(g => g.values) : newGear;
+    const count = Buffer.alloc(4); count.writeInt32LE(wornNow.length);
+    const data = Buffer.concat([rec(HERO_F, nv), count, ...wornNow.map(v => rec(ITEM_FIELDS, v))]);
+    const unitEnd = h => { const g = d.groups.find(x => x.kind === 'equipped' && x.hero === d.heroes.indexOf(h)); return g ? g.items.at(-1).end : h.end + 4; };
+    if (isNew) {
+      const at = unitEnd(d.heroes.at(-1));
+      const heroCount = Buffer.alloc(4); heroCount.writeInt32LE(d.heroes.length + 1);
+      splices.push({ from: at, to: at, data }, { from: d.heroes[0].start - 4, to: d.heroes[0].start, data: heroCount });
+      expect = { ...expect, heroes: expect.heroes + 1, equipped: [...expect.equipped, wornNow.length] };
+      changes.unshift({ action: 'new hero slot', slot: slotId });
+    } else {
+      splices.push({ from: slot.start, to: unitEnd(slot), data });
+      expect = { ...expect, equipped: expect.equipped.map((n, i) => i === slotId ? wornNow.length : n) };
+    }
     return { mode, issues, changes, splices, expect, before, slotId, newGear, newHero: nv };
   }
 

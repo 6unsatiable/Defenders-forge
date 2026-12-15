@@ -105,6 +105,9 @@ function description(src) {
   }
   return '';
 }
+// A mod needs forge.ini [Forge] Structs=1 when it calls the struct/list API (obj:array, obj:struct, st:array, st:struct, forge.callx)
+// or declares it in a header comment: "-- Needs: Structs" (any case, anywhere in the file).
+const needsStructs = src => /^[ \t]*--+[ \t]*needs:[^\r\n]*\bstructs?\b/im.test(src) || /\bforge\s*\.\s*callx\s*\(/.test(stripLua(src)) || /[:.]\s*(array|struct)\s*\(/.test(stripLua(src));
 const countHooks = src => (stripLua(src).match(/\bforge\s*\.\s*(hook|after)\s*\(/g) || []).length;
 
 // ---- the manager ----
@@ -173,6 +176,18 @@ module.exports = function createMods(GAME, gameRunning, build = '32') {
     return b.toString('latin1'); // byte-preserving
   };
   const writeIni = text => { fs.mkdirSync(FORGE, { recursive: true }); write(INI, Buffer.from(text, 'latin1')); };
+
+  // Installing a mod that uses the struct/list API switches [Forge] Structs=1 on (byte-preserving; never creates forge.ini, never turns it off).
+  function ensureStructs(src) {
+    if (!needsStructs(src)) return 'not needed';
+    try {
+      if (!exists(INI)) return 'no forge.ini yet: set Structs=1 under [Forge] after the game has started once';
+      const ini = readIni();
+      if (iniGet(ini, 'Forge', 'Structs') === 1) return 'already on';
+      writeIni(iniSet(ini, 'Forge', 'Structs', 1));
+      return 'switched on';
+    } catch (e) { return 'could not edit forge.ini (' + e.message + '): set Structs=1 under [Forge] by hand'; }
+  }
 
   // ---- log ----
   let logCache = { key: '', lines: [] };
@@ -323,7 +338,8 @@ module.exports = function createMods(GAME, gameRunning, build = '32') {
       }
       fs.mkdirSync(MODS, { recursive: true });
       write(f, bytes);
-      return { name, size: bytes.length, replaced, warnings: bad };
+      const structs = ensureStructs(raw ? bytes.toString('utf8') : b.source);
+      return { name, size: bytes.length, replaced, warnings: bad, structs };
     },
 
     save(b) {
@@ -364,4 +380,4 @@ module.exports = function createMods(GAME, gameRunning, build = '32') {
   api.paths = { FORGE, MODS, REMOVED, INI, LOG, LOADER };
   return api;
 };
-module.exports.internals = { iniGet, iniSet, risky, description, stripLua, countHooks, splitLines };
+module.exports.internals = { needsStructs, iniGet, iniSet, risky, description, stripLua, countHooks, splitLines };

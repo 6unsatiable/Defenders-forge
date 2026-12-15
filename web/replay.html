@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Replays</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{overflow:auto}
+main.rp{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;padding:16px 22px 40px;max-width:1380px;margin:0 auto;width:100%}
+.side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.pill.ok{color:var(--green);border-color:#285c39}.pill.bad{color:var(--red);border-color:#6e2b2b}.pill.warn{color:var(--gold);border-color:#6a5126}
+.note{border:1px solid #6a5126;background:#1d1a12;border-radius:9px;padding:9px 13px;margin-bottom:10px;color:#e6d4a6}
+.demo{border:1px dashed var(--gold2);background:#2a2214;color:var(--gold);border-radius:9px;padding:8px 13px;margin-bottom:10px;font-weight:700;letter-spacing:.5px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:11px 14px;min-width:0}
+.card h3{font:600 11px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:6px}
+h2{font:700 16px Georgia,serif;color:var(--gold);margin:14px 0 8px}
+.rc{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 11px;cursor:pointer;text-align:left}
+.rc:hover{border-color:var(--gold2)}.rc.sel{background:#262114;border-color:#6a5126}
+.rc b{display:flex;align-items:center;min-width:0}.rc b .tagd{flex:none}.rc small{color:var(--dim);display:block}
+.tagd{font-size:10px;border:1px dashed var(--gold2);color:var(--gold);border-radius:4px;padding:0 5px;margin-left:6px}
+.tag{font:11px Consolas,monospace;color:var(--dim)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.toggle{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:2px 10px;cursor:pointer;color:var(--dim);user-select:none}
+.chip.on{color:var(--text);border-color:var(--c,#6a5126);background:#1b1e29}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+canvas#tl{width:100%;height:170px;display:block;background:#0e1016;border:1px solid var(--line);border-radius:9px;cursor:crosshair;touch-action:none}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse}
+th{color:var(--dim);font:600 11px "Segoe UI";text-transform:uppercase;letter-spacing:.8px;text-align:left;padding:3px 6px}
+td{padding:3px 6px;border-top:1px solid #1d2030}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+#events{max-height:340px;overflow:auto;font:12px Consolas,monospace;border:1px solid var(--line);border-radius:9px;background:#0e1016}
+#events div{display:flex;gap:10px;padding:2px 10px;border-bottom:1px solid #161924;cursor:pointer}
+#events div:hover{background:#171a25}#events div.at{background:#2a2214}
+#events .tm{color:var(--dim);min-width:46px}#events .ty{min-width:84px;font-weight:700}
+#events .err{color:var(--red)}
+.fld{display:flex;flex-direction:column;gap:2px}.fld small{color:var(--dim)}.fld.bad input{border-color:var(--red)}.fld .err{color:var(--red);font-size:12px;min-height:14px}
+.fld input,.fld select{width:100%}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+textarea#sum{width:100%;height:200px;font:12px Consolas,monospace;resize:vertical}
+.empty{padding:20px;text-align:center;color:var(--dim)}
+@media (max-width:860px){main.rp{grid-template-columns:1fr;padding:12px 10px 40px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Replays</b><small id="sub">Timelines of past runs</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+  <a href="/" class="link">← Mod tool</a>
+  <a href="/save.html" class="link" title="Edit your own items and heroes, or give yourself items">My items</a>
+  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
+  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
+  <a href="/dashboard.html" class="link" title="Live numbers from the running game">Dashboard</a>
+  <a href="/wavedit.html" class="link" title="Visual wave editor and mission builder">Wave editor</a>
+  <a href="/perf.html" class="link" title="Per-mod frame cost">Profiler</a>
+  <a href="/replay.html" class="link" title="Recorded timelines of past runs">Replays</a>
+  <a href="/devtools.html" class="link" title="Logs, Lua console, mod scaffolds and bug reports">Dev tools</a>
+</header>
+<main class="rp">
+  <div class="side">
+    <label>Game build <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
+    <label class="toggle" title="Show generated example replays instead of reading the game folder"><input type="checkbox" id="demo"> Demo data</label>
+    <span id="pInfo" class="pill">?</span>
+    <div id="notes"></div>
+    <div id="rlist" class="side"></div>
+  </div>
+  <div style="min-width:0">
+    <div id="demoBanner" class="demo" hidden>DEMO: this replay is generated, not recorded. Untick “Demo data” to read real replays.</div>
+    <div id="view" hidden>
+      <div class="bar"><h2 id="title" style="margin:0"></h2><span class="tag" id="meta"></span><span style="flex:1"></span><button id="del" class="ghost" title="Delete this replay file (game must be closed)">Delete replay</button></div>
+
+      <div class="card">
+        <h3>Timeline (drag to select a time window)</h3>
+        <canvas id="tl" width="1200" height="340" aria-label="Timeline of events"></canvas>
+        <input type="range" id="scrub" min="0" max="100" step="0.1" value="0" aria-label="Playhead position">
+        <div class="tag" id="at"></div>
+      </div>
+
+      <h2>Filters</h2>
+      <div class="card">
+        <div class="chips" id="chips" style="margin-bottom:10px"></div>
+        <div class="fgrid">
+          <div class="fld"><label for="player">Player</label><select id="player"></select><small>Only events of this player.</small></div>
+          <div class="fld"><label for="q">Search</label><input type="search" id="q" placeholder="enemy, item, mod, text…"><small>Matches names and messages.</small></div>
+          <div class="fld"><label for="from">From (seconds)</label><input type="number" id="from" min="0" step="1"><small>Start of the window.</small><div class="err" id="eFrom"></div></div>
+          <div class="fld"><label for="to">To (seconds)</label><input type="number" id="to" min="0" step="1"><small>End of the window.</small><div class="err" id="eTo"></div></div>
+        </div>
+        <div class="tools" style="margin:10px 0 0"><button id="clear" title="Show every event again">Reset filters</button><span class="tag" id="fnote"></span></div>
+      </div>
+
+      <h2>Statistics for the selection</h2>
+      <div class="two" id="stats"></div>
+
+      <h2>Events</h2>
+      <div id="events"></div>
+      <div class="tag" id="evNote" style="margin-top:4px"></div>
+
+      <h2>Bug report</h2>
+      <div class="card">
+        <div class="fgrid">
+          <div class="fld"><label for="maxEv">Events to list</label><input type="number" id="maxEv" min="0" max="500" step="10"><small>0 to 500; the summary always includes the statistics.</small><div class="err" id="eMax"></div></div>
+          <div class="fld"><label class="toggle"><input type="checkbox" id="inclKills"> Include kills in the list</label><small>Off keeps the report short.</small></div>
+        </div>
+        <div class="tools" style="margin-top:10px"><button class="primary" id="mkSum">Create summary</button><button id="copySum">Copy</button><button id="dlSum">Download .md</button><span class="tag">Uses the filters above. Saves nothing in the game.</span></div>
+        <textarea id="sum" readonly aria-label="Bug report summary" placeholder="Press “Create summary”."></textarea>
+      </div>
+    </div>
+    <div class="empty" id="none">Pick a replay on the left.</div>
+  </div>
+</main>
+<div id="toast"></div>
+<script src="replay-page.js"></script>
+</body>
+</html>

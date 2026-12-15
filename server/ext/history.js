@@ -614,7 +614,7 @@ module.exports = function createHistory(ctx) {
 
   // ---- first run wizard & health ----
   const sha = f => { try { return safe.hash(fs.readFileSync(f)); } catch { return null; } };
-  const bundledLoader = b => path.join(ROOT, 'loader', 'build', b === '64' ? 'dinput8_x64.dll' : 'dinput8.dll');
+  const bundledLoader = b => { const f = b === '64' ? 'dinput8_x64.dll' : 'dinput8.dll'; const a = path.join(ROOT, 'loader', 'build', f), p = path.join(ROOT, 'loader', 'prebuilt', f), c = path.join(ROOT, 'loader', f); return fs.existsSync(a) ? a : fs.existsSync(p) ? p : fs.existsSync(c) ? c : a; }; // source tree: loader/build, else loader/prebuilt; packed exe: loader/
   function buildState(b) {
     const dir = path.join(GAME, 'Binaries', WIN[b]), m = mods(b);
     const exe = fs.existsSync(path.join(dir, 'DunDefGame.exe'));
@@ -661,7 +661,7 @@ module.exports = function createHistory(ctx) {
     needClosed('');
     const build = normBuild(b.build), dir = path.join(GAME, 'Binaries', WIN[build]), src = bundledLoader(build), dll = path.join(dir, 'dinput8.dll');
     if (!fs.existsSync(path.join(dir, 'DunDefGame.exe'))) throw fail(`There is no ${build}-bit game here.`);
-    if (!fs.existsSync(src)) throw fail('The bundled loader build was not found in loader\\build.');
+    if (!fs.existsSync(src)) throw fail('The bundled loader build was not found in loader\\build or loader\\prebuilt.');
     if (fs.existsSync(dll)) {
       if (sha(dll) === sha(src)) return { build, action: 'already current' };
       if (b.replace !== true) throw fail('A different dinput8.dll is already installed.', { overridable: 'replace' });
