@@ -24,7 +24,7 @@ Can't find your problem below? See the [FAQ](faq.md), and if you open an issue o
 | Mods do nothing | Start with **Play with Live Editing.bat**; check `ForgeMods\forge.log` for the loader's version line and the layout check. Make sure `dinput8.dll` sits next to the `DunDefGame.exe` you start. |
 | `64-bit layout check failed` in the log | The game build is not the one the loader was made for; hooks are off and the game is untouched. |
 | A mod stopped working | A hook that raises an error 20 times is switched off. Read `forge.log`, fix it and save. |
-| "the mod ran too long (stopped)" | Each hook, command or timer has 0.1 s. Spread the work over several frames with `forge.every`. |
+| "the mod ran too long (stopped)" | Each hook, command or timer has 0.1 s of CPU time (not wall-clock time since 2026-12-16, so a second game window on the same PC does not cause it). Spread the work over several frames with `forge.every`; do not call `forge.all` in a loop (each call is about 7 ms; `ForgeNet.first(Class)` remembers the answer). |
 | "register hooks ... at the top of the file" | Call `forge.hook`, `forge.command`, `forge.tick` when the file loads, not inside a callback. |
 | "struct and list access is switched off" | Put `Structs=1` under `[Forge]` in `forge.ini`, then type `forge reload` in the game console. |
 | My command is "unknown" | Check that the file is in the `mods` folder of the build you started, ends in `.lua` (not `.off` or `.txt`), is not switched off under `[Mods]` in `forge.ini`, and loaded without an error in the log. |

@@ -1,6 +1,8 @@
-# Defender's Forge: project status (version 0.7.0, 2026-12-16)
+# Defender's Forge: project status (version 0.7.1, 2026-12-16)
 
 Honest summary: everything listed under "Built" exists and passes its offline tests. "Verified in the real game" lists only what was
+
+Follow-up 2026-12-16 (performance, two windows, leaving, Frostdale; details in `docs/feature-matrix.md`): all 47 mods together cost 1.1 ms per frame in a busy wave (was 5.2 to 5.7 ms, self-test cost check now passes); the loader got faster property and function calls and a CPU-time limit for "the mod ran too long"; new `forgeleave`; Frostdale's modal box is dismissed with a real click (`smoke.js --frostdale`, both builds, the level has no boss). Smoke test 147 checks (both builds), pair 35, boots 10. The starter package `forge-starter-2.1.forgemod` (0.7.1) holds these mod versions.
 actually run in Dungeon Defenders on this PC. Anything not in that list should be treated as untested in the game.
 
 ## Built
@@ -25,7 +27,7 @@ actually run in Dungeon Defenders on this PC. Anything not in that list should b
 | Dev tools | `web/devtools.html`, `server/ext/devtools.js` | log and crash viewer, Lua console, mod scaffolds, bug-report bundle |
 | History and setup | `web/history.html`, `server/ext/history.js` | save snapshots, diff, restore, stat tracker, rule presets, setup export / import, first-run wizard |
 | Documentation | `docs/`, `web/docs.html`, `server/ext/docs.js`, `MODDING.md` | guides, cookbook (17 example mods), API reference, search |
-| Packages | `packages/forge-starter-2.0.forgemod`, `packages/index.json` | all 47 mods; installs cleanly into an empty 32 and 64-bit tree |
+| Packages | `packages/forge-starter-2.1.forgemod`, `packages/index.json` | all 47 mods; installs cleanly into an empty 32 and 64-bit tree |
 | Executables | `build-exe/`, `dist/` | Windows `.exe` and Linux binary (Node single-executable apps) |
 
 ## Verified in the real game (this machine, earlier sessions)
@@ -77,7 +79,7 @@ QA round, group 1 core gameplay mods (2026-12-15, night; 32-bit in full, 64-bit 
 Not verified in that round: multiplayer for these mods, `glowunlock` / `skipmovies` switched off, `EmeraldCity` / `Frostdale`, run modifiers Volatile / Hyper Horde / Elite Hunters and boss Mini boss re-runs, the loot marker beam on screen, `loot build <name>`; other mods that key tables by `path()` (perks, customheroes, effoverlay, spectate, minimap, replay, itemsorter, friends) were not audited.
 
 ## Verified offline only
-`node tests/all.js <empty dir outside the game>` runs 35 suites (about 4500 checks; last run: all ok, exit 0): packages, mods (32/64), save sync, end to end, workshop,
+`node tests/all.js <empty dir outside the game>` runs 37 suites (about 5000 checks; last run 2026-12-16, 0.7.1: all ok, exit 0): packages, mods (32/64), save sync, end to end, workshop,
 builds library, dashboard, settings, dev tools, docs, history, missions, save load and backup, wave editor, balance, mod index, mod CLI, profiler and replay pages, ForgeNet and content-mod logic (the last two need a Lua 5.4 interpreter, skipped without one).
 Pages were smoke-tested in the Browser pane on throwaway servers. The Windows executable was started on a spare port and answered
 `/`, `/workshop.html`, `/builds.html`, `/dashboard.html` and `/api/mods` (final build of this version).
@@ -104,7 +106,10 @@ Pages were smoke-tested in the Browser pane on throwaway servers. The Windows ex
 
 - Release 0.6.0 packaging (2026-12-16): `packages/forge-starter-2.0.forgemod` (all 47 mods, adds `levels`; byte-for-byte the files of both builds; 1.8 removed), `packages/index.json`, `docs/site-index`, docs site, assets and executables regenerated; `node tests/all.js` 35 suites all ok. Installed only by offline tests into throwaway trees, never through the Workshop page and never into the real game folder.
 
+- Release 0.7.1 packaging (2026-12-16): `packages/forge-starter-2.1.forgemod` (all 47 mods, byte-for-byte the files of both builds; 2.0 removed), `packages/index.json`, `docs/site-index`, docs site, assets and executables regenerated; `node tests/all.js` 37 suites all ok. Installed only by offline tests, never into the real game folders.
+
 ## Known gaps
+- 0.7.1: `ClientTravel("MenuLevel")` was once ignored right after a join; not reproduced in two pair runs and the cause is unproven. `forgeleave` (`ForgeJoin.leave`) repeats the request (up to 5 tries, console `disconnect` from the third) until the menu level is loaded, so it is reliable in practice but not explained. The 1.1 ms per frame figure is one scenario (30 enemies, CAMPDW easy). Linux executable never run; real network, 3+ players still unverified.
 - Background ticking (two game windows at once): measured 2026-12-15, the running game keeps ticking and answers the bridge behind other windows even in exclusive fullscreen (60 ticks/s, window minimised). Only the START of a second window can wait (D3DERR_DEVICELOST) when the first holds exclusive fullscreen and the new window does not get the foreground. `forge.ini Background=1` (loader sets `bBorderless=True` in the user's ini) removes it: both builds borderless, ~60 ticks/s each behind or in front, `-borderless` on the command line does not work. See research/limits/background-tick.md section 8.
 - Unlisted maps (32-bit, tested 2026-12-15): CrystalArea1 is a scripted boss level with no wave cycle; `maps.lua` now fires its own Start/Setup/Spawn events and its boss fight runs (no wave counter exists there). EmeraldCity is an ordinary wave level and works. Frostdale (stock file: no game mode, forcing one crashed the game) is playable with a patched COPY `FG_Frostdale.upk` made by `server/mapgen/patchmap.js` (32-bit test 2026-12-15: `GameInfo_Delivery`, the hero spawns, the scripted level's enemies arrive; no waves; **every load shows a modal "Attempted to load official map in a non-official manner" box that must be clicked**; `research/limits/frostdale.md` section 7). The `SPECSV`/`SPECS3` missions are the separate PvP levels `DD_SnowyVillage2/3`, not Frostdale. CrystalArea1 boss completion now works in `maps.lua` (32-bit: Spider Queen dies, `FinishArea1` fires, `DoLevelVictory` shows VICTORY; setting "Win scripted levels"); the 64-bit build with the new code was not tested.
 - Brand-new map geometry: no editor or cooker, but the offline map generator (`server/mapgen`, `tools/mapgen-cli.js`) builds a loadable map package. **In-game test 2026-12-15 (32 and 64-bit): loads, hero stands, spawns at the generated points, enemies reach the crystal, wave ends** (notebook `research/newmaps/05-ingame-results.md`, table in `docs/maps-schema.md`). Open: native victory path, props look, flying enemies, tower limits, menu mission entry; the `.upk` must be installed before the game starts.

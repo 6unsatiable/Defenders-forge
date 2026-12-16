@@ -68,7 +68,7 @@ The game is running. Close `DunDefGame.exe` (either build) first. Mod edits and 
 
 ### What do I do when the log says a mod ran too long?
 
-Each hook, command or timer has 0.1 seconds. Do less in one call, or spread work over time with `forge.every`. See [Troubleshooting](troubleshooting.md).
+Each hook, command or timer has 0.1 seconds of CPU time (a busy second game window on the same PC no longer causes it). Do less in one call, or spread work over time with `forge.every`. See [Troubleshooting](troubleshooting.md).
 
 ### How do I share a mod?
 

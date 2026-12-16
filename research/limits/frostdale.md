@@ -180,3 +180,24 @@ of `CrystalArea1`); `FG_Noop` (nothing but the rename and a new GUID) and a copy
 a loader hook on `MessageBoxW` that auto-answers this one text (the loader is the lead's), or finding the check next to the strings. Until then `map Frostdale` works but the player must click OK once per load.
 
 Conclusion: **Frostdale is playable as a scripted level with the patched copy**; `maps.lua` redirects `map Frostdale` to `FG_Frostdale` only when its setting `patched_frostdale` is on (default off; with the file missing the game returned to the menu, live review 2026-12-15) (it has to be installed before the game starts; the tool has no install route for it yet, copy by hand after `patchmap.js`). Not tested: 64-bit, multiplayer, the Delivery rules (presents / trees), the boss, a mission menu entry.
+
+## 8. The modal box identified and dismissed; game test 32 and 64-bit, 2026-12-16
+
+**The box.** It is an ordinary Windows message box shown by the game's native code: window class `#32770`, title `Message`, one static text **"Attempted to load official map in a non-official manner"** and one button `OK` (the box is owned by `DunDefGame.exe`; about 330 x 130 pixels in the middle of the 1760 x 990 window, OK at about (994, 537) in screen coordinates). It appears while the level loads, on **every** load of `FG_Frostdale` (also with the 64-bit exe), and the whole game is frozen behind it: the Lua loader runs on the game thread, so no timer, hook or bridge script runs until it is closed. That is why it cannot be dismissed from Lua (nothing of the mod set executes while it is up); the loader could answer it with a hook on `MessageBoxW` / `MessageBoxA`, but this check is the game's own refusal to load official content from a changed file, so it was left alone and the click is done from outside.
+
+**How it is dismissed.** A real mouse click on the OK button, from a helper that finds the box by process id (`tests/smoke/dialog.ps1 -ProcId <pid> -Action click`: enumerates the top-level windows of the game process, takes the one of class `#32770`, takes its `OK` child, brings it to the front, moves the mouse to the middle of the button and clicks, 250 ms after the move). `node tests/smoke/smoke.js --frostdale` does it as part of the test (the mouse moves for about a second; do not touch it).
+
+**Result (patched copy `FG_Frostdale`, variant A).**
+
+| Check | 32-bit | 64-bit |
+|---|---|---|
+| box appears, click on OK closes it, level continues | yes | yes |
+| `WorldInfo.Game` | `GameInfo_Delivery` | `GameInfo_Delivery` |
+| hero | `DunDefPlayer` of `DunDefPlayerController_Delivery`, health 352, spawned by the level's flow | same |
+| scripted events (`maps.lua`, `fix_spawn`) | "fired its own events (start 1, setup 12, spawn 1)" about 20 s after the load | same (enemies 0 after 20 s, 3 after 30 s) |
+| enemies | only `DunDefSharkMan` (5 to 8 alive; 224 killed in 3 minutes, they keep coming; nothing else spawned) | 3 SharkMen after 30 s |
+| boss | **none spawns.** Firing the 13 `BossSTart` events and `SetupEnemyGroups_MonsterFest` again changed nothing. The spawner prefab in this early version of the level has the shark spawner wired up; the boss groups are not. | not tried (same level data) |
+| victory | not reachable by playing; `Maps.finishScripted(...)` (what `maps.lua` runs when a boss dies) plays the finish and sets `bDoLevelVictory` = true | same |
+| leave | `forgeleave` returns to `MenuLevel` (first request) | same |
+
+So Frostdale is playable as an endless shark-man arena with a hero and a victory that has to be forced (setting "Win scripted levels" only finishes it when a boss dies, and there is none). Not tested: the Delivery rules (presents, trees: the level has no present actors), multiplayer, a mission menu entry. The modal box remains on every load and needs the click.

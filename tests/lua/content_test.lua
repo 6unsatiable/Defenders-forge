@@ -137,6 +137,7 @@ function Obj:get(k) local v = rawGet(self, k); if v == false and (k == "Pawn" or
 local function setWorld(netMode, pcs)
   world.all = { WorldInfo = { new("WorldInfo", "L.WorldInfo", { NetMode = netMode }) }, DunDefPlayerController = pcs, Main = { new("Main", "L.Main", { GlobalEnemyHealthMultiplier = 1, GlobalEnemyDamageMultiplier = 1 }) }, DunDefGameReplicationInfo = { new("GRI", "L.GRI", { WaveNumber = 3 }) } }
   world.find = {}
+  if ForgeNet and ForgeNet.forget then ForgeNet.forget() end   -- a new world is a new level: forgenet.lua remembers handles for a few seconds and forgets them when a level starts
 end
 
 -- ================================================================ Friends

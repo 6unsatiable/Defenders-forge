@@ -26,9 +26,15 @@ const WAVE_SCRIPT = {
 function node(args, opts) { return spawnSync(process.execPath, args, Object.assign({ encoding: 'utf8', cwd: ROOT, timeout: 120000 }, opts || {})); }
 
 // builds the map packages the game session loads: a generated arena, the custom-asset demo; returns [{ file, stem }] (files are in a work dir)
-function buildFixtures(work, log) {
+function buildFixtures(work, log, withFrostdale) {
   const out = [];
   fs.mkdirSync(work, { recursive: true });
+  if (withFrostdale) {   // the patched Frostdale (research/limits/frostdale.md): a 75 MB copy of the stock file with the game type list repaired
+    const r0 = node([path.join('server', 'mapgen', 'patchmap.js'), path.join('research', 'limits', 'frostdale-recipes', 'FG_Frostdale.recipe.json'), '--out', path.join(work, 'frostdale')], { timeout: 300000 });
+    const f = path.join(work, 'frostdale', 'FG_Frostdale.upk');
+    if (r0.status === 0 && exists(f)) out.push({ file: f, stem: 'FG_Frostdale', kind: 'frostdale' });
+    else log('fixture Frostdale failed: ' + String(r0.stderr || r0.stdout).slice(0, 300));
+  }
   const gen = path.join(work, 'gen');
   let r = node([path.join('tools', 'mapgen-cli.js'), 'build', path.join('server', 'mapgen', 'samples', 'tiny-arena.json'), '--out', gen, '--file-stem', 'DD_FG_Regress']);
   const arena = path.join(gen, 'DD_FG_Regress.upk');
@@ -206,6 +212,46 @@ async function extendedChecks(ctx) {
 }
 
 // ---------------------------------------------------------------- generated map + custom asset demo (a second level load in the same session)
+// A real mouse click on the OK button of the game's message box (dialog.ps1); returns the helper's text ("CLICKED OK", "NO DIALOG", ...)
+function dialogHelper(pid, action) {
+  const script = path.join(__dirname, 'dialog.ps1').replace(/'/g, "''");
+  const r = spawnSync('powershell', ['-NoProfile', '-Command', `& ([scriptblock]::Create((Get-Content -Raw '${script}'))) -ProcId ${pid} -Action ${action}`], { encoding: 'utf8', timeout: 30000 });
+  return String(r.stdout || '') + String(r.stderr || '');
+}
+// Frostdale (patched copy FG_Frostdale): every load shows the modal box "Attempted to load official map in a non-official manner" (a native check of the game); the game
+// is frozen until OK is pressed, so this is done with a real click from outside. Then: the game type, the hero, the scripted events, enemies, a forced victory, leaving.
+async function frostdaleChecks(ctx) {
+  const { lua, check, sleep, log } = ctx;
+  const pid = ctx.pid();
+  await lua(`forge.call(forge.all("Console")[1], "ConsoleCommand", "map FG_Frostdale"); return "loading"`, 20).catch(() => '');
+  let seen = '', clicked = false;
+  for (let t = 0; t < 60 && !clicked; t++) {   // the box appears while the level loads; the bridge does not answer until it is gone
+    await sleep(1500);
+    const r = dialogHelper(pid, 'list');
+    if (/#32770/.test(r)) { seen = r.split(/\r?\n/).filter(l => /class=|text=/.test(l)).join(' | ').slice(0, 300); clicked = /CLICKED OK/.test(dialogHelper(pid, 'click')); }
+  }
+  check('Frostdale: the modal box appears and a real click on OK dismisses it', clicked && /non-official manner/.test(seen), seen || 'no message box seen in 90 s');
+  let hero = null;
+  for (let t = 0; t < 90 && !hero; t++) {
+    await sleep(2000);
+    const r = await lua('local p = forge.all("DunDefPlayerController")[1]; local w = forge.all("WorldInfo")[1]; local g = w and w:get("Game"); return (p and p:get("Pawn") and g) and ("yes " .. tostring(g):match("^([%w_]+)") .. " " .. tostring(w:path()):match("^([%w_]+)")) or "no"', 8);
+    if (/^yes/.test(r)) hero = r;
+  }
+  check('Frostdale: game type GameInfo_Delivery and the hero spawns by the own flow of the level', !!hero && /GameInfo_Delivery FG_Frostdale/.test(hero), hero || 'no hero after 3 minutes');
+  if (!hero) return;
+  let en = 0;
+  for (let t = 0; t < 40 && en < 1; t++) { await sleep(2000); en = +(await lua('return tostring(#forge.all("DunDefEnemy"))', 8)) || 0; }
+  const evlog = ctx.readLog().split(/\r?\n/).filter(l => /\[maps\] this level is scripted/.test(l)).pop() || '';
+  check('Frostdale: the scripted events fire (maps.lua) and enemies spawn', en >= 1 && /fired its own events/.test(evlog), `${en} enemies; ${evlog.replace(/^\[[^\]]*\]\s*/, '').slice(0, 140)}`);
+  const vic = await lua('Maps.finishScripted("smoke test: this early level has no boss, victory forced"); return "queued"', 10);
+  await sleep(11000);
+  const v = await lua('local g = forge.all("DunDefGameReplicationInfo")[1]; return tostring(g and g:get("bDoLevelVictory"))', 8);
+  check('Frostdale: the level has no boss; the forced finish plays the victory (bDoLevelVictory)', v === 'true', `${vic} -> ${v}`);
+  const lv = await lua('return tostring(ForgeJoin.leave(true))', 10);
+  const back = await waitFor(async () => /^MenuLevel/.test(await lua('local w = forge.all("WorldInfo")[1]; return w and tostring(w:path()) or "none"', 8)), 60, sleep);
+  check('Frostdale: forgeleave returns to the menu', !!back, lv);
+}
+
 async function mapChecks(ctx, fixtures) {
   const { run, lua, check, sleep } = ctx;
   const arena = fixtures.find(f => f.kind === 'arena'), assets = fixtures.find(f => f.kind === 'assets');
@@ -258,6 +304,7 @@ async function mapChecks(ctx, fixtures) {
       check('custom assets: the embedded mesh and texture objects are found in the game', !!found, found ? found.replace(/^PASS /, '') : ctx.lastFind);
     }
   } else check('custom assets: fixture built', false, 'asset demo could not be built');
+  if (fixtures.find(f => f.kind === 'frostdale')) await frostdaleChecks(ctx);
   await lua(`forge.call(forge.all("Console")[1], "ConsoleCommand", "map CAMPDW easy waves=3"); return "back"`);
   await sleep(15000);
 }
@@ -296,7 +343,7 @@ async function pairChecks(host, client) {
   const both = await waitFor(async () => {
     const a = await host.lua(`return tostring(forge.all("WorldInfo")[1] and forge.all("WorldInfo")[1]:get("NetMode")) .. " " .. (#forge.all("DunDefGameReplicationInfo")) .. " " .. tostring(forge.all("DunDefPlayerController")[1] and forge.all("DunDefPlayerController")[1]:get("Pawn") and "pawn" or "nopawn")`, 8);
     const b = await client.lua(`return tostring(forge.all("WorldInfo")[1] and forge.all("WorldInfo")[1]:get("NetMode")) .. " " .. (#forge.all("DunDefGameReplicationInfo")) .. " " .. tostring(forge.all("DunDefPlayerController")[1] and forge.all("DunDefPlayerController")[1]:get("Pawn") and "pawn" or "nopawn")`, 8);
-    return /pawn/.test(a) && /pawn/.test(b) ? { a, b } : null;
+    return / pawn$/.test(a) && / pawn$/.test(b) ? { a, b } : null;   // (a plain /pawn/ also matched "nopawn": the old check passed before anybody had a hero)
   }, 150, sleep);
   host.check('pair: both players are in the mission with a hero', !!both, both ? `host ${both.a}, client ${both.b}` : 'timeout');
   if (both) {
@@ -307,14 +354,14 @@ async function pairChecks(host, client) {
     const hj3 = fresh(host, j => j.players), cj3 = mp(client);
     host.check('pair: mp.json of the host in the mission', !!hj3 && hj3.players.count >= 2, JSON.stringify(hj3 && { map: hj3.map, players: hj3.players }));
     client.check('pair: mp.json of the client in the mission', !!cj3 && cj3.mode === 'client' && !!cj3.map, JSON.stringify(cj3 && { mode: cj3.mode, map: cj3.map }));
-    // the client leaves, the host sees one player again
-    await client.lua(`forge.call(forge.all("DunDefPlayerController")[1], "ClientTravel", "MenuLevel", 0, false, nil); return "left"`, 20);
-    let one = await waitFor(async () => fresh(host, j => j.players && j.players.count === 1), 40, sleep);
-    if (!one) {   // the travel request is sometimes not taken by a game that is busy: ask once more
-      await client.lua('forge.call(forge.all("DunDefPlayerController")[1], "ClientTravel", "MenuLevel", 0, false, nil); return "left again"', 20);
-      one = await waitFor(async () => fresh(host, j => j.players && j.players.count === 1), 80, sleep);
-      host.log('pair: the client had to be asked twice to leave');
-    }
+    // the client leaves with the helper (forgeleave: the travel request is sent, checked and repeated until the menu level is there)
+    const lv = await client.lua(`return tostring(ForgeJoin.leave(true))`, 20);
+    client.check('pair: forgeleave sent from the client', /^sent|already/.test(last(lv)), last(lv));
+    const atMenu = await waitFor(async () => /^MenuLevel/.test(await client.lua('local w = forge.all("WorldInfo")[1]; return w and tostring(w:path()) or "none"', 8)), 90, sleep);
+    client.check('pair: the client is at the menu level (forgeleave, no second manual request)', !!atMenu, atMenu ? '' : 'still not at the menu after 90 s');
+    const leaveLog = client.readLog().split(/\r?\n/).filter(l => /forgejoin\] leave/.test(l)).pop() || '';
+    client.log('pair: ' + leaveLog.replace(/^\[[^\]]*\]\s*/, '').slice(0, 160));
+    const one = await waitFor(async () => fresh(host, j => j.players && j.players.count === 1), 60, sleep);
     host.check('pair: after the client leaves the host counts one player', !!one, JSON.stringify((mp(host) || {}).players) + ' client mode ' + JSON.stringify((mp(client) || {}).mode));
   }
 }
@@ -333,4 +380,4 @@ async function pagesChecks(ctx, port) {
   check('tool: /api/replays lists the replay written by the game', rl.status === 200 && rl.json && JSON.stringify(rl.json).length > 30, rl.json ? JSON.stringify(rl.json).slice(0, 160) : String(rl.status));
 }
 
-module.exports = { WAVE_SCRIPT, buildFixtures, extendedChecks, mapChecks, pairChecks, pagesChecks, waitFor, readJson, KILL };
+module.exports = { dialogHelper, frostdaleChecks, WAVE_SCRIPT, buildFixtures, extendedChecks, mapChecks, pairChecks, pagesChecks, waitFor, readJson, KILL };

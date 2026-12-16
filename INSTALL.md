@@ -308,7 +308,7 @@ Mods are Lua files in `Binaries\Win32\ForgeMods\mods` (or `Win64`). Each build h
 
 ### The starter package (all example mods)
 
-`packages\forge-starter-2.0.forgemod` contains all 47 Forge mods (god mode, cheats, in-game menu, damage meter, combat HUD,
+`packages\forge-starter-2.1.forgemod` contains all 47 Forge mods (god mode, cheats, in-game menu, damage meter, combat HUD,
 loot filter and more). Install it for each build you play:
 
 1. Open the **Workshop** page in the tool.

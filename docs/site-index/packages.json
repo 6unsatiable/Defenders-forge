@@ -1,12 +1,12 @@
 {
  "schema": 1,
  "name": "Defender's Forge package index",
- "generated": "2026-12-16T09:29:47.203Z",
+ "generated": "2026-12-16T12:11:00.472Z",
  "packages": [
   {
    "id": "forge-starter",
    "name": "Forge Starter Pack",
-   "version": "2.0",
+   "version": "2.1",
    "author": "Defender's Forge",
    "description": "All 47 Defender's Forge mods: cheats, in-game menu, key rebinding, damage meter, combat HUD, chaos, run modifiers, loot filter, layouts, bosses, dashboard, waves, perks, roguelike, profiler, replays, crash guard, join helper, level scripts.",
    "tags": [
@@ -69,9 +69,9 @@
     "32",
     "64"
    ],
-   "file": "forge-starter-2.0.forgemod",
-   "size": 279539,
-   "sha256": "c25bae7846955218038bf2370faeb6dfb73ec2b5b50368d054192b2f19cc6f40"
+   "file": "forge-starter-2.1.forgemod",
+   "size": 281689,
+   "sha256": "589334f07228e801cba7591b42a6e6d4103f2ca3747b4c5cb9aa12db1fafc18c"
   }
  ]
 }

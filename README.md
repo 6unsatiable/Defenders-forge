@@ -12,7 +12,7 @@ Edit items and heroes, script the game in Lua, watch your run live, and share wh
 
 [![CI](https://github.com/6unsatiable/Defenders-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/6unsatiable/Defenders-forge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e8b455?labelColor=14161e)](LICENSE)
-[![Version 0.7.0](https://img.shields.io/badge/version-0.7.0-e8b455?labelColor=14161e)](CHANGELOG.md)
+[![Version 0.7.1](https://img.shields.io/badge/version-0.7.1-e8b455?labelColor=14161e)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/tool-Windows%20%28Linux%20untested%29-62b0ff?labelColor=14161e)](docs/linux-wine.md)
 [![Game builds](https://img.shields.io/badge/game%20builds-32--bit%20%7C%2064--bit-6fd58a?labelColor=14161e)](MODDING.md)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-6fd58a?labelColor=14161e)](CONTRIBUTING.md)
@@ -190,11 +190,11 @@ The editor is a plain Node.js server with no npm dependencies, bound to `127.0.0
 
 ## Status and honesty
 
-Version 0.7.0. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/feature-matrix.md](docs/feature-matrix.md); this is the short form.
+Version 0.7.1. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/feature-matrix.md](docs/feature-matrix.md); this is the short form.
 
 | Area | State | What that means |
 |---|---|---|
-| Editor, tool pages, loader, 47 mods, packages | **Built and tested offline** | `node tests/all.js <empty dir outside the game>` runs 35 suites (about 4500 checks) with no game |
+| Editor, tool pages, loader, 47 mods, packages | **Built and tested offline** | `node tests/all.js <empty dir outside the game>` runs 37 suites (about 5000 checks) with no game |
 | Real game, one PC (32-bit mostly) | **Verified** | hooks and console commands, god mode, item and enemy spawning, HUD drawing, struct access, Apply / Restore byte-identical, save sync, custom missions, safe mode, settings, damage meter, combat HUD, key bindings, run modifiers, loot filter, layout, crash report |
 | Multiplayer | **Proven on loopback only** | a 32-bit host and a 64-bit client played on `127.0.0.1:7777`; the earlier failure was the engine's Steam net driver, fixed by `forge.netdriver("ip")` ([details](docs/multiplayer.md)) |
 | Windows executable | **Built and smoke tested** | no Node needed |
@@ -203,7 +203,7 @@ Version 0.7.0. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.
 | Newest mods in 64-bit | **Partly verified** | named checks only; see PROJECT_STATUS.md |
 | Menu-page registration across six mods, hero import from the Builds page, Workshop online fetch and drag-and-drop | **Not verified** | |
 
-**Known limits:** live editing is Windows only; brand-new map geometry comes only from the offline generators (`server/mapgen`, `server/assetgen`: no real editor or cooker, lighting is the level's own, translucent materials are not possible, the `.upk` must be installed before the game starts); the patched Frostdale copy shows a modal "official map" box on every load; a second game window needs `Background=1` in `forge.ini` so its START cannot wait at the splash; pet damage in the damage meter is verified in 64-bit only.
+**Known limits:** live editing is Windows only; brand-new map geometry comes only from the offline generators (`server/mapgen`, `server/assetgen`: no real editor or cooker, lighting is the level's own, translucent materials are not possible, the `.upk` must be installed before the game starts); the patched Frostdale copy shows a modal "official map" box on every load; a second game window needs `Background=1` in `forge.ini` so its START cannot wait at the splash; pet damage in the damage meter is verified in 64-bit only; the cause of a first `ClientTravel("MenuLevel")` being ignored is unproven (`forgeleave` repeats it until the menu is there); the performance numbers (1.1 ms per frame for all 47 mods) are one scenario on one PC.
 
 Playing online with modded files can desync or get you removed by other players. Use at your own risk, and keep the backups.
 

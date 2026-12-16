@@ -22,6 +22,9 @@
  *   --hold <s>       keep the game open that many seconds at the end (to look at the tool pages in a browser)
  *   --pair           32-bit host (forgehost start) + 64-bit client (ForgeJoin.join 127.0.0.1:7777): mp.json both sides, host-only refusal, a shared mission, leaving
  *   --boots          safe mode (SafeMode=1) and the crash guard (simulated crash report naming a mod)
+ *   --frostdale      also build the patched Frostdale (FG_Frostdale.upk, 75 MB, copied in before the game starts and removed afterwards) and test it: the game shows a modal
+ *                    message box on every load ("Attempted to load official map in a non-official manner"); tests/smoke/dialog.ps1 presses OK with a REAL mouse click (the mouse
+ *                    moves; do not touch it for a minute), then game type, hero, scripted events, forced victory, forgeleave
  *   Default runs also build two maps offline (tiny arena, custom asset demo), copy them into CookedPCConsole BEFORE the game starts, load them, and remove them again;
  *   they also write a wave script to ForgeMods\waves. Snapshots of ForgeMods\data, replays, waves, levels and crashguard.json are restored afterwards.
  *
@@ -481,11 +484,10 @@ async function runBuild(bits, opts, log) {
     await sleep(1000);
     const textEnd = readLog();
     const anEnd = analyseLog(textEnd);
-    // with two game windows on one PC a starved frame can trip the 0.1 s limit of one timer (seen once per join, never repeated): reported, not a failure, in pair runs
-    const slow = anEnd.errors.filter(e => /ran too long/.test(e));
-    if (opts.body && slow.length) { anEnd.errors = anEnd.errors.filter(e => !/ran too long/.test(e)); result.warnings = (result.warnings || []).concat(slow.map(e => 'known: ' + e)); log(`pair run: ${slow.length} timer(s) stopped for running too long: ${slow.join(' | ').slice(0, 200)}`); }
+    // (until 2026-12-16 a pair run tolerated "the mod ran too long": with two windows the 0.1 s limit was a wall-clock limit and a descheduled thread tripped it. The loader now
+    // counts the CPU time of the game thread, so the message is a failure again in every run.)
     check('no mod error in forge.log', anEnd.errors.length === 0, anEnd.errors.slice(0, 3).join(' | '));
-    const noisy = textEnd.split(/\r?\n/).filter(l => !(opts.body && /ran too long/.test(l)) && /attempt to|stack traceback|ran too long|\bERROR\b|error in |failed to load|too many errors|hooks? .*switched off/i.test(l) && !/selftest: (PASS|SKIP)/.test(l));
+    const noisy = textEnd.split(/\r?\n/).filter(l => /attempt to|stack traceback|ran too long|\bERROR\b|error in |failed to load|too many errors|hooks? .*switched off/i.test(l) && !/selftest: (PASS|SKIP)/.test(l));
     check('forge.log: no Lua error, runaway loop or failed hook from any mod', noisy.length === 0, noisy.slice(0, 4).map(l => l.slice(0, 160)).join(' | '));
     const warns = textEnd.split(/\r?\n/).filter(l => /warn(ing)?[ :]/i.test(l) && !/selftest: PASS/.test(l));
     if (warns.length) log(`forge.log has ${warns.length} warning line(s): ${warns.slice(0, 5).map(l => l.slice(0, 140)).join(' | ')}`);
@@ -650,13 +652,13 @@ async function main() {
   const a = process.argv.slice(2);
   const val = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : undefined; };
   const which = val('--build') || '32';
-  const opts = { keepOpen: a.includes('--keep-open'), timeout: +val('--timeout') || 240, quick: a.includes('--quick'), pages: a.includes('--pages'), hold: +val('--hold') || 0 };
+  const opts = { frostdale: a.includes('--frostdale'), keepOpen: a.includes('--keep-open'), timeout: +val('--timeout') || 240, quick: a.includes('--quick'), pages: a.includes('--pages'), hold: +val('--hold') || 0 };
   const mode = a.includes('--pair') ? 'pair' : a.includes('--boots') ? 'boots' : 'single';
-  if (!['32', '64', 'both'].includes(which)) { console.error('usage: node tests/smoke/smoke.js [--build 32|64|both] [--quick] [--pages] [--hold seconds] [--pair] [--boots] [--no-fixtures] [--keep-open] [--timeout seconds]'); return 2; }
+  if (!['32', '64', 'both'].includes(which)) { console.error('usage: node tests/smoke/smoke.js [--build 32|64|both] [--quick] [--pages] [--hold seconds] [--pair] [--boots] [--frostdale] [--no-fixtures] [--keep-open] [--timeout seconds]'); return 2; }
   const work = path.join(os.tmpdir(), 'forge-smoke-work-' + process.pid);
   if (mode === 'single' && !opts.quick && !a.includes('--no-fixtures')) {
     const X = require('./extended.js');
-    opts.fixtures = X.buildFixtures(work, s => console.log('fixtures: ' + s));
+    opts.fixtures = X.buildFixtures(work, s => console.log('fixtures: ' + s), opts.frostdale);
     opts.wavesFiles = { regress: JSON.stringify(X.WAVE_SCRIPT) };
     console.log('fixtures built: ' + (opts.fixtures.map(f => f.stem).join(', ') || 'none'));
   }

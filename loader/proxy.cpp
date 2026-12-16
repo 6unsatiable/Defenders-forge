@@ -341,7 +341,7 @@ static std::string* bridgeOut = nullptr; // set while a bridge request runs
 
 // ---- per-mod cost (forge.perf): time spent in each mod's hooks, per-frame code, timers and commands, measured around every Lua call.
 // Time spent in a nested hook of another mod is charged to that mod, not to the caller.
-struct ModStat { double sum = 0, mx = 0, frame = 0, drawSum = 0; int calls = 0, errors = 0, draws = 0, drawFrame = 0; };
+struct ModStat { double sum = 0, mx = 0, frame = 0, drawSum = 0, allMs = 0; int calls = 0, errors = 0, draws = 0, drawFrame = 0, allCalls = 0; };
 static std::unordered_map<std::string, ModStat> modStats;
 static const std::string* statOwner = nullptr;       // the mod whose Lua code runs right now (for counting canvas draws)
 static double childMs = 0;                           // time of nested Lua calls inside the call being timed
@@ -364,11 +364,14 @@ static void PushObj(lua_State* L, uintptr_t a) {
   luaL_setmetatable(L, OBJ);
 }
 // a handle is only used while it still is the same object
+// (the object table is the game's own memory in this process and an object that is still listed in it is a live block: plain reads, not six ReadProcessMemory calls,
+// which were most of the 8 us of every obj:get / forge.call)
 static bool ObjAlive(const ObjRef* o) {
   bool alive = false;
-  int count = R<int32_t>(L::GObjects + L::ArrNum);
-  if (o->slot >= 0 && o->slot < count && R<uintptr_t>(R<uintptr_t>(L::GObjects) + o->slot * sizeof(uintptr_t)) == o->a)
-    alive = R<uintptr_t>(o->a + L::Class) == o->cls && R<int32_t>(o->a + L::Name) == o->name && R<int32_t>(o->a + indexOff) == o->slot;
+  int count = *(volatile int32_t*)(L::GObjects + L::ArrNum);
+  uintptr_t table = P(L::GObjects);
+  if (table && o->slot >= 0 && o->slot < count && P(table + o->slot * sizeof(uintptr_t)) == o->a)
+    alive = P(o->a + L::Class) == o->cls && *(int32_t*)(o->a + L::Name) == o->name && *(int32_t*)(o->a + indexOff) == o->slot;
   return alive;
 }
 static uintptr_t CheckObj(lua_State* L, int i) {
@@ -428,7 +431,37 @@ static void* EngineRealloc(void* old, size_t bytes) {
 }
 
 static int PushValue(lua_State* L, uintptr_t prop, uint8_t* at) {
-  std::string type = NameOf(ClassOf(prop));
+  // the property class (and the struct type) are looked at by name once; the answer is kept per class pointer (this was most of the 8 us of obj:get)
+  static std::unordered_map<uintptr_t, int> kinds, structKinds;
+  enum { K_INT, K_FLOAT, K_BYTE, K_BOOL, K_NAME, K_OBJ, K_STR, K_STRUCT, K_ARRAY, K_OTHER };
+  uintptr_t pcls = ClassOf(prop);
+  auto kit = kinds.find(pcls);
+  if (kit == kinds.end()) {
+    std::string t = NameOf(pcls);
+    int k = t == "IntProperty" ? K_INT : t == "FloatProperty" ? K_FLOAT : t == "ByteProperty" ? K_BYTE : t == "BoolProperty" ? K_BOOL : t == "NameProperty" ? K_NAME
+      : (t == "ObjectProperty" || t == "ClassProperty" || t == "ComponentProperty" || t == "InterfaceProperty") ? K_OBJ : t == "StrProperty" ? K_STR : t == "StructProperty" ? K_STRUCT : t == "ArrayProperty" ? K_ARRAY : K_OTHER;
+    kit = kinds.emplace(pcls, k).first;
+  }
+  switch (kit->second) {
+    case K_INT: lua_pushinteger(L, *(int32_t*)at); return 1;
+    case K_FLOAT: lua_pushnumber(L, *(float*)at); return 1;
+    case K_BYTE: lua_pushinteger(L, *at); return 1;
+    case K_BOOL: lua_pushboolean(L, (*(uint32_t*)at & *(uint32_t*)(prop + L::PropExtra)) != 0); return 1;
+    case K_OBJ: PushObj(L, P((uintptr_t)at)); return 1;
+    case K_ARRAY: lua_pushinteger(L, *(int32_t*)(at + L::ArrNum)); return 1;   // length, for now
+    case K_STRUCT: {
+      uintptr_t sc = P(prop + L::PropExtra);
+      auto sit = structKinds.find(sc);
+      if (sit == structKinds.end()) { std::string n = NameOf(sc); sit = structKinds.emplace(sc, n == "Vector" ? 1 : n == "Rotator" ? 2 : n == "LinearColor" ? 3 : 0).first; }
+      if (sit->second == 1) { lua_createtable(L, 0, 3); const char* k[] = {"x", "y", "z"}; for (int i = 0; i < 3; i++) { lua_pushnumber(L, ((float*)at)[i]); lua_setfield(L, -2, k[i]); } }
+      else if (sit->second == 2) { lua_createtable(L, 0, 3); const char* k[] = {"pitch", "yaw", "roll"}; for (int i = 0; i < 3; i++) { lua_pushinteger(L, ((int32_t*)at)[i]); lua_setfield(L, -2, k[i]); } }
+      else if (sit->second == 3) { lua_createtable(L, 0, 4); const char* k[] = {"r", "g", "b", "a"}; for (int i = 0; i < 4; i++) { lua_pushnumber(L, ((float*)at)[i]); lua_setfield(L, -2, k[i]); } }
+      else lua_pushnil(L);
+      return 1;
+    }
+    default: break;
+  }
+  std::string type = NameOf(pcls);
   if (type == "IntProperty") lua_pushinteger(L, *(int32_t*)at);
   else if (type == "FloatProperty") lua_pushnumber(L, *(float*)at);
   else if (type == "ByteProperty") lua_pushinteger(L, *at);
@@ -777,6 +810,13 @@ static void RawCopyValue(lua_State* L, const Info& mi, uint8_t* dst, const uint8
 
 // one scalar; `dry` checks the Lua value and changes nothing
 static void AssignScalar(lua_State* L, uintptr_t prop, uint8_t* at, int v, bool dry) {
+  switch (KindOfClass(ClassOf(prop))) {   // the common numbers need no class name (a copy of a string per call was most of the cost of a forge.call argument)
+    case Kind::Int: { int32_t x = (int32_t)luaL_checkinteger(L, v); if (!dry) memcpy(at, &x, 4); return; }
+    case Kind::Float: { float x = (float)luaL_checknumber(L, v); if (!dry) memcpy(at, &x, 4); return; }
+    case Kind::Byte: { uint8_t x = (uint8_t)luaL_checkinteger(L, v); if (!dry) *at = x; return; }
+    case Kind::Bool: { uint32_t mask = *(uint32_t*)(prop + L::PropExtra); bool on = lua_toboolean(L, v) != 0; if (!dry) { uint32_t w; memcpy(&w, at, 4); if (on) w |= mask; else w &= ~mask; memcpy(at, &w, 4); } return; }
+    default: break;
+  }
   std::string type = NameOf(ClassOf(prop));
   if (type == "IntProperty") { int32_t x = (int32_t)luaL_checkinteger(L, v); if (!dry) memcpy(at, &x, 4); }
   else if (type == "FloatProperty") { float x = (float)luaL_checknumber(L, v); if (!dry) memcpy(at, &x, 4); }
@@ -987,8 +1027,17 @@ static void SetValue(lua_State* L, uintptr_t prop, uint8_t* at, int v, bool fram
 }
 
 // "Name" or "Name[2]" inside owner's layout at base
+// property lookups are remembered per (class, name as written): the class chain walk and the lower-casing were most of the cost of obj:get (6 us)
+struct PropHit { uintptr_t prop; int dim, size, off; };
 static uint8_t* Locate(lua_State* L, uintptr_t owner, uint8_t* base, int keyIndex, uintptr_t* propOut, int* indexOut = nullptr) {
-  std::string key = Lower(luaL_checkstring(L, keyIndex));
+  static Reflection* hitRefl = nullptr;
+  static std::unordered_map<uintptr_t, std::unordered_map<std::string, PropHit>> hits;
+  if (hitRefl != refl) { hits.clear(); hitRefl = refl; }
+  size_t klen; const char* kraw = luaL_checklstring(L, keyIndex, &klen);
+  auto& byName = hits[owner];
+  auto hit = byName.find(std::string(kraw, klen));
+  if (hit != byName.end()) { *propOut = hit->second.prop; if (indexOut) *indexOut = 0; return base + hit->second.off; }
+  std::string key = Lower(kraw);
   int index = 0;
   if (size_t b = key.find('['); b != std::string::npos) { index = atoi(key.c_str() + b + 1); key.resize(b); }
   uintptr_t prop = FindProp(owner, key);
@@ -997,6 +1046,7 @@ static uint8_t* Locate(lua_State* L, uintptr_t owner, uint8_t* base, int keyInde
   if (index < 0 || index >= dim) luaL_error(L, "index %d out of range (0 to %d)", index, dim - 1);
   *propOut = prop;
   if (indexOut) *indexOut = index;
+  if (!strchr(kraw, '[') && dim >= 1 && byName.size() < 4096) byName[std::string(kraw, klen)] = { prop, dim, size, *(int32_t*)(prop + L::PropOffset) };
   return base + *(int32_t*)(prop + L::PropOffset) + index * size;
 }
 
@@ -1367,20 +1417,38 @@ static int f_tick(lua_State* L) {
   return 0;
 }
 // every live object of a class (and its subclasses), templates excluded
+// The scan is the cost of every forge.all (about 7 ms for 240000 objects); per object the expensive part was walking the class chain through game memory,
+// so the answer "does this class match" is remembered per class pointer (classes never go away) for each requested name, until the reflection snapshot is replaced.
 static int f_all(lua_State* L) {
+  double t0 = QpcSeconds();
   const auto& classes = ClassesNamed(Lower(luaL_checkstring(L, 1)));
   lua_newtable(L);
   if (classes.empty()) return 1;
+  static Reflection* memoRefl = nullptr;
+  static std::unordered_map<const void*, std::unordered_map<uintptr_t, char>> memo;
+  if (memoRefl != refl) { memo.clear(); memoRefl = refl; }
+  auto& match = memo[&classes];
   uintptr_t objects = P(L::GObjects);
   int count = *(int32_t*)(L::GObjects + L::ArrNum), n = 0;
+  uintptr_t lastCls = 0; char lastHit = 0;
   for (int i = 0; i < count; i++) {
     uintptr_t o = ((uintptr_t*)objects)[i];
-    if (!o || !IsAny(o, classes)) continue;
+    if (!o) continue;
+    uintptr_t cls = ClassOf(o);
+    char hit;
+    if (cls == lastCls) hit = lastHit;
+    else {
+      auto m = match.find(cls);
+      if (m == match.end()) m = match.emplace(cls, IsAny(o, classes) ? 1 : 0).first;
+      hit = m->second; lastCls = cls; lastHit = hit;
+    }
+    if (!hit) continue;
     if (NameOf(o).rfind("Default__", 0) == 0) continue;
     if (P(o + L::Outer) && NameOf(ClassOf(P(o + L::Outer))) == "Package") continue; // archetypes
     PushObj(L, o);
     lua_rawseti(L, -2, ++n);
   }
+  if (statOwner) { ModStat& st = modStats[*statOwner]; st.allCalls++; st.allMs += (QpcSeconds() - t0) * 1000.0; }
   return 1;
 }
 static int f_find(lua_State* L) {
@@ -1454,46 +1522,65 @@ static void WriteBack(lua_State* L, int a, uintptr_t prop, uint8_t* at) {
 
 // forge.call(obj, "Function", args...) -> return value
 // forge.callx(obj, "Function", args...) -> return value (nil if none), then every out parameter in order
+// What a call needs to know about a game function (its parameter list, return value and size) is worked out once per function, and the function found
+// for a (class, name) pair is remembered, until the reflection snapshot is replaced: this was about 10 us of every forge.call.
+struct FnInfo { std::vector<std::pair<int, uintptr_t>> params; uintptr_t ret = 0; size_t size = 0; char isDraw = 0; };
 static int DoCall(lua_State* L, bool extended) {
   uintptr_t obj = CheckObj(L, 1);
-  std::string name = luaL_checkstring(L, 2);
+  size_t nlen; const char* nraw = luaL_checklstring(L, 2, &nlen);
   if (!canCall) luaL_error(L, "calling game functions is not available on this game build");
-  uintptr_t fn = FindFunction(obj, Lower(name));
+  static Reflection* infoRefl = nullptr;
+  static std::unordered_map<uintptr_t, FnInfo> infos;
+  static std::unordered_map<uintptr_t, std::unordered_map<std::string, uintptr_t>> byClass;
+  if (infoRefl != refl) { infos.clear(); byClass.clear(); infoRefl = refl; }
+  std::string name(nraw, nlen);
+  auto& names = byClass[ClassOf(obj)];
+  uintptr_t fn = 0;
+  auto nf = names.find(name);
+  if (nf != names.end()) fn = nf->second;
+  else { fn = FindFunction(obj, Lower(name)); if (fn && names.size() < 2048) names[name] = fn; }
   if (!fn) luaL_error(L, "%s has no function %s", NameOf(ClassOf(obj)).c_str(), name.c_str());
   Reflection* r = refl;
-  std::vector<std::pair<int, uintptr_t>> params; uintptr_t ret = 0;
-  auto p = r->props.find(fn);
-  if (p != r->props.end())
-    for (auto& [n, prop] : p->second) {
-      uint32_t flags = *(uint32_t*)(prop + L::PropFlags);
-      if (flags & 0x400) ret = prop;                       // CPF_ReturnParm
-      else if (flags & 0x80) params.push_back({*(int32_t*)(prop + L::PropOffset), prop}); // CPF_Parm
-    }
-  std::sort(params.begin(), params.end());
+  auto fi = infos.find(fn);
+  if (fi == infos.end()) {
+    FnInfo info;
+    auto p = r->props.find(fn);
+    if (p != r->props.end())
+      for (auto& [n, prop] : p->second) {
+        uint32_t flags = *(uint32_t*)(prop + L::PropFlags);
+        if (flags & 0x400) info.ret = prop;                       // CPF_ReturnParm
+        else if (flags & 0x80) info.params.push_back({*(int32_t*)(prop + L::PropOffset), prop}); // CPF_Parm
+      }
+    std::sort(info.params.begin(), info.params.end());
+    info.size = *(uint16_t*)(fn + L::ParmsSize);
+    info.isDraw = Lower(NameOf(fn)).compare(0, 4, "draw") == 0 ? 1 : 0;
+    fi = infos.emplace(fn, std::move(info)).first;
+  }
+  const FnInfo fin = fi->second;   // a copy: a nested call may replace the caches (reflection snapshot) while this call runs
+  const auto& params = fin.params; const uintptr_t ret = fin.ret;
   int given = lua_gettop(L) - 2;
   if (given > (int)params.size()) luaL_error(L, "%s takes %d argument(s)", name.c_str(), (int)params.size());
-  size_t size = *(uint16_t*)(fn + L::ParmsSize);
-  std::vector<uint8_t> parms(size + 16, 0);
+  size_t size = fin.size;
+  uint8_t stackParms[320];
+  std::vector<uint8_t> heapParms;
+  uint8_t* parmsData = stackParms;
+  if (size + 16 <= sizeof stackParms) memset(stackParms, 0, size + 16);
+  else { heapParms.assign(size + 16, 0); parmsData = heapParms.data(); }
   for (int i = 0; i < given; i++)
-    if (!lua_isnil(L, 3 + i)) SetValue(L, params[i].second, parms.data() + params[i].first, 3 + i, true);
+    if (!lua_isnil(L, 3 + i)) SetValue(L, params[i].second, parmsData + params[i].first, 3 + i, true);
   lastCallFn = fn; lastCallObj = obj;
-  if (statOwner) { // a canvas draw call is counted for the mod that made it (the function name is looked at once per function)
-    static std::unordered_map<uintptr_t, char> isDraw;
-    auto d = isDraw.find(fn);
-    if (d == isDraw.end()) d = isDraw.emplace(fn, Lower(NameOf(fn)).compare(0, 4, "draw") == 0 ? 1 : 0).first;
-    if (d->second) modStats[*statOwner].drawFrame++;
-  }
-  CallProcessEvent((void*)obj, fn, parms.data());
+  if (statOwner && fin.isDraw) modStats[*statOwner].drawFrame++;   // a canvas draw call is counted for the mod that made it
+  CallProcessEvent((void*)obj, fn, parmsData);
   luaL_checkstack(L, (int)params.size() + 8, "too many values");
   for (int i = 0; i < given; i++) // out parameters that were handed in as tables or handles get the result written back
-    if (!lua_isnil(L, 3 + i) && (*(uint32_t*)(params[i].second + L::PropFlags) & 0x100)) WriteBack(L, 3 + i, params[i].second, parms.data() + params[i].first);
+    if (!lua_isnil(L, 3 + i) && (*(uint32_t*)(params[i].second + L::PropFlags) & 0x100)) WriteBack(L, 3 + i, params[i].second, parmsData + params[i].first);
   FreshBudget();
   int results = 0;
-  if (ret) { PushSnap(L, ret, parms.data() + *(int32_t*)(ret + L::PropOffset)); results++; }
+  if (ret) { PushSnap(L, ret, parmsData + *(int32_t*)(ret + L::PropOffset)); results++; }
   else if (extended) { lua_pushnil(L); results++; }
   if (extended)
     for (auto& pr : params)
-      if (*(uint32_t*)(pr.second + L::PropFlags) & 0x100) { PushSnap(L, pr.second, parms.data() + pr.first); results++; }
+      if (*(uint32_t*)(pr.second + L::PropFlags) & 0x100) { PushSnap(L, pr.second, parmsData + pr.first); results++; }
   return results;
 }
 static int f_call(lua_State* L) { return DoCall(L, false); }
@@ -2547,13 +2634,15 @@ static int p_snapshot(lua_State* L) {
     lua_pushinteger(L, st.calls); lua_setfield(L, -2, "calls");
     lua_pushnumber(L, st.drawSum / frames); lua_setfield(L, -2, "drawCalls");
     lua_pushinteger(L, st.errors); lua_setfield(L, -2, "errors");
+    lua_pushinteger(L, st.allCalls); lua_setfield(L, -2, "allCalls");
+    lua_pushnumber(L, st.allMs / frames); lua_setfield(L, -2, "allMs");
     lua_rawseti(L, -2, idx++);
     total += st.sum / frames;
   }
   lua_setfield(L, -2, "mods");
   lua_pushnumber(L, total); lua_setfield(L, -2, "totalMs");
   if (reset) {
-    for (auto& kv : modStats) { ModStat& m = kv.second; m.sum = m.mx = m.drawSum = 0; m.calls = m.errors = m.draws = 0; }
+    for (auto& kv : modStats) { ModStat& m = kv.second; m.sum = m.mx = m.drawSum = m.allMs = 0; m.calls = m.errors = m.draws = m.allCalls = 0; }
     perfFrames = 0; perfDtSum = 0; perfWindowStart = now;
   }
   return 1;
@@ -2652,9 +2741,19 @@ static void* LuaAlloc(void*, void* ptr, size_t old, size_t now) {
 }
 static DWORD callDeadline = 0;
 static DWORD bridgeDeadline = 0;
+// The "mod ran too long" limit is a budget of CPU time of the game thread, not of wall-clock time: with two game windows on one PC the thread is often
+// descheduled for 100 ms or more in the middle of an ordinary call (a timer that calls forge.all a few times), and a wall-clock limit stopped such mods.
+// The wall-clock deadline stays as the trigger to look; the mod is stopped only when it used its budget in CPU time, or after 20 times the budget in wall time.
+static ULONGLONG callCpu0 = 0; static DWORD callWall0 = 0, callBudget = 0;
+static ULONGLONG ThreadCpuMs() { FILETIME c, e, k, u; if (!GetThreadTimes(GetCurrentThread(), &c, &e, &k, &u)) return 0; return (((ULONGLONG)k.dwHighDateTime << 32 | k.dwLowDateTime) + ((ULONGLONG)u.dwHighDateTime << 32 | u.dwLowDateTime)) / 10000; }
+static void ArmDeadline(DWORD ms) { callWall0 = GetTickCount(); callDeadline = callWall0 + ms; callBudget = ms; callCpu0 = ThreadCpuMs(); }
 static bool bridgeRunning = false;   // a test-bridge script is on the Lua stack (its deadline must survive nested hook calls)
 static void BudgetHook(lua_State* L, lua_Debug*) {
-  if (callDeadline && GetTickCount() > callDeadline) { callDeadline = 0; luaL_error(L, "the mod ran too long (stopped)"); }
+  if (callDeadline && GetTickCount() > callDeadline) {
+    DWORD now = GetTickCount(); ULONGLONG used = ThreadCpuMs() - callCpu0;
+    if (used >= callBudget || now - callWall0 > callBudget * 20) { callDeadline = 0; luaL_error(L, "the mod ran too long (stopped)"); }
+    callDeadline = now + (DWORD)(callBudget - used < 5 ? 5 : callBudget - used);   // descheduled, not busy: look again after the CPU time that is left
+  }
 }
 static lua_State* LimitedState() {
   luaBytes = 0;
@@ -2731,7 +2830,7 @@ static void LoadMods() { // game thread
       std::string code;
       if (FILE* file = _wfopen(path, L"rb")) { char buf[4096]; size_t n; while ((n = fread(buf, 1, sizeof buf, file))) code.append(buf, n); fclose(file); }
       currentMod = mod;
-      callDeadline = GetTickCount() + 1000; // loading may take a second
+      ArmDeadline(1000); // loading may take a second
       double loadT0 = QpcSeconds();
       int failed = luaL_loadbufferx(Lua, code.c_str(), code.size(), ("@" + mod + ".lua").c_str(), "t") || lua_pcall(Lua, 0, 0, 0);
       callDeadline = 0;
@@ -2759,7 +2858,8 @@ static bool CallLua(int ref, int args, const char* what, const std::string* owne
   // A hook can run inside another Lua call (a script calls a game function, the game runs a hooked function) and clears the deadline when it ends.
   // While a test-bridge script is running its own deadline is put back instead (below), otherwise a runaway loop around such a call froze the game.
   // Mod commands keep the old behaviour on purpose: some, like the self-test, legitimately run longer than 0.1 s once a hook ran inside them.
-  callDeadline = GetTickCount() + 100; // a hook or command gets 0.1 s
+  DWORD savedWall0 = callWall0, savedBudget = callBudget; ULONGLONG savedCpu0 = callCpu0;
+  ArmDeadline(100); // a hook or command gets 0.1 s of CPU time
   strncpy(luaMod, owner ? owner->c_str() : currentMod.c_str(), sizeof luaMod - 1); luaMod[sizeof luaMod - 1] = 0;
   strncpy(luaWhat, what, sizeof luaWhat - 1); luaWhat[sizeof luaWhat - 1] = 0;
   InterlockedIncrement(&luaActive);
@@ -2770,7 +2870,7 @@ static bool CallLua(int ref, int args, const char* what, const std::string* owne
   double took = (QpcSeconds() - t0) * 1000.0;
   statOwner = prevOwner;
   InterlockedDecrement(&luaActive);
-  callDeadline = bridgeRunning ? bridgeDeadline : 0;
+  callDeadline = bridgeRunning ? bridgeDeadline : 0; callWall0 = savedWall0; callBudget = savedBudget; callCpu0 = savedCpu0;
   { double self = took - childMs; if (self < 0) self = 0; childMs = savedChild + took;
     ModStat& st = modStats[who]; st.frame += self; st.calls++; }
   if (failed) {
@@ -2868,7 +2968,7 @@ static void RunBridge() {
     bridgeOut = &result;
     currentMod = "bridge";
     int top = lua_gettop(Lua);
-    bridgeDeadline = callDeadline = GetTickCount() + 1000;
+    ArmDeadline(1000); bridgeDeadline = callDeadline;
     bridgeRunning = true;
     int failed = luaL_loadbufferx(Lua, code.c_str(), code.size(), "@bridge", "t") || lua_pcall(Lua, 0, LUA_MULTRET, 0);
     bridgeRunning = false;

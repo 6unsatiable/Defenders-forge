@@ -28,6 +28,7 @@ local function setWorld(netMode, players) -- players: { {name=, local=bool, pawn
     local pc = new("DunDefPlayerController", "L.PC_" .. p.name, { Pawn = pawn, PlayerReplicationInfo = pri }, { IsLocalPlayerController = function() return p["local"] end })
     table.insert(world.all.DunDefPlayerController, pc)
   end
+  if ForgeNet and ForgeNet.forget then ForgeNet.forget() end   -- a new world is a new level: forgenet.lua remembers handles for a few seconds and forgets them when a level starts
 end
 
 -- ---------------------------------------------------------------- fake forge

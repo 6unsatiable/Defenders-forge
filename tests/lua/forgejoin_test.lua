@@ -21,6 +21,7 @@ local function setWorld(map, netMode, nPlayers, diff)
           DunDefPlayerController = { new("DunDefPlayerController", "pc1", {}, { IsLocalPlayerController = function() return true end }) },
           LocalPlayer = { new("LP", "lp", { Outer = new("Engine", "Transient.Engine", { NamedNetDrivers = {} }) }) } }
   all.PlayerController = all.DunDefPlayerController
+  if ForgeNet and ForgeNet.forget then ForgeNet.forget() end   -- a new world is a new level: forgenet.lua remembers handles for a few seconds and forgets them when a level starts
 end
 local settings = {}
 local driver, driverCalls, changeHandlers = "steam", {}, {}      -- the engine's net driver flag (default: steam), what the mod asked for
@@ -122,7 +123,7 @@ settings.forgejoin.protect_host = false; calls = {}; r = J.join("1.2.3.4", 7777)
 settings.forgejoin.protect_host = true
 setWorld("DD_Lev_02", 2, 1, 1); afters["DunDefGameReplicationInfo.PostBeginPlay"](); calls = {}
 check("hosting alone may leave", J.join("1.2.3.4", 7777):find("^sent") ~= nil)
-all.DunDefPlayerController, all.PlayerController = {}, {}; afters["DunDefGameReplicationInfo.PostBeginPlay"](); calls = {}
+all.DunDefPlayerController, all.PlayerController = {}, {}; if ForgeNet and ForgeNet.forget then ForgeNet.forget() end; afters["DunDefGameReplicationInfo.PostBeginPlay"](); calls = {}
 r = J.join("1.2.3.4", 7777); check("no controller: clear error", r:find("^ERROR: no player controller") and #calls == 0, r)
 settings.forgejoin.enabled = false
 check("disabled: join refuses", J.join("1.2.3.4", 7777):find("^ERROR: the join helper is off") ~= nil and select(1, J.writeNow()) == false)
