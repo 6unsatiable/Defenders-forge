@@ -11,10 +11,21 @@ let tab = TAB_FROM_HASH[location.hash] || (TABS.includes(localStorage.getItem('h
 let build = localStorage.getItem('forgeBuild') === '64' ? '64' : '32';
 const S = { tl: null, picked: [], diff: null, stats: null, metric: 'totalLevels', rules: null, preset: null, editing: null, upd: null, wiz: null, preview: null, bundle: null };
 
+// Toasts, dialogs and empty states come from the shared design system (ui.js, loaded by nav.js); plain fallbacks keep the page usable without it.
 function toast(msg, bad) {
-  const t = $('#toast');
+  if (window.Forge && Forge.toast) return Forge.toast(msg, bad ? 'bad' : 'ok');
+  const t = $('#toast'); if (!t) return;
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
+}
+function whenUI(cb) {
+  const ok = () => window.Forge && Forge.loaded;
+  if (ok()) return cb();
+  const t0 = Date.now(), t = setInterval(() => { if (ok() || Date.now() - t0 > 3000) { clearInterval(t); cb(); } }, 25);
+}
+function emptyState(o) {
+  if (window.Forge && Forge.empty) return Forge.empty(o);
+  const d = document.createElement('div'); d.className = 'empty'; d.textContent = o.title + (o.text ? '. ' + o.text : ''); return d;
 }
 async function api(url, body) {
   const res = await fetch(url, body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
@@ -30,6 +41,7 @@ async function act(fn, okMsg) {
 const fmtTime = ms => new Date(ms).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 function ask(title, lines, yes, opts = {}) {
+  if (window.Forge && Forge.confirm) return Forge.confirm({ title, message: lines.join('\n\n'), confirmLabel: yes, danger: !!opts.danger });
   const d = $('#ask');
   return new Promise(resolve => {
     const done = v => { d.close(); resolve(v); };
@@ -41,6 +53,7 @@ function ask(title, lines, yes, opts = {}) {
   });
 }
 function field(label, input, help, error) {
+  if (input && input.setAttribute && !input.getAttribute('aria-label')) input.setAttribute('aria-label', label);
   return el('div', { className: 'f' + (error ? ' invalid' : '') }, el('label', {}, label), input, help ? el('small', { textContent: help }) : null, el('div', { className: 'err', textContent: error || '' }));
 }
 const card = (title, help, ...kids) => el('div', { className: 'card' }, el('h3', { textContent: title }), help ? el('div', { className: 'help', textContent: help }) : null, ...kids);
@@ -50,7 +63,7 @@ const LABELS = { HeroLevel: 'Level', HeroExperience: 'Experience', ManaPower: 'M
 // ---- shell ----
 function setTab(t) {
   tab = t; localStorage.setItem('histTab', t);
-  for (const b of document.querySelectorAll('#tabbar button')) b.classList.toggle('on', b.dataset.tab === t);
+  for (const b of document.querySelectorAll('#tabbar button')) { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', String(b.dataset.tab === t)); b.tabIndex = b.dataset.tab === t ? 0 : -1; }
   render();
 }
 function setBuild(b) {
@@ -85,7 +98,7 @@ async function viewTimeline(v) {
   $('#status').className = 'pill' + (tl.running ? ' dirty' : '');
   const wrap = el('div', { className: 'wrap' });
   // on-demand snapshot
-  const note = el('input', { type: 'text', className: 'grow', placeholder: 'Optional note, e.g. before trying a build', maxLength: 200 });
+  const note = el('input', { type: 'text', className: 'grow', placeholder: 'Optional note', maxLength: 200 });
   const snapBtn = el('button', { className: 'primary', textContent: 'Snapshot now', onclick: () => act(async () => { await api('/api/history/snapshot', { note: note.value }); note.value = ''; await render(); }, 'Snapshot saved') });
   wrap.append(card('Snapshots', 'A snapshot copies your hero saves (32-bit and 64-bit) into the tool\'s own folder. It never touches the game. Saves made by the save editor are listed here too.', el('div', { className: 'bar' }, note, snapBtn)));
   wrap.append(settingsCard(tl));
@@ -99,7 +112,7 @@ async function viewTimeline(v) {
   const list = el('div', { style: 'display:flex;flex-direction:column;gap:8px' });
   const cur = tl.current;
   list.append(entryRow({ id: 'current', kind: 'current', ts: Date.now(), label: 'Your save right now', note: '', builds: cur.builds, summary: cur.summary }, true));
-  if (!tl.entries.length) list.append(el('div', { className: 'empty2', textContent: 'No snapshots yet. Press "Snapshot now" to make the first one.' }));
+  if (!tl.entries.length) list.append(emptyState({ icon: 'shield', title: 'No snapshots yet', text: 'A snapshot is a safe copy of your hero saves. Press "Snapshot now" to make the first one, then compare it with later ones or restore it.', compact: true }));
   for (const e of tl.entries) list.append(entryRow(e));
   wrap.append(list);
   v.replaceChildren(wrap);
@@ -166,7 +179,7 @@ function diffCard(d) {
     }
     if (h.equipped) itemLists(body, h.equipped, 'Equipped');
   }
-  if (!d.heroes.length) body.append(el('div', { className: 'empty2', textContent: 'No heroes in either save.' }));
+  if (!d.heroes.length) body.append(emptyState({ icon: 'scroll', title: 'No heroes in either save', text: 'Play until the game saves once, then take a snapshot.', compact: true }));
   body.append(el('h4', { textContent: `Item box (${d.boxCount[0]} → ${d.boxCount[1]} items)` }));
   itemLists(body, d.box, 'Item box');
   if (!d.box.added.length && !d.box.removed.length) body.append(el('div', { className: 'same', textContent: 'Item box is the same.' }));
@@ -199,7 +212,7 @@ async function viewProgress(v) {
     field('Show', sel), canvas, legend, tip));
   const tbl = el('table', { className: 't' }, el('tr', {}, ...['When', 'Entry', 'Heroes', 'Items', 'Best item', 'Power'].map(h => el('th', { textContent: h }))));
   for (const p of [...st.points].reverse()) tbl.append(el('tr', {}, el('td', { textContent: p.id === 'current' ? 'Now' : fmtTime(p.ts) }), el('td', { textContent: p.label }), el('td', { textContent: Object.entries(p.heroes).map(([n, l]) => `${n} L${l}`).join(', ') }), el('td', { textContent: p.items }), el('td', { textContent: p.best }), el('td', { textContent: p.bestPower })));
-  wrap.append(card('Data', 'The same numbers as the chart.', st.points.length ? tbl : el('div', { className: 'empty2', textContent: 'No data yet. Take a snapshot to start the history.' })));
+  wrap.append(card('Data', 'The same numbers as the chart.', st.points.length ? tbl : emptyState({ icon: 'scroll', title: 'No data yet', text: 'Take a snapshot on the Timeline tab to start the history.', compact: true })));
   v.replaceChildren(wrap);
   const m = localStorage.getItem('histMetric'); if (METRICS[m]) { S.metric = m; sel.value = m; }
   let hit = [];
@@ -410,7 +423,7 @@ async function viewUpdates(v) {
     el('td', { className: 'same', textContent: r.status === 'update' ? (r.candidate.installable ? 'update available' : 'listed in the workshop index, file not downloaded') : r.status === 'current' ? 'up to date' : 'no newer copy found' }),
     el('td', {}, r.status === 'update' && r.candidate.installable ? el('button', { className: 'primary', textContent: 'Update', disabled: S.tl && S.tl.running, onclick: () => installUpdate(r) }) : null)));
   wrap.append(card('Installed packages', 'Compares what is installed with the files in the packages folder and the workshop library. This never goes online.',
-    u.rows.length ? t : el('div', { className: 'empty2', textContent: 'No packages are installed in either build.' }),
+    u.rows.length ? t : emptyState({ icon: 'plug', title: 'No packages installed', text: 'Install mods from the Mods or Workshop page; their updates are listed here.', compact: true }),
     el('div', { className: 'bar', style: 'margin-top:8px' }, el('button', { className: 'primary', textContent: 'Update all', disabled: !n, onclick: async () => {
       if (!(await ask('Update ' + plural(n, 'package') + '?', ['Each package is installed over the old version. Close the game first.'], 'Update all'))) return;
       for (const r of u.rows.filter(r => r.status === 'update' && r.candidate.installable)) await installUpdate(r, true);
@@ -497,8 +510,11 @@ async function viewWizard(v) {
 }
 
 // ---- start ----
-for (const b of document.querySelectorAll('#tabbar button')) b.onclick = () => setTab(b.dataset.tab);
+$('#tabbar').setAttribute('role', 'tablist'); $('#tabbar').setAttribute('aria-label', 'History sections');
+for (const b of document.querySelectorAll('#tabbar button')) { b.setAttribute('role', 'tab'); b.onclick = () => setTab(b.dataset.tab); }
+$('#tabbar').addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!k) return; const bs = [...document.querySelectorAll('#tabbar button')], i = bs.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); const n = bs[(i + k + bs.length) % bs.length]; n.focus(); setTab(n.dataset.tab); });
 for (const b of document.querySelectorAll('#buildSwitch button')) b.onclick = () => setBuild(b.dataset.build);
 for (const x of document.querySelectorAll('#buildSwitch button')) x.classList.toggle('on', x.dataset.build === build);
-for (const b of document.querySelectorAll('#tabbar button')) b.classList.toggle('on', b.dataset.tab === tab);
+for (const b of document.querySelectorAll('#tabbar button')) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', String(b.dataset.tab === tab)); b.tabIndex = b.dataset.tab === tab ? 0 : -1; }
 render(); badge();
+whenUI(() => { if (window.Forge && Forge.registerShortcut) Forge.registerShortcut({ keys: ['←', '→'], label: 'Switch history section (when a tab is focused)', group: 'This page' }); });

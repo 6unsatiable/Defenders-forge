@@ -2,7 +2,12 @@
 // Replay viewer page. Reads /api/replays, /api/replay, /api/replay/stats, /api/replay/summary. Filters and choices are saved in localStorage.
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
-function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 6000 : 2500); }
+const whenForge = fn => { const F = (window.Forge = window.Forge || {}); if (!F.loaded && !F._q) { F._q = []; F.ready = f => { F._q.push(f); }; } F.ready(fn); }; // runs once the shared UI script (ui.js) is ready
+function toast(msg, bad) { if (window.Forge && Forge.loaded) return Forge.toast(msg, bad ? 'bad' : 'ok'); const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 6000 : 2500); }
+
+// Styled dialogs from the shared design system (ui.js), native ones only as a fallback if it has not loaded.
+const ask = (message, o) => { if (!(window.Forge && Forge.loaded)) return Promise.resolve(confirm(message)); const body = document.createElement('div'); body.style.whiteSpace = 'pre-line'; body.textContent = message; return Forge.confirm(Object.assign({ body }, o)); };
+const emptyBox = (o, fallback) => (window.Forge && Forge.loaded ? Forge.empty(o) : el('div', { className: 'empty', textContent: fallback }));
 async function api(url, body) {
   const res = await fetch(url, body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
   if (res.ok && /text\/plain/.test(res.headers.get('content-type') || '')) return res.text();
@@ -83,10 +88,11 @@ function renderEvents() {
   const all = rep.events.filter(matches), shown = all.slice(0, 600), near = shown.reduce((a, e, i) => (e.t <= playhead ? i : a), -1);
   $('#events').replaceChildren(...(shown.length ? shown.map((e, i) => {
     const text = [e.wave !== undefined ? 'w' + e.wave : '', e.player, e.enemy, e.item && `${e.item}${e.rarity ? ' (' + e.rarity + ')' : ''}`, e.damage !== undefined && e.type === 'kill' ? e.damage + ' dmg' : '', e.cause && 'by ' + e.cause, e.mod && '[' + e.mod + ']', e.msg, e.enemies !== undefined && e.enemies + ' enemies'].filter(Boolean).join(' ');
-    const row = el('div', { className: i === near ? 'at' : '', title: 'Move the playhead here' }, el('span', { className: 'tm', textContent: clock(e.t) }), el('span', { className: 'ty' + (e.type === 'error' ? ' err' : ''), textContent: e.type, style: 'color:' + COLORS[e.type] }), el('span', { textContent: text }));
+    const row = el('div', { className: i === near ? 'at' : '', tabIndex: 0, role: 'button', title: 'Move the playhead here' }, el('span', { className: 'tm', textContent: clock(e.t) }), el('span', { className: 'ty' + (e.type === 'error' ? ' err' : ''), textContent: e.type, style: 'color:' + COLORS[e.type] }), el('span', { textContent: text }));
     row.onclick = () => { playhead = e.t; $('#scrub').value = e.t; refresh(false); };
+    row.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); row.onclick(); } };
     return row;
-  }) : [el('div', { className: 'empty', textContent: 'No events match the filters.' })]));
+  }) : [emptyBox({ icon: 'search', title: 'No events match', text: 'Widen the time window or switch more event types back on.', compact: true, actions: [{ label: 'Reset filters', onClick: () => $('#clear').click() }] }, 'No events match the filters.')]));
   $('#evNote').textContent = `${all.length} of ${rep.events.length} events match` + (all.length > shown.length ? `; showing the first ${shown.length}. Narrow the filters to see the rest.` : '.');
 }
 function table(title, head, rows) {
@@ -139,7 +145,7 @@ async function loadList(keep) {
       b.dataset.id = r.id; b.onclick = () => openReplay(r.id); return b;
     }));
     const want = keep && rep && l.replays.some(r => r.id === rep.id) ? rep.id : (l.replays.some(r => r.id === store.get('last', '')) ? store.get('last', '') : null);
-    if (want) openReplay(want); else { rep = null; $('#view').hidden = true; $('#none').hidden = false; $('#demoBanner').hidden = !l.demo; $('#none').textContent = l.replays.length ? 'Pick a replay on the left.' : 'No replays to show.'; }
+    if (want) openReplay(want); else { rep = null; $('#view').hidden = true; $('#none').hidden = false; $('#demoBanner').hidden = !l.demo; $('#none').replaceChildren(l.replays.length ? emptyBox({ icon: 'scroll', title: 'Pick a replay', text: 'Choose a run on the left to see its timeline, players and events.' }, 'Pick a replay on the left.') : emptyBox({ icon: 'scroll', title: 'No replays yet', text: 'Replays are recorded by the replay mod while you play. You can look at generated examples to see how this page works.', actions: [{ label: 'Show demo data', primary: true, onClick: () => $('#demo').click() }] }, 'No replays to show.')); }
   } catch (e) { toast(e.message, true); $('#status').textContent = 'Error'; }
 }
 
@@ -160,7 +166,7 @@ $('#scrub').oninput = () => { if (!rep) return; playhead = Number($('#scrub').va
   c.onpointerup = ev => { if (a === null || !rep) return; if (!moved) { playhead = at(ev); $('#scrub').value = playhead; drawTimeline(); playheadInfo(); renderEvents(); } else refresh(); a = null; };
 })();
 $('#del').onclick = async () => {
-  if (!rep || !confirm(`Delete the replay “${rep.id}”? The file is removed and cannot be restored.`)) return;
+  if (!rep || !await ask('The replay file is removed and cannot be restored.', { title: `Delete the replay “${rep.id}”?`, confirmLabel: 'Delete replay', danger: true })) return;
   try { await api('/api/replay/delete', { build: $('#build').value, id: rep.id }); toast('Deleted.'); rep = null; store.set('last', ''); loadList(false); } catch (e) { toast(e.message, true); }
 };
 const maxIn = () => { const v = $('#maxEv').value, ok = v !== '' && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 500; $('#eMax').textContent = ok ? '' : 'Use a whole number from 0 to 500.'; $('#maxEv').parentElement.classList.toggle('bad', !ok); if (ok) store.set('maxEv', Number(v)); return ok; };
@@ -183,3 +189,9 @@ window.addEventListener('resize', () => rep && drawTimeline());
 
 $('#build').value = store.get('build', '32'); $('#demo').checked = store.get('demo', false); $('#maxEv').value = store.get('maxEv', 40); $('#inclKills').checked = store.get('kills', false);
 loadList(false);
+whenForge(f => {
+  f.registerCommand({ id: 'rp-demo', title: 'Replays: toggle demo data', group: 'Replays', run: () => $('#demo').click() });
+  f.registerCommand({ id: 'rp-clear', title: 'Replays: reset filters', group: 'Replays', run: () => $('#clear').click() });
+  f.registerShortcut({ keys: ['Enter'], label: 'Jump the playhead to the focused event', group: 'Replays' });
+  if (listInfo && !rep) loadList(false);   // redraw the empty state with the shared styling
+});

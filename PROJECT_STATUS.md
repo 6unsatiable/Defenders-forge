@@ -1,4 +1,4 @@
-# Defender's Forge: project status (version 0.6.0, 2026-12-16)
+# Defender's Forge: project status (version 0.7.0, 2026-12-16)
 
 Honest summary: everything listed under "Built" exists and passes its offline tests. "Verified in the real game" lists only what was
 actually run in Dungeon Defenders on this PC. Anything not in that list should be treated as untested in the game.
@@ -25,7 +25,7 @@ actually run in Dungeon Defenders on this PC. Anything not in that list should b
 | Dev tools | `web/devtools.html`, `server/ext/devtools.js` | log and crash viewer, Lua console, mod scaffolds, bug-report bundle |
 | History and setup | `web/history.html`, `server/ext/history.js` | save snapshots, diff, restore, stat tracker, rule presets, setup export / import, first-run wizard |
 | Documentation | `docs/`, `web/docs.html`, `server/ext/docs.js`, `MODDING.md` | guides, cookbook (17 example mods), API reference, search |
-| Packages | `packages/forge-starter-1.9.forgemod`, `packages/index.json` | all 47 mods; installs cleanly into an empty 32 and 64-bit tree |
+| Packages | `packages/forge-starter-2.0.forgemod`, `packages/index.json` | all 47 mods; installs cleanly into an empty 32 and 64-bit tree |
 | Executables | `build-exe/`, `dist/` | Windows `.exe` and Linux binary (Node single-executable apps) |
 
 ## Verified in the real game (this machine, earlier sessions)
@@ -102,7 +102,7 @@ Pages were smoke-tested in the Browser pane on throwaway servers. The Windows ex
 - The Linux executable was built but never run (no Linux machine). Live editing is Windows only.
 - Dashboard and Workshop install while the game runs are allowed on purpose (hot reload); safe-mode and save writes refuse while it runs.
 
-- Release 0.6.0 packaging (2026-12-16): `packages/forge-starter-1.9.forgemod` (all 47 mods, adds `levels`; byte-for-byte the files of both builds; 1.8 removed), `packages/index.json`, `docs/site-index`, docs site, assets and executables regenerated; `node tests/all.js` 35 suites all ok. Installed only by offline tests into throwaway trees, never through the Workshop page and never into the real game folder.
+- Release 0.6.0 packaging (2026-12-16): `packages/forge-starter-2.0.forgemod` (all 47 mods, adds `levels`; byte-for-byte the files of both builds; 1.8 removed), `packages/index.json`, `docs/site-index`, docs site, assets and executables regenerated; `node tests/all.js` 35 suites all ok. Installed only by offline tests into throwaway trees, never through the Workshop page and never into the real game folder.
 
 ## Known gaps
 - Background ticking (two game windows at once): measured 2026-12-15, the running game keeps ticking and answers the bridge behind other windows even in exclusive fullscreen (60 ticks/s, window minimised). Only the START of a second window can wait (D3DERR_DEVICELOST) when the first holds exclusive fullscreen and the new window does not get the foreground. `forge.ini Background=1` (loader sets `bBorderless=True` in the user's ini) removes it: both builds borderless, ~60 ticks/s each behind or in front, `-borderless` on the command line does not work. See research/limits/background-tick.md section 8.

@@ -9,7 +9,10 @@
     for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
     return e;
   };
-  const toast = (m, bad) => { const t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, bad ? 7000 : 2600); };
+  const F = () => (window.Forge && window.Forge.loaded ? window.Forge : null);
+  const toast = (m, bad) => { const f = F(); if (f) return f.toast(m, bad ? 'bad' : 'ok'); const t = $('#toast'); t.textContent = m; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, bad ? 7000 : 2600); };
+  const whenForge = fn => { const F = (window.Forge = window.Forge || {}); if (!F.loaded && !F._q) { F._q = []; F.ready = f => { F._q.push(f); }; } F.ready(fn); }; // runs once the shared UI script (ui.js) is ready
+  const ask = (message, o) => { if (!F()) return Promise.resolve(confirm(message)); const body = document.createElement('div'); body.style.whiteSpace = 'pre-line'; body.textContent = message; return F().confirm(Object.assign({ body }, o)); };
   const api = async (url, body) => {
     const r = await fetch(url, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({ error: 'The tool returned something unexpected (is it still running?)' }));
@@ -68,24 +71,39 @@
 
   // ------------------------------------------------------------------ lists
   function renderAll() { renderLists(); renderInsp(); renderChecks(); renderSnippet(); }
+  const EMPTY = { texture: 'No textures yet. Drop a .png file on the page.', material: 'No materials yet. Add one once you have a texture.', mesh: 'No meshes yet. Drop an .obj file on the page.' };
   function listInto(box, kind, items, extra) {
     box.textContent = '';
-    if (!items.length) box.append(el('div', { class: 'note', style: 'padding:4px 6px' }, 'none'));
+    if (!items.length) box.append(el('div', { class: 'note', style: 'padding:6px 8px' }, EMPTY[kind]));
     for (const o of items) {
       const on = sel && sel.kind === kind && sel.name === o.name;
       box.append(el('div', { class: 'it' + (on ? ' sel' : ''), tabindex: 0, onclick: () => pick(kind, o.name), onkeydown: e => { if (e.key === 'Enter') pick(kind, o.name); } }, el('span', {}, o.name), el('small', {}, extra ? extra(o) : '')));
     }
   }
   function renderLists() {
-    if (!proj) for (const id of ['lTex', 'lMat', 'lMesh', 'lFiles']) $('#' + id).textContent = '';
+    if (!proj) for (const id of ['lTex', 'lMat', 'lMesh', 'lFiles']) { const b = $('#' + id); b.textContent = ''; b.append(el('div', { class: 'note', style: 'padding:6px 8px' }, 'Create a project first.')); }
     else {
       listInto($('#lTex'), 'texture', proj.textures, t => { const i = check && check.info.textures[t.name]; return i ? `${i.width}x${i.height}` : ''; });
       listInto($('#lMat'), 'material', proj.materials, m => m.texture);
       listInto($('#lMesh'), 'mesh', proj.meshes, m => { const i = check && check.info.meshes[m.name]; return i ? `${i.triangles} tris` : ''; });
       const box = $('#lFiles'); box.textContent = '';
+      if (!files.length) box.append(el('div', { class: 'note', style: 'padding:6px 8px' }, 'Imported source files show up here.'));
       for (const f of files) box.append(el('div', { class: 'it' }, el('span', {}, f.name), el('small', {}, fmtBytes(f.bytes)), el('button', { class: 'ghost', title: 'Remove this source file (only when no entry uses it)', style: 'padding:0 6px', onclick: async () => { try { const r = await api('/api/assets/remove-file', { project: cur, file: f.name }); files = r.files; renderLists(); } catch (e) { toast(e.message, true); } } }, '×')));
     }
     $('#buildBtn').disabled = !proj || !(proj.textures.length || proj.meshes.length);
+    $('#buildBtn').title = $('#buildBtn').disabled ? 'Add a texture or a mesh first' : 'Build the asset package (Ctrl+Enter)';
+    $('#delProj').disabled = !proj;
+    renderStageEmpty();
+  }
+  // empty stage: a friendly next step instead of a black rectangle
+  function renderStageEmpty() {
+    const box = $('#stageEmpty'); if (!box) return;
+    const f = F(); const none = !proj || !(proj.textures.length || proj.meshes.length);
+    box.hidden = !none; box.textContent = '';
+    if (!none || !f) return;
+    box.append(f.empty(proj
+      ? { icon: 'gem', title: 'Drop your first mesh or texture', text: 'Use a .obj file for a 3D model and a .png for its colours. Everything you add is previewed here.', actions: [{ label: 'Choose files', primary: true, onClick: () => $('#pick').click() }] }
+      : { icon: 'anvil', title: 'Start an asset project', text: 'A project holds your own meshes and textures and builds them into one package for the level editor.', actions: [{ label: 'Name a project', primary: true, onClick: () => $('#newName').focus() }] }));
   }
   function pick(kind, name) { sel = { kind, name }; renderLists(); renderInsp(); renderSnippet(); preview(0); }
 
@@ -253,7 +271,7 @@
       box.append(el('div', { class: 'it', style: 'flex-wrap:wrap' }, el('span', { title: b.objects.map(o => o.path).join('\n') }, b.file), el('small', {}, fmtBytes(b.bytes) + (inst ? ' · installed' : '')),
         el('a', { href: '/api/assets/download?file=' + encodeURIComponent(b.file), download: b.file, style: 'color:var(--blue);font-size:12px' }, 'Download'),
         el('button', { class: 'ghost', style: 'padding:0 6px', disabled: !state.install.enabled || state.gameRunning || undefined, title: state.install.enabled ? (state.gameRunning ? 'Close the game first' : 'Copy into the game folder') : 'Install is off (see below)', onclick: () => doInstall(b.file, inst) }, inst ? 'Remove from game' : 'Install'),
-        el('button', { class: 'ghost', style: 'padding:0 6px', title: 'Delete this build', onclick: async () => { if (!confirm('Delete ' + b.file + '? The project stays; you can build it again.')) return; try { await api('/api/assets/builds/delete', { file: b.file }); await loadState(true); } catch (e) { toast(e.message, true); } } }, '×')));
+        el('button', { class: 'ghost', style: 'padding:0 6px', title: 'Delete this build', onclick: async () => { if (!await ask('The project stays; you can build it again.', { title: 'Delete ' + b.file + '?', confirmLabel: 'Delete build', danger: true })) return; try { await api('/api/assets/builds/delete', { file: b.file }); await loadState(true); } catch (e) { toast(e.message, true); } } }, '×')));
     }
   }
   async function doInstall(file, inst) {
@@ -309,7 +327,7 @@
   });
   $('#delProj').addEventListener('click', async () => {
     if (!cur) return;
-    if (!confirm(`Delete the project "${cur}" with its source files and its built package?\nThis cannot be undone.`)) return;
+    if (!await ask('This removes its source files and its built package. It cannot be undone.', { title: `Delete the project "${cur}"?`, confirmLabel: 'Delete project', danger: true })) return;
     try { await api('/api/assets/delete', { name: cur, confirm: cur }); cur = ''; sel = null; await loadState(false); toast('Project deleted.'); } catch (e) { toast(e.message, true); }
   });
   $('#addMat').addEventListener('click', () => {
@@ -344,5 +362,13 @@
     finally { busy(false); }
   });
   $('#chan').value = 'rgba';
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !$('#buildBtn').disabled) { e.preventDefault(); $('#buildBtn').click(); } });
+  whenForge(f => {
+    f.registerShortcut({ keys: ['Ctrl', 'Enter'], label: 'Build the package', group: 'Assets' });
+    f.registerCommand({ id: 'assets-build', title: 'Assets: build package', group: 'Assets', keywords: 'package compile', run: () => { if (!$('#buildBtn').disabled) $('#buildBtn').click(); } });
+    f.registerCommand({ id: 'assets-add', title: 'Assets: add OBJ or PNG files', group: 'Assets', keywords: 'import mesh texture', run: () => $('#pick').click() });
+    if (!state) for (const id of ['lTex', 'lMat', 'lMesh']) f.skeleton.show($('#' + id), 'lines', 2);
+    else renderStageEmpty();
+  });
   loadState(false).catch(e => { $('#status').textContent = 'Error'; toast(e.message, true); });
 })();

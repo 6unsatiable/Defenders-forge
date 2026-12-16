@@ -39,6 +39,8 @@ const runs = [
   ['modcli tests', [t('modcli-tests.js'), path.join(work, 'modcli')]],
   ['perf tests', [t('perf-tests.js'), path.join(work, 'perf')]],
   ['replay tests', [t('replay-tests.js'), path.join(work, 'replay')]],
+  ['menu tests', [t('menu-tests.js')]],
+  ['screenshot tests', [t('screenshot-tests.js'), path.join(work, 'screenshot')]],
   ['web nav tests', [t('web-nav-tests.js')]],
   ['forgenet logic (skips without Lua 5.4)', [t('forgenet-tests.js')]],
   ['content mods logic (skips without Lua 5.4)', [t('content-tests.js')]],

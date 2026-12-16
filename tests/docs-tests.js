@@ -21,10 +21,27 @@ const ok = (c, m) => { if (c) pass++; else { failn++; console.log('FAIL', m); } 
   ok(h.includes('<strong>b</strong>') && h.includes('<em>i</em>') && h.includes('<code>c&lt;d</code>'), 'inline formatting');
   ok(h.includes('<ul><li>a</li><li>b</li></ul>') && h.includes('<ol><li>one</li><li>two</li></ol>'), 'lists');
   ok(h.includes('<table>') && h.includes('<th>h1</th>') && h.includes('<td>2</td>'), 'tables');
-  ok(h.includes('<pre class="code" data-lang="lua"><code>local a &lt;const&gt; = &quot;&lt;b&gt;&quot;</code></pre>'), 'fenced code is escaped');
+  ok(h.includes('<pre class="code" data-lang="lua"><code><span class="tk-k">local</span> a &lt;const&gt; = <span class="tk-s">&quot;&lt;b&gt;&quot;</span></code></pre>'), 'fenced code is highlighted and escaped');
   ok(h.includes('<blockquote>') && h.includes('rel="noopener noreferrer"'), 'quote and external link');
   ok(md.render('# A\n\n# A').html.includes('id="a-2"'), 'unique heading ids');
   ok(md.title('x\n# Hello `w`\n', 'f') === 'Hello w' && md.title('none', 'f') === 'f', 'title');
+}
+
+// ---- highlighter and callouts ----
+{
+  const hl = md.highlight('lua', '-- c <b>\nlocal s = "</code><script>" -- x\nforge.hook("A.b", function(call) return 1 end)');
+  ok(!/<script/i.test(hl) && hl.includes('&lt;script&gt;'), 'highlighter escapes HTML inside strings and comments');
+  ok(hl.includes('<span class="tk-c">-- c &lt;b&gt;</span>') && hl.includes('tk-b">forge') && hl.includes('tk-f">hook'), 'lua comments, builtins and calls');
+  ok(md.highlight('lua', 'x').replace(/<[^>]*>/g, '') === 'x' && md.highlight('nope', 'a<b') === 'a&lt;b', 'unknown language is only escaped');
+  ok(md.highlight('json', '{"a": [1, true]}').includes('tk-p">&quot;a&quot;'), 'json keys');
+  ok(md.highlight('powershell', '$env:PORT = 8790 # c').includes('tk-v">$env:PORT'), 'powershell variables');
+  ok(md.highlight('ini', '[Forge]\nStructs=1').includes('tk-k">[Forge]'), 'ini sections');
+  // the highlighter never changes the text: removing the tags gives the original back
+  for (const [l, src] of [['lua', 'local a = {1, 2.5, "x\\"y"} --[[ long\ncomment ]] return a'], ['json', '{"k": "v", "n": -1.5e3, "t": null}'], ['bat', '@echo off\nREM hi\nset X=%CD%']])
+    ok(md.highlight(l, src).replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&') === src, 'round trip ' + l);
+  const c = md.render('> **Tip.** one\n> two\n\n> **Warning:** careful\n\n> plain quote').html;
+  ok(c.includes('<div class="callout tip"') && c.includes('callout warning') && c.includes('<blockquote><p>plain quote'), 'callouts and plain quotes');
+  ok(md.slug("Structs=1 and forge.ini") === 'structs1-and-forgeini', 'heading ids follow the GitHub rule');
 }
 
 // ---- API extraction ----
@@ -42,7 +59,7 @@ if (have) {
   const page = apilib.markdown(api);
   ok(page.includes('`forge.hook("Class.Function", fn)`') && page.includes('## Helpers from the bundled mods'), 'api page content');
 }
-const FORGE = new Set(have ? api.forge.map(e => e.name) : Object.keys(apilib.DESCRIPTIONS.forge));
+const FORGE = new Set([...(have ? api.forge.map(e => e.name) : Object.keys(apilib.DESCRIPTIONS.forge)), 'settings']);   // forge.settings is a Lua table made by the loader's prelude
 const METHODS = new Set(['object', 'call', 'struct', 'list'].flatMap(g => Object.keys(apilib.DESCRIPTIONS[g])));
 // string/table methods that are called with ":" in Lua
 const LUA_METHODS = new Set(['match', 'gsub', 'gmatch', 'find', 'format', 'rep', 'sub', 'lower', 'upper', 'len', 'byte', 'reverse']);
@@ -88,7 +105,7 @@ fs.writeFileSync(harness, `local file = ...
 local reg = {}
 local function rec(kind) return function(a, b) reg[#reg + 1] = kind .. ":" .. tostring(type(a) == "string" and a or "") ; return #reg end end
 forge = setmetatable({ hook = rec("hook"), after = rec("after"), command = rec("command"), tick = rec("tick"), timer = rec("timer"), every = rec("every"),
-  cancel = function() end, log = function() end, time = function() return 0 end, store = function() end,
+  cancel = function() end, log = function() end, settings = { declare = function() end, get = function(_, _, d) return d or 1 end, set = function() end, nudge = function() end }, time = function() return 0 end, store = function() end,
   recall = function(_, d) return d end, all = function() return {} end, find = function() return nil end, call = function() end, callx = function() end }, { __index = function(_, k) error("unknown forge." .. k) end })
 local f, err = loadfile(file); if not f then print("LOADERR " .. err) os.exit(1) end
 local ok, e = pcall(f); if not ok then print("RUNERR " .. tostring(e)) os.exit(1) end
@@ -125,6 +142,56 @@ for (const [h, info] of Object.entries(apilib.HELPERS)) {
   }
 }
 
+
+// ---- every code block in every page ----
+{
+  const pages = builder.pageList().filter(s => s !== 'api-reference' && s !== 'cookbook');   // those two are generated from checked sources
+  let lua = 0, json = 0;
+  const tmp = path.join(work, 'blocks'); fs.mkdirSync(tmp, { recursive: true });
+  for (const slug of pages) {
+    const src = fs.readFileSync(path.join(ROOT, 'docs', slug + '.md'), 'utf8').replace(/\r\n/g, '\n');
+    const blocks = [...src.matchAll(/^```([\w-]*)\n([\s\S]*?)^```/gm)];
+    ok((src.match(/^```/gm) || []).length % 2 === 0, slug + '.md has balanced code fences');
+    blocks.forEach((b, i) => {
+      const id = slug + '.md block ' + (i + 1) + ' (' + (b[1] || 'plain') + ')';
+      if (b[1] === 'lua') {
+        lua++;
+        const f = path.join(tmp, slug + '-' + i + '.lua'); fs.writeFileSync(f, b[2]);
+        if (luac) { const r = spawnSync(luac, ['-p', f], { encoding: 'utf8' }); ok(r.status === 0, id + ' parses: ' + (r.stderr || '').trim()); }
+        else ok(balance(b[2]), id + ' block balance');
+        const code = b[2].replace(/--[^\n]*/g, '');
+        for (const x of code.matchAll(/\bforge\.(\w+)/g)) ok(FORGE.has(x[1]), id + ': forge.' + x[1] + ' does not exist');
+        for (const x of code.matchAll(/\bForge(Net|Menu)\.(\w+)/g)) ok(apilib.HELPERS['Forge' + x[1]].names[x[2]], id + ': Forge' + x[1] + '.' + x[2] + ' does not exist');
+        ok(!/\b(os\.execute|io\.open|dofile|loadfile|require)\b/.test(code), id + ' uses only the sandboxed libraries');
+      } else if (b[1] === 'json') {
+        json++;
+        const t = b[2].replace(/\/\/[^\n]*/g, '');
+        if (!/CURVE|\.\.\./.test(t)) { let good = true; try { JSON.parse(t); } catch { good = false; } ok(good, id + ' is valid JSON'); }
+      }
+    });
+  }
+  ok(lua >= 15, 'the pages contain Lua examples that were checked (' + lua + ')');
+  // the tutorial shows exactly the cookbook files it says it does
+  const body = f => fs.readFileSync(path.join(ROOT, 'docs', 'cookbook', f), 'utf8').replace(/\r\n/g, '\n').replace(/^(--[^\n]*\n)+/, '').trim();
+  const t1 = fs.readFileSync(path.join(ROOT, 'docs', 'tutorial-first-mod.md'), 'utf8').replace(/\r\n/g, '\n');
+  ok(t1.includes(body('tough-hero.lua')), 'tutorial-first-mod shows tough-hero.lua exactly');
+  ok(t1.includes(body('hello-command.lua')), 'tutorial-first-mod shows hello-command.lua exactly');
+  const t4 = fs.readFileSync(path.join(ROOT, 'docs', 'tutorial-items-art.md'), 'utf8').replace(/\r\n/g, '\n');
+  ok(t4.includes(body('my-item.lua')), 'tutorial-items-art shows my-item.lua exactly');
+  const rm = fs.readFileSync(path.join(ROOT, 'docs', 'ref-menu.md'), 'utf8');
+  ok(/cookbook\.md#a-page-in-the-forge-menu/.test(rm) && mods.some(m => m.title === 'A page in the Forge menu'), 'ref-menu points at the menu cookbook entry');
+  // every page is in a sidebar group, and the groups name no missing page
+  const listed = builder.GROUPS.flatMap(g => g[1]);
+  for (const s of builder.pageList()) ok(listed.includes(s), s + ' is in a sidebar group');
+  for (const s of listed) ok(fs.existsSync(path.join(ROOT, 'docs', s + '.md')), 'group page exists: ' + s);
+  for (const s of ['tutorial-first-mod', 'tutorial-first-map', 'tutorial-host-with-friend', 'tutorial-items-art', 'faq', 'ref-settings', 'ref-menu', 'ref-events', 'guide-waves', 'guide-perks-runmods'])
+    ok(listed.includes(s), 'new page is listed: ' + s);
+  // the disclaimer stays
+  ok(/not affiliated with or endorsed by Trendy/i.test(fs.readFileSync(path.join(ROOT, 'docs', 'index.md'), 'utf8')), 'index.md keeps the unofficial-project disclaimer');
+  // the statement "multiplayer not tested" must not come back
+  for (const s of builder.pageList()) { const t = fs.readFileSync(path.join(ROOT, 'docs', s + '.md'), 'utf8'); ok(!/was not tested with a real host and client|Real host\/join has not been tested/.test(t), s + '.md has no stale multiplayer claim'); }
+}
+
 // ---- site build ----
 const out = path.join(work, 'site');
 const r = builder.build({ out, generate: false });
@@ -141,6 +208,46 @@ ok(cb === builder.cookbookMarkdown(mods), 'docs/cookbook.md is current (run node
 if (have) ok(fs.readFileSync(path.join(ROOT, 'docs', 'api-reference.md'), 'utf8').replace(/\r\n/g, '\n') === apilib.markdown(api), 'docs/api-reference.md is current (run node docs/build-docs.js)');
 // every page that exists is linked from the build order
 for (const f of fs.readdirSync(path.join(ROOT, 'docs')).filter(f => f.endsWith('.md'))) ok(builder.pageList().includes(f.slice(0, -3)), f + ' is in the page list');
+
+
+// ---- site features ----
+{
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const page = fs.readFileSync(path.join(out, 'tutorial-first-mod.html'), 'utf8');
+  ok(/class="skip"/.test(home) && /aria-label="Documentation"/.test(home) && /<noscript>/.test(home), 'skip link, labelled navigation, noscript note');
+  ok(/class="crumbs"/.test(page) && /aria-current="page"/.test(page) && /rel="next"/.test(page) && /rel="prev"/.test(page), 'breadcrumb and previous / next');
+  ok(/class="codebox"/.test(page) && /class="copy"/.test(page) && /tk-k/.test(page), 'code blocks have a bar, a copy button and highlighting');
+  ok(/class="anchor"/.test(page) && /aside class="toc"[^>]*><h4>On this page/.test(page), 'heading links and the on-page outline');
+  ok(/class="callout note"/.test(page), 'callouts are rendered');
+  ok(/<details open><summary>Tutorials/.test(page), 'the current section is open in the sidebar');
+  ok(!/<script>[^<]*alert/.test(page) && !/\son\w+=/i.test(page.replace(/<pre[\s\S]*?<\/pre>/g, '')), 'no inline event handlers');
+  const css = fs.readFileSync(path.join(out, 'site.css'), 'utf8');
+  ok(/@media print/.test(css) && /@media\(max-width:860px\)/.test(css) && /prefers-reduced-motion/.test(css) && /:focus-visible/.test(css), 'print, responsive, reduced-motion and focus styles');
+  ok(fs.existsSync(path.join(out, '404.html')), '404 page');
+  const si = JSON.parse(fs.readFileSync(path.join(out, 'search-index.js'), 'utf8').replace(/^window\.DOCS_INDEX=/, '').replace(/;$/, ''));
+  ok(si.every(p => p.group && Array.isArray(p.heads)) && si.some(p => p.heads.length > 3), 'search index has groups and headings');
+  // every html page: ids unique, every local link and anchor resolves
+  const htmls = fs.readdirSync(out).filter(f => f.endsWith('.html'));
+  const idsOf = {}; for (const f of htmls) { const t = fs.readFileSync(path.join(out, f), 'utf8'); const ids = [...t.matchAll(/ id="([^"]+)"/g)].map(m => m[1]); idsOf[f] = new Set(ids); ok(ids.length === idsOf[f].size, f + ' has unique ids: ' + ids.filter((x, i) => ids.indexOf(x) !== i)); }
+  for (const f of htmls) {
+    const t = fs.readFileSync(path.join(out, f), 'utf8');
+    for (const m of t.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+      const h = m[1]; if (/^(https?:|mailto:)/.test(h)) continue;
+      const [file, hash] = h.split('#'); const target = file || f;
+      if (!fs.existsSync(path.join(out, target))) { ok(false, f + ' links to missing file ' + h); continue; }
+      if (hash && target.endsWith('.html')) ok(idsOf[target] && idsOf[target].has(decodeURIComponent(hash)), f + ' links to missing anchor ' + h);
+    }
+  }
+  // the in-tool docs page
+  const dh = fs.readFileSync(path.join(ROOT, 'web', 'docs.html'), 'utf8');
+  for (const m of dh.matchAll(/(?:src|href)="(?!\/api|http|#)([^"]+)"/g)) ok(fs.existsSync(path.join(ROOT, 'web', m[1].replace(/^\//, ''))), 'docs.html references an existing file: ' + m[1]);
+  ok(/class="skipLink"/.test(dh) && /aria-label="Search the documentation"/.test(dh) && /docs-extra\.js/.test(dh), 'docs.html: skip link, labelled search, polish script');
+  const dc = fs.readFileSync(path.join(ROOT, 'web', 'docs.css'), 'utf8');
+  ok(/\.callout\.tip/.test(dc) && /\.tk-k/.test(dc) && /@media print/.test(dc) && /prefers-reduced-motion/.test(dc), 'docs.css: callouts, syntax colours, print, reduced motion');
+  // node can load the polish script as syntax (it needs a DOM to run)
+  const sx = spawnSync(process.execPath, ['--check', path.join(ROOT, 'web', 'docs-extra.js')], { encoding: 'utf8' }); ok(sx.status === 0, 'docs-extra.js syntax: ' + sx.stderr);
+  const sy = spawnSync(process.execPath, ['--check', path.join(ROOT, 'docs', 'theme', 'site.js')], { encoding: 'utf8' }); ok(sy.status === 0, 'site.js syntax: ' + sy.stderr);
+}
 
 // ---- editor extension ----
 {

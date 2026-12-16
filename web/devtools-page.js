@@ -16,6 +16,7 @@ let tab = localStorage.getItem('dtTab') || 'logs';
 const loaded = {};          // tabs built once
 
 function toast(msg, bad) {
+  if (window.Forge && Forge.toast) return Forge.toast(msg, !!bad);
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3000);
@@ -169,7 +170,7 @@ async function loadLog(quiet) {
       e.time ? el('span', { className: 't', textContent: e.time }) : null,
       e.mod ? el('span', { className: 'm', textContent: e.mod }) : null,
       e.text, e.repeat > 1 ? el('span', { className: 'rep', textContent: '×' + e.repeat }) : null)));
-    if (!r.exists) pre.replaceChildren(el('div', { className: 'debug', textContent: 'No forge.log yet in ' + state.folder + '. Start the game once with the loader installed.' }));
+    if (!r.exists) pre.replaceChildren(window.Forge && Forge.empty ? Forge.empty({ icon: 'scroll', title: 'No forge.log yet', text: 'It appears in ' + state.folder + ' after the game starts once with the loader installed.', actions: [{ label: 'Open Mods', href: 'mods.html' }] }) : el('div', { className: 'debug', textContent: 'No forge.log yet.' }));
     else if (!r.rows.length) pre.replaceChildren(el('div', { className: 'debug', textContent: r.total ? 'Nothing matches the filters (' + r.total + ' lines in the file).' : 'The log is empty.' }));
     if (c.follow && (atEnd || !quiet)) pre.scrollTop = pre.scrollHeight;
     $('#logCounts').replaceChildren(el('span', { className: 'dt-chip error', textContent: r.counts.error + ' errors' }), el('span', { className: 'dt-chip warn', textContent: r.counts.warn + ' warnings' }));

@@ -2,7 +2,12 @@
 // Profiler page. Polls /api/perf; thresholds, build, demo and sort are saved in localStorage (nothing here writes to the game).
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
-function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 6000 : 2500); }
+const whenForge = fn => { const F = (window.Forge = window.Forge || {}); if (!F.loaded && !F._q) { F._q = []; F.ready = f => { F._q.push(f); }; } F.ready(fn); }; // runs once the shared UI script (ui.js) is ready
+function toast(msg, bad) { if (window.Forge && Forge.loaded) return Forge.toast(msg, bad ? 'bad' : 'ok'); const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 6000 : 2500); }
+
+// Styled dialogs from the shared design system (ui.js), native ones only as a fallback if it has not loaded.
+const ask = (message, o) => { if (!(window.Forge && Forge.loaded)) return Promise.resolve(confirm(message)); const body = document.createElement('div'); body.style.whiteSpace = 'pre-line'; body.textContent = message; return Forge.confirm(Object.assign({ body }, o)); };
+const emptyBox = (o, fallback) => (window.Forge && Forge.loaded ? Forge.empty(o) : el('div', { className: 'empty', textContent: fallback }));
 async function api(url) { const res = await fetch(url); const out = await res.json().catch(() => ({})); if (!res.ok) throw new Error(out.error || res.statusText); return out; }
 const store = { get(k, d) { try { const v = localStorage.getItem('forge.perf.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('forge.perf.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 
@@ -88,7 +93,7 @@ function render(s) {
   if (!s.demo) {
     if (s.error) notes.push(s.error);
     if (!s.loaderInstalled) notes.push('The ' + s.build + '-bit mod loader is not installed. Use Mods > loader setup, or Play with Live Editing.');
-    else if (!s.modInstalled) notes.push('The profiler mod (perf.lua) is not in the ' + s.build + '-bit mods folder yet, so no numbers can arrive. Tick “Demo data” to see how the page looks.');
+    else if (!s.modInstalled) notes.push('The profiler mod (perfprobe.lua) is not in the ' + s.build + '-bit mods folder yet, so no numbers can arrive. Tick “Demo data” to see how the page looks.');
     else if (!s.bridge) notes.push('The profiler only writes while the test bridge is on. Close the game, open Dev tools > Lua console, switch the bridge on (Bridge=1 in forge.ini), and start the game again.');
     else if (!s.gameRunning) notes.push('Start the game. The numbers appear about once a second. Tick “Demo data” to see an example.');
     else if (!s.fresh) notes.push('Waiting for perf.json. The game writes it while it runs with the mods loaded (check the log in Dev tools).');
@@ -129,7 +134,7 @@ function render(s) {
       el('span', { className: 'n', textContent: fmtMs(m.avgMs) }), el('span', { className: 'n c-max', textContent: fmtMs(m.maxMs) }),
       el('span', { className: 'n c-hooks', textContent: String(m.hooks) }), el('span', { className: 'n c-draw', textContent: String(m.drawCalls) }), el('span', { className: 'c-spark' }, cv));
   });
-  $('#rows').replaceChildren(...(rows.length ? rows : [el('div', { className: 'empty', textContent: p ? 'No mod matches the filter.' : 'No profiler numbers yet.' })]));
+  $('#rows').replaceChildren(...(rows.length ? rows : [p ? emptyBox({ icon: 'search', title: 'No mod matches', text: 'Clear the filter to see every mod again.', compact: true, actions: [{ label: 'Clear filter', onClick: () => { $('#find').value = ''; $('#onlyWarn').checked = false; store.set('onlyWarn', false); last && render(last); } }] }, 'No mod matches the filter.') : emptyBox({ icon: 'gem', title: 'No profiler numbers yet', text: 'Start the game with the mod loader and the profiler on, or look at generated example numbers.', compact: true, actions: [{ label: 'Show demo data', primary: true, onClick: () => $('#demo').click() }] }, 'No profiler numbers yet.')]));
 }
 
 async function poll() {
@@ -176,3 +181,11 @@ document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => {
   $('#build').value = store.get('build', '32'); $('#demo').checked = store.get('demo', false); $('#onlyWarn').checked = store.get('onlyWarn', false);
   poll();
 })();
+whenForge(f => {
+  f.registerCommand({ id: 'perf-pause', title: 'Profiler: pause or resume', group: 'Profiler', run: () => $('#pause').click() });
+  f.registerCommand({ id: 'perf-demo', title: 'Profiler: toggle demo data', group: 'Profiler', run: () => $('#demo').click() });
+  f.registerCommand({ id: 'perf-json', title: 'Profiler: export JSON', group: 'Profiler', run: () => $('#expJson').click() });
+  f.registerCommand({ id: 'perf-csv', title: 'Profiler: export CSV', group: 'Profiler', run: () => $('#expCsv').click() });
+  f.registerShortcut({ keys: ['/'], label: 'Filter mods', group: 'Profiler' });
+});
+document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#find').focus(); } });

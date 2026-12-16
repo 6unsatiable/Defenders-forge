@@ -5,6 +5,8 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
   return e;
 };
+// A friendly empty state from the shared design system (plain text if ui.js has not loaded yet)
+const emptyState = o => (window.Forge && Forge.empty) ? Forge.empty(o) : el('div', { className: 'empty', textContent: o.title + (o.text ? '. ' + o.text : '') });
 const MAX_SOURCE = 200 * 1024;
 
 let data = null, selected = null, current = null, dirty = false, listJson = '', paused = false;
@@ -13,6 +15,7 @@ let build = localStorage.getItem('forgeBuild') === '64' ? '64' : '32';
 const otherBuild = () => (build === '32' ? '64' : '32');
 
 function toast(msg, bad) {
+  if (window.Forge && Forge.toast) return Forge.toast(msg, !!bad);
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
@@ -86,7 +89,7 @@ function badge(m) {
 }
 function renderList() {
   const nodes = [];
-  if (!data.mods.length) nodes.push(el('div', { className: 'note', textContent: 'No mods installed yet. Press "Install mod…".' }));
+  if (!data.mods.length) nodes.push(emptyState({ icon: 'plug', compact: true, title: 'No mods installed yet', text: 'Add a .lua mod file, or install the starter pack from the Workshop.', actions: [{ label: 'Install mod…', primary: true, onClick: () => $('#installBtn').click() }, { label: 'Open Workshop', href: 'workshop.html' }] }));
   for (const m of data.mods) {
     const s = m.status;
     const details = [fmtSize(m.size), fmtTime(m.modified), m.hooksInSource ? m.hooksInSource + ' hook' + (m.hooksInSource > 1 ? 's' : '') + ' in source' : ''].filter(Boolean).join(' · ');
@@ -182,7 +185,7 @@ async function removeMod(name) {
     const r = await api('/api/mods/delete', { name });
     toast(`Moved to ${r.movedTo}`);
     selected = null; current = null; dirty = false;
-    $('#modEdit').replaceChildren(el('div', { className: 'empty', textContent: 'Pick a mod to see its source' }));
+    $('#modEdit').replaceChildren(emptyState({ icon: 'scroll', title: 'Pick a mod', text: 'Choose one on the left to read and edit its source. Use the switch beside a name to turn it on or off.' }));
     await refresh(true);
   } catch (e) { toast(e.message, true); }
 }
@@ -215,7 +218,7 @@ async function switchBuild(b) {
   if (dirty && !await ask('Discard your edits?', [`${selected} has unsaved changes.`], 'Discard')) return;
   build = b; localStorage.setItem('forgeBuild', b);
   selected = null; current = null; dirty = false; data = null; listJson = ''; loadLog.sig = null;
-  $('#modEdit').replaceChildren(el('div', { className: 'empty', textContent: 'Pick a mod to see its source' }));
+  $('#modEdit').replaceChildren(emptyState({ icon: 'scroll', title: 'Pick a mod', text: 'Choose one on the left to read and edit its source. Use the switch beside a name to turn it on or off.' }));
   for (const x of document.querySelectorAll('#buildSwitch button')) x.classList.toggle('on', x.dataset.build === build);
   await refresh(true); await loadPacks(); await loadLog();
 }
@@ -259,6 +262,7 @@ async function loadLog() {
     const sig = r.lines.join('\n');
     if (loadLog.sig === sig) return;
     loadLog.sig = sig;
+    if (!r.lines.length) { box.replaceChildren(el('div', { className: 'dim', textContent: $('#logFilter').value.trim() ? 'No log lines match that filter.' : 'Nothing logged yet. Start the game with the loader installed and mod messages show up here.' })); $('#logInfo').textContent = 'no matching lines'; return; }
     box.replaceChildren(...r.lines.map(l => el('div', {
       textContent: l,
       className: /failed|error|\berr\b|switched off after/i.test(l) ? 'err' : /^\[[\d:]+\] \[/.test(l) ? 'mod' : /C\+\+ exception/.test(l) ? 'dim' : '',
@@ -344,3 +348,6 @@ addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 
 refresh(true).then(loadLog);
 setInterval(() => { if (!document.hidden) { refresh(); loadLog(); } }, 2000);
+
+// the shared UI helpers load a moment after this script; redraw the empty states once they are there
+(function waitForge(n) { if (window.Forge && Forge.empty) { try { if (data) renderList(); const e = $('#modEdit'); if (!current && e.firstElementChild && e.firstElementChild.className === 'empty') e.replaceChildren(emptyState({ icon: 'scroll', title: 'Pick a mod', text: 'Choose one on the left to read and edit its source. Use the switch beside a name to turn it on or off.' })); } catch (e) { /* cosmetic */ } } else if (n < 60) setTimeout(waitForge, 50, n + 1); })(0);

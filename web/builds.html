@@ -12,14 +12,14 @@
 <header>
   <div class="brand"><span class="gem"></span><div><b>Hero Builds</b><small id="file">Your save file</small></div></div>
   <div class="spacer"></div>
-  <span id="status" class="pill">Loading…</span>
+  <span id="status" class="pill" role="status">Loading…</span>
   <button id="reload" class="ghost">Reload</button>
   <button id="undo" class="ghost" title="Put back the save as it was before the last write">Undo last save write</button>
 </header>
 <main class="two builds">
   <aside id="library">
     <input id="filter" type="search" placeholder="Filter library by name or tag…" autocomplete="off">
-    <div id="list"></div>
+    <div id="list" aria-live="polite"><div class="note">Loading your save…</div></div>
   </aside>
   <section id="editor">
     <div class="tabs" id="tabs">
@@ -28,7 +28,7 @@
       <button data-tab="compare">Compare</button>
       <button data-tab="health">Save health</button>
     </div>
-    <div id="panel"></div>
+    <div id="panel" aria-live="polite"></div>
   </section>
 </main>
 <div id="toast"></div>

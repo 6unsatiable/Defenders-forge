@@ -1,0 +1,10 @@
+# CODEOWNERS: review requests are sent to the people listed here.
+# No owners are set yet. To enable, replace the comment lines below with real GitHub
+# user or team handles, for example:
+#
+#   *                  @your-github-name
+#   /loader/           @your-github-name
+#   /web/ /server/     @your-github-name
+#   /docs/ *.md        @your-github-name
+#
+# Lines that start with # are comments, so this file currently assigns nobody.

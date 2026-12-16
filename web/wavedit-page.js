@@ -7,11 +7,16 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
   return e;
 };
+const whenForge = fn => { const F = (window.Forge = window.Forge || {}); if (!F.loaded && !F._q) { F._q = []; F.ready = f => { F._q.push(f); }; } F.ready(fn); }; // runs once the shared UI script (ui.js) is ready
 function toast(msg, bad) {
+  if (window.Forge && Forge.loaded) return Forge.toast(msg, bad ? 'bad' : 'ok');
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 8000 : 3500);
 }
+
+// Styled dialogs from the shared design system (ui.js), native ones only as a fallback if it has not loaded.
+const ask = (message, o) => { if (!(window.Forge && Forge.loaded)) return Promise.resolve(confirm(message)); const body = document.createElement('div'); body.style.whiteSpace = 'pre-line'; body.textContent = message; return Forge.confirm(Object.assign({ body }, o)); };
 async function api(url, body) {
   const res = await fetch(url, body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
   const out = await res.json().catch(() => ({}));
@@ -293,8 +298,8 @@ function renderPalette() {
   }).concat([(() => {
     const chip = el('span', { className: 'we-enemy', tabIndex: 0, role: 'button', title: 'An enemy made by the customenemies mod (ce list in the game console): enter its name. Stored as custom:<name>; a name the game does not know is skipped when the script runs.' },
       el('i', { style: 'background:#b0b0b0' }), '+ Custom enemy');
-    const add = () => {
-      const name = (prompt('Name of the custom enemy (letters, digits, - and _), for example brute or warlord') || '').trim();
+    const add = async () => {
+      const name = ((window.Forge && Forge.loaded) ? await Forge.prompt({ title: 'Add a custom enemy', label: 'Enemy name', message: 'The name of an enemy made by the customenemies mod, for example brute or warlord.', placeholder: 'brute', maxLength: 32, confirmLabel: 'Add enemy', validate: v => (!v.trim() || C.CUSTOM_RE.test('custom:' + v.trim())) ? (v.trim() ? '' : 'Please enter a name.') : 'Use letters, digits, - and _ only (up to 32).' }) : prompt('Name of the custom enemy (letters, digits, - and _), for example brute or warlord') || '').trim();
       if (!name) return;
       if (!C.CUSTOM_RE.test('custom:' + name)) { toast('Use letters, digits, - and _ only (up to 32)', true); return; }
       addGroup(sel.wave, 'custom:' + name);
@@ -518,8 +523,13 @@ function setTab(t) { tab = t; store.set('tab', t); renderTabs(); renderTab(); }
 function renderTabs() {
   $('#weTabs').replaceChildren(...TABS.map(([id, name]) => {
     const issues = id === 'check' ? R.errors.length : 0;
-    return el('button', { className: tab === id ? 'on' : '', role: 'tab', textContent: name + (issues ? ` (${issues})` : ''), onclick: () => setTab(id) });
+    return el('button', { className: tab === id ? 'on' : '', role: 'tab', id: 'weTabBtn-' + id, ariaSelected: String(tab === id), tabIndex: tab === id ? 0 : -1, textContent: name + (issues ? ` (${issues})` : ''), onclick: () => setTab(id),
+      onkeydown: ev => {   // WAI-ARIA tabs: arrows, Home, End
+        const i = TABS.findIndex(t => t[0] === id), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[ev.key];
+        if (n === undefined) return; ev.preventDefault(); setTab(TABS[(n + TABS.length) % TABS.length][0]); $('#weTabBtn-' + tab).focus();
+      } });
   }));
+  $('#weTab').setAttribute('aria-labelledby', 'weTabBtn-' + tab);
 }
 function renderTab() {
   const box = $('#weTab'), top = box.scrollTop;
@@ -760,7 +770,7 @@ function renderLibrary() {
       el('small', { textContent: s.damaged ? 'damaged file' : `${s.name} · ${s.waves} waves${s.map ? ' · ' + s.map.replace(/\.udk$/i, '') : ''}` }),
       el('small', {}, el('span', { className: 'we-badge' + (s.deployed['32'] ? ' on' : ''), textContent: '32-bit' + (s.deployed['32'] ? '' : ' –') }), el('span', { className: 'we-badge' + (s.deployed['64'] ? ' on' : ''), textContent: '64-bit' + (s.deployed['64'] ? '' : ' –') }))),
     el('button', { className: 'ghost', textContent: '✕', title: 'Delete this script', onclick: ev => { ev.stopPropagation(); run(() => deleteScript(s)); } })))
-    : [el('div', { className: 'empty', textContent: S && S.library.length ? 'No match' : 'No saved scripts yet' })]));
+    : [S && S.library.length ? el('div', { className: 'empty', textContent: 'No script matches the search.' }) : (window.Forge && Forge.loaded ? Forge.empty({ icon: 'scroll', title: 'No saved scripts yet', text: 'Build waves on the right, then Save script. Scripts you save show up here.', compact: true, actions: [{ label: 'Start a new script', onClick: () => $('#newScript').click() }] }) : el('div', { className: 'empty', textContent: 'No saved scripts yet' }))]));
   $('#libNote').textContent = loadedName ? `Editing: ${loadedName}${dirty ? ' (unsaved changes)' : ''}` : (dirty ? 'New script (not saved)' : '');
 }
 async function deleteScript(s) {
@@ -824,6 +834,13 @@ async function init() {
     if (!(ev.ctrlKey || ev.metaKey) || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     if (ev.key === 'z') { ev.preventDefault(); undo(); } else if (ev.key === 'y') { ev.preventDefault(); redo(); }
     else if (ev.key === 's') { ev.preventDefault(); run(() => saveScript()); }
+  });
+  whenForge(f => {
+    for (const [keys, label] of [[['Ctrl', 'S'], 'Save the script'], [['Ctrl', 'Z'], 'Undo'], [['Ctrl', 'Y'], 'Redo'], [['Enter'], 'Add the focused enemy to the selected wave'], [['Delete'], 'Remove the focused group']]) f.registerShortcut({ keys, label, group: 'Wave editor' });
+    f.registerCommand({ id: 'we-save', title: 'Wave editor: save script', group: 'Wave editor', keywords: 'store library', run: () => $('#saveScript').click() });
+    f.registerCommand({ id: 'we-wave', title: 'Wave editor: add a wave', group: 'Wave editor', run: () => $('#addWave').click() });
+    f.registerCommand({ id: 'we-new', title: 'Wave editor: new script', group: 'Wave editor', run: () => $('#newScript').click() });
+    renderLibrary();
   });
   window.addEventListener('beforeunload', ev => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
   window.addEventListener('resize', () => { clearTimeout(init.rt); init.rt = setTimeout(() => { drawEnemies(); drawCurves(); }, 120); });

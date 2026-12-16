@@ -5,10 +5,25 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
   return e;
 };
+// Toasts, dialogs and empty states come from the shared design system (ui.js, loaded by nav.js); plain fallbacks keep the page usable without it.
 function toast(msg, bad) {
-  const t = $('#toast');
+  if (window.Forge && Forge.toast) return Forge.toast(msg, bad ? 'bad' : 'ok');
+  const t = $('#toast'); if (!t) return;
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
+}
+function ask(message, title, label, danger) {
+  if (window.Forge && Forge.confirm) return Forge.confirm({ title: title || 'Are you sure?', message, confirmLabel: label || 'Continue', danger: !!danger });
+  return Promise.resolve(confirm(message));
+}
+function whenUI(cb) {
+  const ok = () => window.Forge && Forge.loaded;
+  if (ok()) return cb();
+  const t0 = Date.now(), t = setInterval(() => { if (ok() || Date.now() - t0 > 3000) { clearInterval(t); cb(); } }, 25);
+}
+function emptyState(o) {
+  if (window.Forge && Forge.empty) return Forge.empty(o);
+  const d = document.createElement('div'); d.className = 'empty'; d.textContent = o.title + (o.text ? '. ' + o.text : ''); return d;
 }
 async function api(url, body) {
   const res = await fetch(url, body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
@@ -71,6 +86,7 @@ function renderList() {
 }
 
 // ---- editor ----
+function revealEditor(sel) { if (window.matchMedia && matchMedia('(max-width: 760px)').matches) { const n = document.querySelector(sel); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
 function openStock(tag) {
   const e = stockByTag(tag);
   const grid = Object.entries(data.fields).filter(([k]) => e[k] !== undefined && k !== 'LevelDescription')
@@ -80,6 +96,7 @@ function openStock(tag) {
       el('button', { className: 'primary', textContent: 'Clone as new mission', onclick: () => startClone(tag) })),
     el('div', { className: 'note', textContent: e.LevelDescription || '' }),
     el('div', { className: 'stats' }, ...grid));
+  revealEditor('#mEdit');
 }
 const suggestTag = () => {
   const used = new Set([...data.stock, ...data.custom.map(c => c.set)].map(e => e.EntryIdentifierTag));
@@ -94,7 +111,7 @@ function startClone(base) {
   values.LevelFriendlyName = e.LevelFriendlyName + ' (custom)';
   values.AlwaysUnlocked = true;
   form = { mode: 'clone', base, values, orig: { ...values } };
-  sel = null; renderList(); renderForm(); validateSoon();
+  sel = null; renderList(); renderForm(); validateSoon(); revealEditor('#mEdit');
 }
 function openCustom(tag) {
   const c = data.custom.find(x => x.set.EntryIdentifierTag === tag);
@@ -164,7 +181,7 @@ function renderForm() {
 }
 function renderEditor() {
   if (form) return renderForm();
-  $('#mEdit').replaceChildren(el('div', { className: 'empty' }, 'Pick a mission to clone, or one of your own missions to edit.'));
+  $('#mEdit').replaceChildren(emptyState({ icon: 'scroll', title: 'Pick a mission', text: 'Choose a stock mission on the left and press "Clone as new mission" to make your own version, or pick one of your own missions to edit it. Nothing reaches the game until you press Apply to game.' }));
 }
 function payload() {
   // send only fields that differ from the base entry, plus identity fields
@@ -202,7 +219,7 @@ async function saveForm() {
   } catch (e) { toast(e.message, true); }
 }
 async function deleteForm() {
-  if (!confirm(`Delete custom mission ${form.tag}?`)) return;
+  if (!(await ask(`Delete the custom mission ${form.tag}? It stays in the game files until you press Apply to game.`, 'Delete this mission?', 'Delete mission', true))) return;
   try {
     await api('/api/missions/delete', { tag: form.tag });
     toast('Deleted. Press "Apply to game" to remove it from the game files.');
@@ -223,10 +240,13 @@ $('#install').onclick = e => run(e.target, async () => {
   await load(true);
 });
 $('#restore').onclick = e => run(e.target, async () => {
-  if (!confirm('Put the original game files back? This also removes your custom missions from the game (they stay in the tool).')) return;
+  if (!(await ask('Put the original game files back? This also removes your custom missions from the game. They stay in the tool, so you can apply them again.', 'Restore the original game?', 'Restore original', true))) return;
   await api('/api/restore', {});
   toast('Original game files restored.');
   await load(true);
 });
 $('#search').oninput = renderList; $('#fMode').onchange = renderList; $('#fMap').onchange = renderList;
-load().catch(e => { $('#status').textContent = 'Error'; toast(e.message, true); });
+load().catch(e => { $('#status').textContent = 'Error'; $('#mList').replaceChildren(el('div', { className: 'note bad', textContent: 'Could not load missions: ' + e.message })); toast(e.message, true); });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && form) { e.preventDefault(); saveForm(); return; }
+  if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('#search').focus(); } });
+whenUI(() => { if (window.Forge && Forge.registerShortcut) Forge.registerShortcut({ keys: ['/'], label: 'Search missions', group: 'This page' }); if (data && !form && !sel) renderEditor(); });

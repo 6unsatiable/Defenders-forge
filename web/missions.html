@@ -35,7 +35,7 @@ main.missions{grid-template-columns:380px 1fr}
 <header>
   <div class="brand"><span class="gem"></span><div><b>Missions</b><small id="sub">Add your own selectable missions</small></div></div>
   <div class="spacer"></div>
-  <span id="status" class="pill">Loading…</span>
+  <span id="status" class="pill" role="status">Loading…</span>
   <button id="restore" class="ghost" title="Put the shipped game files back (also removes custom missions from the game)">Restore original game</button>
   <button id="install" class="primary" title="Write your item edits and custom missions into the game files">Apply to game</button>
 </header>
@@ -43,12 +43,12 @@ main.missions{grid-template-columns:380px 1fr}
   <aside id="library">
     <input id="search" type="search" placeholder="Search name, tag, map…" autocomplete="off">
     <div class="filters">
-      <select id="fMode" title="Game mode"></select>
-      <select id="fMap" title="Map file"></select>
+      <select id="fMode" title="Game mode" aria-label="Game mode"></select>
+      <select id="fMap" title="Map file" aria-label="Map file"></select>
     </div>
-    <div id="mList"></div>
+    <div id="mList" aria-live="polite"><div class="note" style="padding:8px">Loading missions…</div></div>
   </aside>
-  <section id="mEdit"><div class="empty">Pick a mission to clone, or press "New mission"</div></section>
+  <section id="mEdit" aria-live="polite"><div class="empty">Loading…</div></section>
 </main>
 <div id="toast"></div>
 <script src="missions-page.js"></script>

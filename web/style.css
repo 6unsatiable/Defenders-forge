@@ -1,7 +1,20 @@
-:root{--bg:#0c0d12;--panel:#14161e;--panel2:#1b1e29;--line:#282c3a;--text:#e8e6df;--dim:#8d91a3;--gold:#e8b455;--gold2:#c8862f;--blue:#62b0ff;--green:#6fd58a;--red:#ff6f6f}
+/* ==== Design tokens (docs/design-system.md). The first line is the original palette every page uses; the rest are additions. ==== */
+:root{--bg:#0c0d12;--panel:#14161e;--panel2:#1b1e29;--line:#282c3a;--text:#e8e6df;--dim:#8d91a3;--gold:#e8b455;--gold2:#c8862f;--blue:#62b0ff;--green:#6fd58a;--red:#ff6f6f;
+  --bg-deep:#08090d;--panel3:#232738;--line-strong:#3a4058;--gold-line:#6a5126;--gold-soft:#2a2214;--gold-hi:#f2c566;--faint:#7b8096;--ink:#241703;--text-hi:#f6f4ee;
+  --ok:var(--green);--ok-bg:#16291e;--ok-line:#285c39;--bad:var(--red);--bad-bg:#2c1717;--bad-line:#6e2b2b;--warn:var(--gold);--warn-bg:#2a2214;--warn-line:var(--gold-line);--info:var(--blue);--info-bg:#14223a;--info-line:#2b4f7e;
+  --focus:#ffd983;--focus-ring:0 0 0 2px var(--bg),0 0 0 4px var(--focus);
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--s-7:48px;--s-8:64px;
+  --r-sm:5px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-pill:999px;
+  --shadow-1:0 1px 2px #0008;--shadow-2:0 6px 20px #000a;--shadow-3:0 18px 56px #000c;--glow-gold:0 0 18px #e8b45533;
+  --fs-xs:11px;--fs-sm:12px;--fs-md:13px;--fs-lg:15px;--fs-xl:18px;--fs-2xl:22px;--fs-3xl:30px;
+  --font-ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,"Noto Sans",Arial,sans-serif;
+  --font-display:"Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --font-mono:"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  --dur-1:.12s;--dur-2:.2s;--dur-3:.32s;--ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{background:var(--bg);color:var(--text);font:var(--fs-md)/1.45 var(--font-ui);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:6px 13px;transition:.15s}
 button:hover{border-color:var(--gold2)}
@@ -191,3 +204,78 @@ dialog p{margin:6px 0}
   #card{max-height:none;flex-wrap:wrap}
   main aside{max-height:none}
 }
+
+/* ==== Polish layer (design system): focus, states, motion, contrast. Appended last so it refines the rules above. ==== */
+html{scrollbar-color:#2f3448 transparent}
+::selection{background:#e8b45540;color:var(--text-hi)}
+::placeholder{color:var(--faint);opacity:1}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3040;border-radius:9px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#3d4460;background-clip:content-box;border:2px solid transparent}
+::-webkit-scrollbar-corner{background:transparent}
+
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #e8b45540}
+summary:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:none}
+
+button{transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease),box-shadow var(--dur-2) var(--ease),transform var(--dur-1) var(--ease),filter var(--dur-1) var(--ease)}
+button:hover:not(:disabled){background:var(--panel3);border-color:var(--gold2)}
+button:active:not(:disabled){transform:translateY(1px)}
+button.ghost:hover:not(:disabled){background:var(--panel2)}
+button.primary:hover:not(:disabled){background:linear-gradient(180deg,#f8d27c,#d3943a);filter:none;box-shadow:0 0 22px #e8b45560}
+button.primary:active:not(:disabled){filter:brightness(.95)}
+button.danger{border-color:var(--bad-line);color:#ffb3b3}
+button.danger:hover:not(:disabled){background:var(--bad-bg);border-color:var(--bad)}
+button.primary:disabled{filter:saturate(.5)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button[aria-busy=true]{cursor:progress}
+select{cursor:pointer}
+select:not([multiple]):not([size]){appearance:none;-webkit-appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238d91a3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+input,select,textarea{transition:border-color var(--dur-1) var(--ease),box-shadow var(--dur-2) var(--ease)}
+input:hover:not(:disabled):not(:focus),select:hover:not(:disabled):not(:focus),textarea:hover:not(:disabled):not(:focus){border-color:var(--line-strong)}
+input:disabled,select:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
+input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--bad)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:18px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--gold2),#3a4058 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5.5px;border-radius:50%;background:var(--gold);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--gold2),var(--shadow-1);transition:transform var(--dur-1) var(--ease)}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:var(--line-strong)}
+input[type=range]::-moz-range-progress{height:5px;border-radius:9px;background:var(--gold2)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--gold);border:2px solid var(--bg)}
+input[type=search]::-webkit-search-cancel-button{filter:invert(.6)}
+summary{border-radius:9px}
+summary:hover{color:var(--text-hi)}
+details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:6px}
+code,kbd,samp,pre{font-family:var(--font-mono)}
+a{color:var(--gold)}
+a:hover{color:var(--gold-hi)}
+
+/* readable secondary text: the old #5b6074 was 3.1:1, these are 4.9:1 or better */
+.hint{color:var(--faint)}
+#log div.dim{color:var(--faint)}
+
+dialog{box-shadow:var(--shadow-3);border-color:var(--gold-line)}
+dialog[open]{animation:dlgIn var(--dur-3) var(--ease)}
+dialog::backdrop{background:#04050acc;backdrop-filter:blur(2px)}
+@keyframes dlgIn{from{opacity:0;transform:translateY(8px) scale(.985)}}
+#toast{box-shadow:var(--shadow-2);border-radius:10px;border-color:var(--gold-line);font-size:var(--fs-md)}
+#toast.bad{border-color:var(--bad);background:#2a1a1e}
+.gem{animation:gemGlow 5s ease-in-out infinite}
+@keyframes gemGlow{50%{box-shadow:0 0 24px #4aa6ffcc}}
+header{box-shadow:0 1px 0 #ffffff06 inset}
+.pill{transition:color var(--dur-2),border-color var(--dur-2)}
+.row,.chip,.stat{transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+.row:focus-visible{outline-offset:-2px}
+
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:200;background:var(--gold);color:var(--ink);padding:8px 14px;border-radius:8px;font-weight:700;text-decoration:none;transition:top var(--dur-2) var(--ease)}
+.skip-link:focus{top:10px;outline:2px solid #fff;outline-offset:2px;color:var(--ink)}
+[hidden]{display:none!important}
+
+@media(pointer:coarse){button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:40px}}
+@media(prefers-contrast:more){:root{--dim:#b4b8c8;--faint:#a3a8bb;--line:#4a5068;--line-strong:#6a7190}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+@media(forced-colors:active){:focus-visible{outline:2px solid Highlight}button,input,select,textarea{border:1px solid ButtonText}.gem{forced-color-adjust:none}}

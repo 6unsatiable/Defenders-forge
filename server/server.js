@@ -481,7 +481,7 @@ const status = () => ({
 });
 
 // ---- http ----
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
 const body = req => new Promise((res, rej) => {
   let s = '';
   req.setEncoding('utf8');
@@ -660,6 +660,10 @@ const server = http.createServer(async (req, res) => {
 
     const file = path.join(ROOT, 'web', p === '/' ? 'index.html' : path.basename(p));
     if (fs.existsSync(file)) return send(200, fs.readFileSync(file), TYPES[path.extname(file)] || 'application/octet-stream');
+    if (req.method === 'GET' && !p.startsWith('/api/') && /text\/html/.test(req.headers.accept || '')) {
+      const nf = path.join(ROOT, 'web', '404.html');
+      if (fs.existsSync(nf)) return send(404, fs.readFileSync(nf), 'text/html; charset=utf-8');
+    }
     send(404, { error: 'not found' });
   } catch (e) {
     console.error(e instanceof TypeError || e instanceof RangeError ? e : e.message);

@@ -14,6 +14,7 @@ async function api(url, body) {
   return out;
 }
 function toast(msg, bad, undo) {
+  if (window.Forge && Forge.toast) return Forge.toast(msg, undo ? { type: bad ? 'bad' : 'ok', action: { label: 'Undo', onClick: undo } } : !!bad);
   const t = $('#toast');
   t.replaceChildren(el('span', { textContent: msg }));
   if (undo) t.append(el('button', { textContent: 'Undo', onclick: () => { t.className = ''; undo(); } }));
@@ -273,7 +274,7 @@ function renderPanel() {
   const locked = !S.canWrite;
   const searching = terms().length > 0 || onlyMod;
   const mods = searching ? S.mods : S.mods.filter(m => m.mod === sel);
-  if (!S.mods.length) { panel.append(el('div', { className: 'none' }, `No mod declares settings yet in the ${S.build}-bit mods folder. They appear here as soon as a Lua mod calls forge.settings.declare.`)); return; }
+  if (!S.mods.length) { panel.append(window.Forge && Forge.empty ? Forge.empty({ icon: 'plug', title: 'No mod options yet', text: `No mod in the ${S.build}-bit mods folder has declared settings. Options show up here as soon as a Lua mod calls forge.settings.declare.`, actions: [{ label: 'Open Mods', href: 'mods.html', primary: true }, { label: 'Browse Workshop', href: 'workshop.html' }] }) : el('div', { className: 'none' }, `No mod declares settings yet in the ${S.build}-bit mods folder.`)); return; }
   let shown = 0;
   for (const m of mods) {
     const list = m.settings.filter(s => visible(m, s));
@@ -444,3 +445,6 @@ setInterval(() => {
   if (document.hidden || $('#dlg').open || capturing || document.activeElement && document.activeElement.closest && document.activeElement.closest('.opt')) return;
   refresh(false).catch(() => {});
 }, 2500);
+
+// the shared UI helpers load a moment after this script; redraw the empty states once they are there
+(function waitForge(n) { if (window.Forge && Forge.empty) { try { if (S && !S.mods.length) renderPanel(); } catch (e) { /* cosmetic */ } } else if (n < 60) setTimeout(waitForge, 50, n + 1); })(0);

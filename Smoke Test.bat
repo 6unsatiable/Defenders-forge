@@ -3,6 +3,7 @@ title Defender's Forge - smoke test
 rem Starts the real game (32-bit, 64-bit or both), checks that the loader, every mod, the menu, the settings and the dashboard work,
 rem writes data\smoke-report.txt, then closes ONLY the game it started and puts forge.ini, settings.ini and your saves back.
 rem Close Dungeon Defenders first. The game window comes to the front by itself; leave it alone until this window says it is done (about 4 minutes per build).
+rem Extra: add --pages (also checks the tool pages), --pair (needs both builds: 32-bit host + 64-bit client), --boots (safe mode and crash guard), --quick (short list).
 cd /d "%~dp0"
 set BUILD=%1
 if "%BUILD%"=="" (

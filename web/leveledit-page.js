@@ -7,11 +7,14 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
   return e;
 };
+const whenForge = fn => { const F = (window.Forge = window.Forge || {}); if (!F.loaded && !F._q) { F._q = []; F.ready = f => { F._q.push(f); }; } F.ready(fn); }; // runs once the shared UI script (ui.js) is ready
 function toast(msg, bad) {
+  if (window.Forge && Forge.loaded) return Forge.toast(msg, bad ? 'bad' : 'ok');
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, bad ? 8000 : 3500);
 }
+
 async function api(url, body) {
   const res = await fetch(url, body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
   const out = await res.json().catch(() => ({}));
@@ -602,7 +605,7 @@ async function loadKit() {
 }
 function renderLibrary() {
   const list = $('#libList'); list.textContent = '';
-  if (!S.library.length) list.append(el('div', { className: 'le-note', textContent: 'No saved levels yet. "Save level" stores one here.' }));
+  if (!S.library.length) list.append(window.Forge && Forge.loaded ? Forge.empty({ icon: 'folder', title: 'No saved levels yet', text: 'Press Save level and it is kept here. Or open a sample above.', compact: true }) : el('div', { className: 'le-note', textContent: 'No saved levels yet. "Save level" stores one here.' }));
   for (const l of S.library) list.append(el('div', { className: 'le-item' + (l.name === loadedName ? ' sel' : ''), title: 'Open ' + l.name, onclick: () => openLibrary(l.name) },
     el('span', { textContent: l.title || l.name }), el('small', { textContent: l.damaged ? 'damaged' : l.name }),
     el('button', { textContent: '×', title: 'Delete (a copy is kept in data\\leveledit\\backups)', style: 'padding:0 6px', onclick: async ev => { ev.stopPropagation(); if (await ask('Delete level', `Delete "${l.name}" from the library? A copy is kept in data\\leveledit\\backups\\levels.`, 'Delete')) { try { const r = await api('/api/leveledit/delete', { name: l.name }); S.library = r.library; renderLibrary(); toast('Deleted'); } catch (e) { toast(e.message, true); } } } })));
@@ -611,6 +614,7 @@ function renderLibrary() {
 
 // ------------------------------------------------------------------ dialog
 function ask(title, text, yes = 'OK', no = 'Cancel') {
+  if (window.Forge && Forge.loaded && no) { const body = el('div', {}, ...(Array.isArray(text) ? text : [text]).map(line => el('p', { textContent: line }))); return Forge.confirm({ title, body, confirmLabel: yes, cancelLabel: no, danger: /^(Delete|Remove|Discard|Replace)/.test(yes) }); }
   return new Promise(res => {
     const d = $('#dlg'); $('#dlgTitle').textContent = title; const b = $('#dlgBody'); b.textContent = '';
     for (const line of Array.isArray(text) ? text : [text]) b.append(el('p', { textContent: line }));
@@ -656,18 +660,27 @@ async function saveLevel(asNew) {
 const TABS = [['level', 'Level'], ['sel', 'Selected'], ['waves', 'Waves'], ['check', 'Check'], ['build', 'Build'], ['runtime', 'Runtime'], ['json', 'JSON']];
 function buildTabs() {
   const t = $('#leTabs'); t.textContent = '';
-  for (const [id, label] of TABS) { const b = el('button', { textContent: label, onclick: () => { tab = id; store.set('tab', id); renderTab(); }, role: 'tab' }); b.dataset.tab = id; t.append(b); }
+  for (const [id, label] of TABS) {
+    const b = el('button', { textContent: label, onclick: () => { tab = id; store.set('tab', id); renderTab(); }, role: 'tab', id: 'leTabBtn-' + id });
+    b.dataset.tab = id;
+    b.onkeydown = ev => {   // WAI-ARIA tabs: arrows, Home, End
+      const i = TABS.findIndex(x => x[0] === id), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[ev.key];
+      if (n === undefined) return; ev.preventDefault(); tab = TABS[(n + TABS.length) % TABS.length][0]; store.set('tab', tab); renderTab(); $('#leTabBtn-' + tab).focus();
+    };
+    t.append(b);
+  }
   updateTabBadges();
 }
 function renderTab(selectionOnly) {
   if (selectionOnly) { if (sel && tab === 'level') tab = 'sel'; else if (tab !== 'sel') return; }
-  for (const b of document.querySelectorAll('#leTabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+  for (const b of document.querySelectorAll('#leTabs button')) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', String(b.dataset.tab === tab)); b.tabIndex = b.dataset.tab === tab ? 0 : -1; }
+  $('#leTab').setAttribute('aria-labelledby', 'leTabBtn-' + tab);
   const box = $('#leTab'), st = box.scrollTop; box.textContent = '';
   ({ level: tabLevel, sel: tabSel, waves: tabWaves, check: tabCheck, build: tabBuild, runtime: tabRuntime, json: tabJson }[tab] || tabLevel)(box);
   box.scrollTop = st;
 }
 // form helpers: write through mutate() on change
-function field(label, input, help, bad) { const f = el('div', { className: 'le-f' + (bad ? ' bad' : '') }, el('label', { textContent: label, title: label }), input); if (help) f.append(el('div', { className: 'h', textContent: help })); return f; }
+function field(label, input, help, bad) { if (input && input.setAttribute && !input.getAttribute('aria-label')) input.setAttribute('aria-label', label); const f = el('div', { className: 'le-f' + (bad ? ' bad' : '') }, el('label', { textContent: label, title: label }), input); if (help) f.append(el('div', { className: 'h', textContent: help })); return f; }
 function numField(label, get, set, o = {}) {
   const i = el('input', { type: 'number', value: get() === undefined ? '' : get(), step: o.step || 1, min: o.min, max: o.max, placeholder: o.placeholder || '', onchange: e => { const v = e.target.value === '' ? undefined : num(e.target.value, get()); mutate(() => set(v)); } });
   return field(label, i, o.help);
@@ -677,8 +690,8 @@ function selField(label, items, get, set, help) { return field(label, el('select
 function pair(label, get, set, help, step = 1) {
   const g = get() || [0, 0];
   const f = el('div', { className: 'le-f pair' }, el('label', { textContent: label }),
-    el('input', { type: 'number', value: g[0], step, onchange: e => mutate(() => set([num(e.target.value, g[0]), g[1]])) }),
-    el('input', { type: 'number', value: g[1], step, onchange: e => mutate(() => set([g[0], num(e.target.value, g[1])])) }));
+    el('input', { type: 'number', ariaLabel: label + ' X', value: g[0], step, onchange: e => mutate(() => set([num(e.target.value, g[0]), g[1]])) }),
+    el('input', { type: 'number', ariaLabel: label + ' Y', value: g[1], step, onchange: e => mutate(() => set([g[0], num(e.target.value, g[1])])) }));
   if (help) f.append(el('div', { className: 'h', style: 'grid-column:2/4', textContent: help }));
   return f;
 }
@@ -929,6 +942,14 @@ async function boot() {
   if (d && d.level && typeof d.level === 'object') { L = d.level; loadedName = d.name || null; setDirty(false); toast('Restored your last session'); }
   renderLibrary(); setTool(tool); recompute(); fit(); renderTab(); setStatus(); loadKit();
   window.addEventListener('resize', () => { resize(); });
+  whenForge(f => {
+    for (const [keys, label] of [[['Ctrl', 'S'], 'Save the level'], [['Ctrl', 'Z'], 'Undo'], [['Ctrl', 'Y'], 'Redo'], [['Space'], 'Hold to pan'], [['+', '-'], 'Zoom in and out'], [['0'], 'Fit the level'], [['Delete'], 'Delete the selection'], [['Esc'], 'Cancel and deselect'], [['[', ']'], 'Rotate'], [['Arrow keys'], 'Nudge the selection (Shift for a quarter cell)']]) f.registerShortcut({ keys, label, group: 'Level editor' });
+    f.registerCommand({ id: 'le-save', title: 'Level editor: save level', group: 'Level editor', run: () => $('#saveLevel').click() });
+    f.registerCommand({ id: 'le-build', title: 'Level editor: build map', group: 'Level editor', keywords: 'package generate', run: () => $('#buildBtn').click() });
+    f.registerCommand({ id: 'le-new', title: 'Level editor: new level', group: 'Level editor', run: () => $('#newLevel').click() });
+    f.registerCommand({ id: 'le-fit', title: 'Level editor: fit the level in view', group: 'Level editor', run: () => fit() });
+    renderLibrary();
+  });
   requestAnimationFrame(frame);
   const q = new URLSearchParams(location.search);
   if (q.get('level')) openLibrary(q.get('level'));

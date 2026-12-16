@@ -11,7 +11,7 @@ main.as{grid-template-columns:290px minmax(0,1fr) 380px}
 main.as>aside,main.as>section{min-height:0;min-width:0}
 #asLeft{border-right:1px solid var(--line);padding:10px 12px;gap:8px;overflow-y:auto}
 #asRight{border-left:1px solid var(--line);padding:10px 12px;gap:8px;overflow-y:auto}
-h3.sec{font:700 12px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:10px 0 2px}
+h3.sec{font:700 12px var(--font-ui,"Segoe UI",sans-serif);text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:10px 0 2px}
 .row2{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .row2 input[type=text]{flex:1;min-width:90px}
 .note{color:var(--dim);font-size:11.5px;line-height:1.4}
@@ -37,10 +37,27 @@ h3.sec{font:700 12px "Segoe UI",sans-serif;text-transform:uppercase;letter-spaci
 .msg{font-size:12px;border-radius:8px;padding:6px 9px;border:1px solid var(--line);line-height:1.4;white-space:pre-wrap}
 .msg.err{color:var(--red);border-color:#6e2b2b;background:#2a1517}.msg.warn{color:var(--gold);border-color:#6a5126;background:#231d10}.msg.ok{color:var(--green);border-color:#285c39;background:#10201a}
 pre.snip{background:#0e1016;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:11px Consolas,monospace;overflow:auto;max-height:120px;white-space:pre-wrap;word-break:break-all}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1e29;border:1px solid var(--line);border-radius:8px;padding:8px 16px;opacity:0;pointer-events:none;transition:.2s;max-width:80vw;z-index:9;white-space:pre-wrap}
-#toast.show{opacity:1}#toast.bad{border-color:var(--red);color:var(--red)}
-#veil{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;font:700 22px Georgia,serif;color:var(--gold);z-index:8;pointer-events:none}
+#veil{position:fixed;inset:0;background:#06080fcc;display:none;align-items:center;justify-content:center;gap:12px;font:700 22px var(--font-display,Georgia,serif);color:var(--gold);z-index:8;pointer-events:none}
+#tabs label,#insp label.chk,#install label,#buildRow label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)}
+#tabs .note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-left:10px}
+#tabs .note label{font-size:12px}
+#stageEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;z-index:2;background:radial-gradient(circle at 50% 40%,#16203a 0,#0a0b0f 70%)}
+#stageEmpty[hidden]{display:none}
+#asLeft .it:focus-visible{outline-offset:-2px}
+#drop{transition:border-color var(--dur-1,.12s),background var(--dur-1,.12s)}
+#drop:hover{border-color:var(--gold-line,var(--gold2));color:var(--text)}
+.note{color:var(--dim)}
+button:disabled{cursor:not-allowed}
+@media(max-width:760px){
+  header{padding-bottom:6px}
+  main.as{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto;overflow:visible}
+  #asLeft,#asRight{border:0;overflow:visible;max-height:none}
+  #stage{min-height:360px}
+  #view{min-height:300px}
+}
 @media(max-width:1100px){main.as{grid-template-columns:230px minmax(0,1fr) 300px}}
+#asLeft>*,#asRight>*{flex-shrink:0}
+#stageEmpty h3{font:700 14px var(--font-display,Georgia,serif);text-transform:none;letter-spacing:0;color:var(--text-hi,#f3f1ea);margin:0;font-size:18px}
 </style>
 <script src="/nav.js" defer></script>
 </head>
@@ -48,7 +65,7 @@ pre.snip{background:#0e1016;border:1px solid var(--line);border-radius:6px;paddi
 <header>
   <div class="brand"><span class="gem"></span><div><b>Assets</b><small>Import your own meshes (OBJ) and textures (PNG), build an asset package, use it in levels</small></div></div>
   <div class="spacer"></div>
-  <span id="status" class="pill">Loading…</span>
+  <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
 </header>
 <main class="as">
   <aside id="asLeft">
@@ -79,7 +96,7 @@ pre.snip{background:#0e1016;border:1px solid var(--line);border-radius:6px;paddi
         <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option></select>
       </span>
     </div>
-    <div id="view"><canvas id="cv" tabindex="0" aria-label="Mesh preview (drag to rotate, wheel to zoom)"></canvas><canvas id="tcv" aria-label="Texture preview"></canvas></div>
+    <div id="view"><div id="stageEmpty" hidden></div><canvas id="cv" tabindex="0" aria-label="Mesh preview (drag to rotate, wheel to zoom)"></canvas><canvas id="tcv" aria-label="Texture preview"></canvas></div>
     <div id="info">Add an OBJ or PNG to start.</div>
   </section>
   <aside id="asRight">
@@ -88,7 +105,7 @@ pre.snip{background:#0e1016;border:1px solid var(--line);border-radius:6px;paddi
     <h3 class="sec">Checks</h3>
     <div id="checks" class="note">Nothing to check yet.</div>
     <h3 class="sec">Build</h3>
-    <div class="row2"><button class="primary" id="buildBtn">Build package</button><label class="note"><input type="checkbox" id="seedOn"> repeatable (seed)</label></div>
+    <div class="row2" id="buildRow"><button class="primary" id="buildBtn">Build package</button><label class="note"><input type="checkbox" id="seedOn"> repeatable (seed)</label></div>
     <div id="buildOut" class="note"></div>
     <div class="lst" id="lBuilds" style="max-height:170px"></div>
     <h3 class="sec">Use in a level</h3>
@@ -98,7 +115,7 @@ pre.snip{background:#0e1016;border:1px solid var(--line);border-radius:6px;paddi
     <div id="install" class="note"></div>
   </aside>
 </main>
-<div id="veil">Working…</div>
+<div id="veil" role="status"><span class="ui-spinner" aria-hidden="true"></span>Working…</div>
 <div id="toast"></div>
 <script src="assets-render.js"></script>
 <script src="assets-page.js"></script>

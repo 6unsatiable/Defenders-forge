@@ -1,4 +1,4 @@
-# Custom assets and art (tool page **Assets**)
+# Custom assets and art
 
 Bring your own **meshes** (Wavefront OBJ) and **textures** (PNG) into Dungeon Defenders content. The tool converts them into the game's own object types, builds a package, and lets generated maps (level editor) use them as props.
 

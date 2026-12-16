@@ -5,13 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Defender's Forge — Dungeon Defenders mod tool</title>
 <link rel="stylesheet" href="style.css">
+<style>
+header button{white-space:nowrap}
+@media(max-width:1000px){header{flex-wrap:wrap;row-gap:6px}}
+/* tablet: the item list stays on the left; the preview and the property panel stack in the right column */
+@media(max-width:1000px) and (min-width:761px){
+  main{grid-template-columns:230px minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)}
+  #library{grid-row:1/3}
+  #inspector{grid-column:2;border-left:none;border-top:1px solid var(--line);min-width:0}
+  #stage{min-width:0}
+}
+#inspector .ui-empty{margin:auto}
+</style>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
   <div class="brand"><span class="gem"></span><div><b>Defender's Forge</b><small>Dungeon Defenders mod tool</small></div></div>
   <div class="spacer"></div>
-  <span id="status" class="pill">Loading…</span>
+  <span id="status" class="pill" role="status">Loading…</span>
   <button id="liveBtn" class="ghost" title="Send changes into the running game as you make them">Live: off</button>
   <button id="rulesBtn" class="ghost" title="About the old ini multipliers">Game rules</button>
   <button id="importBtn" class="ghost" title="Load a mod file">Import</button>
@@ -44,7 +56,7 @@
     <div id="card" hidden></div>
   </section>
 
-  <aside id="inspector"><div class="empty">Nothing selected</div></aside>
+  <aside id="inspector" aria-label="Item properties"><div class="empty ui-empty compact"><h3>Nothing selected</h3><p>Pick an item on the left to edit its stats, name and colours.</p></div></aside>
 </main>
 <dialog id="rules"></dialog>
 <div id="toast"></div>

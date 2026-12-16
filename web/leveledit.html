@@ -10,7 +10,7 @@ header{flex-wrap:wrap;row-gap:6px}.brand{white-space:nowrap}
 main.le{grid-template-columns:268px minmax(0,1fr) 400px}
 main.le>aside,main.le>section{min-height:0;min-width:0}
 #leTools{border-right:1px solid var(--line);padding:10px 12px;gap:8px;overflow-y:auto}
-#leTools h3,#leInsp h3{font:700 12px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:8px 0 2px}
+#leTools h3,#leInsp h3{font:700 12px var(--font-ui,"Segoe UI",sans-serif);text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:8px 0 2px}
 .le-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .le-tool{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;font-size:11px;border-radius:8px;line-height:1.15}
 .le-tool b{font-size:15px;font-weight:600}
@@ -79,6 +79,23 @@ dialog.le-dlg .le-row{margin-top:12px;justify-content:flex-end}
   #leInsp{border-left:0;border-top:1px solid var(--line);overflow:visible}
   #leTab{overflow:visible}
 }
+.le-tool{transition:border-color var(--dur-1,.12s),background var(--dur-1,.12s),color var(--dur-1,.12s)}
+.le-tool:hover{border-color:var(--gold2)}
+.le-item{transition:background var(--dur-1,.12s)}
+.le-item:focus-visible,.le-tabs button:focus-visible,.le-issue:focus-visible{outline:2px solid var(--focus,#e8b455);outline-offset:-2px}
+#cv:focus-visible{outline:2px solid var(--focus,#e8b455);outline-offset:-3px}
+#leTools .ui-empty{padding:14px 6px}
+@media (max-width:760px){
+  header button{padding:4px 10px;font-size:12px}
+  header .spacer{display:none}
+  main.le #leStage{order:1}main.le #leTools{order:2;max-height:none;overflow:visible}main.le #leInsp{order:3}
+  #leWrap{min-height:380px}
+  #leTop{gap:4px}
+  #leBar{gap:8px 12px}
+}
+#leTools .ui-empty h3{font:700 14px var(--font-display,Georgia,serif);text-transform:none;letter-spacing:0;color:var(--text-hi,#f3f1ea);margin:0}
+#leTools .ui-empty-icon{display:none}
+#leTools>*{flex-shrink:0}
 </style>
 <script src="/nav.js" defer></script>
 </head>
@@ -86,7 +103,7 @@ dialog.le-dlg .le-row{margin-top:12px;justify-content:flex-end}
 <header>
   <div class="brand"><span class="gem"></span><div><b>Level editor</b><small id="sub">Paint a map, check it, build it</small></div></div>
   <div class="spacer"></div>
-  <span id="status" class="pill">Loading…</span>
+  <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
   <button id="undo" class="ghost" title="Undo (Ctrl+Z)" disabled>Undo</button>
   <button id="redo" class="ghost" title="Redo (Ctrl+Y)" disabled>Redo</button>
   <button id="saveLevel" title="Save the level to the editor library (data\leveledit\levels)">Save level</button>
@@ -126,10 +143,10 @@ dialog.le-dlg .le-row{margin-top:12px;justify-content:flex-end}
   </section>
   <aside id="leInsp">
     <div class="le-tabs" id="leTabs" role="tablist"></div>
-    <div id="leTab"></div>
+    <div id="leTab" role="tabpanel" tabindex="-1"></div>
   </aside>
 </main>
-<dialog class="le-dlg" id="dlg"><h3 id="dlgTitle" style="color:var(--gold);font:700 15px Georgia,serif"></h3><div id="dlgBody"></div><div class="le-row"><button id="dlgNo">Cancel</button><button id="dlgYes" class="primary">OK</button></div></dialog>
+<dialog class="le-dlg" id="dlg"><h3 id="dlgTitle" style="color:var(--gold);font:700 15px var(--font-display,Georgia,serif)"></h3><div id="dlgBody"></div><div class="le-row"><button id="dlgNo">Cancel</button><button id="dlgYes" class="primary">OK</button></div></dialog>
 <div id="toast"></div>
 <script src="leveledit-core.js"></script>
 <script src="leveledit-page.js"></script>

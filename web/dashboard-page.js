@@ -6,7 +6,9 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
   return e;
 };
+const whenForge = fn => { const F = (window.Forge = window.Forge || {}); if (!F.loaded && !F._q) { F._q = []; F.ready = f => { F._q.push(f); }; } F.ready(fn); }; // runs once the shared UI script (ui.js) is ready
 function toast(msg, bad) {
+  if (window.Forge && Forge.loaded) return Forge.toast(msg, bad ? 'bad' : 'ok');
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3000);
@@ -90,10 +92,12 @@ function render(s) {
   for (const [id, v] of [['god', d.god], ['chaos', d.chaos], ['boss', d.boss]]) { const c = $('#' + id); if (document.activeElement !== c && !c.dataset.busy) c.checked = !!v; }
 }
 
+const markIdle = () => { for (const b of document.querySelectorAll('.big')) b.classList.toggle('idle', b.textContent.trim() === '-'); };
+markIdle();
 async function poll() {
   if (busy) return;
   busy = true;
-  try { last = await api('/api/dashboard?build=' + build); render(last); }
+  try { last = await api('/api/dashboard?build=' + build); render(last); markIdle(); }
   catch (e) { setPill('#pLive', 'Tool: ' + e.message, 'bad'); }
   finally { busy = false; }
 }
@@ -146,3 +150,6 @@ $('#sendBuilds').onclick = async () => {
 loadBuilds();
 poll();
 setInterval(poll, 500);
+whenForge(f => {
+  f.registerCommand({ id: 'db-allow', title: 'Dashboard: allow or lock the controls', group: 'Dashboard', run: () => $('#allow').click() });
+});

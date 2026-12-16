@@ -1,4 +1,4 @@
-# Map generator: JSON level schema
+# Map file format (JSON level schema)
 
 `server/mapgen` turns a small JSON description into a **new Dungeon Defenders map package** (`DD_<id>.upk`, UE3 v679, uncompressed).
 It is a prototype. Offline the output re-parses, references resolve and the navigation graph connects every spawn to the crystal. **In the real game (2026-12-15, 32 and 64-bit) the

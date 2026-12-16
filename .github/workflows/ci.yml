@@ -30,6 +30,13 @@ jobs:
           node tests/devtools-tests.js "$W/devtools"
           node tests/dashboard-tests.js "$W/dashboard"
 
+      - name: README, community files and issue forms are consistent
+        run: node assets/check-links.js
+
+      - name: Release script builds (dry run into a temp dir)
+        shell: bash
+        run: node scripts/make-release.js --out "${RUNNER_TEMP}/forge-release" --verify
+
       - name: Documentation builds and links are valid
         run: node docs/build-docs.js --check --out "${{ runner.temp }}/docs-site"
 

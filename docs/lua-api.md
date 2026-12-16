@@ -61,7 +61,7 @@ Stored data lives in `ForgeMods\data\<mod>-<name>.lua`: numbers, text, booleans 
 
 ## Structs and lists (`Structs=1`)
 
-Off by default; see the Structs section of `MODDING.md` for the complete rules. With it on, struct properties give live
+Off by default in a fresh `forge.ini` (the starter package switches it on); see the Structs section of `MODDING.md` for the complete rules. With it on, struct properties give live
 handles, `obj:array("List")` gives list handles, and `forge.callx` returns out parameters. It is experimental until
 verified on your build.
 
@@ -77,7 +77,7 @@ F2 to F5 carry the unused commands `ControlEmulatorPlayer1` to `4`; hook one and
 ## Multiplayer
 
 `ForgeNet` (from `forgenet.lua`) tells you if you are the host. God mode style changes should only touch your own hero
-(`ForgeNet.isLocalPawn`). Real host/join has not been tested.
+(`ForgeNet.isLocalPawn`). Hosting and joining were tested with two game windows on one PC; see [Multiplayer](multiplayer.md).
 
 ## Safety limits
 
@@ -86,6 +86,10 @@ F2 to F5 carry the unused commands `ControlEmulatorPlayer1` to `4`; hook one and
 * A hook that raises an error 20 times is switched off.
 * If the loader does not recognise the game build, it turns itself off.
 * Do not write to lists or text every frame: text and removed list items are not freed.
+
+## Settings, menu and events
+
+Options your players can change belong in `forge.settings.declare`: see [Settings](ref-settings.md). To add a page or a hotkey to the in-game menu see [In-game menu](ref-menu.md). Known-good hook names and the run events are in [Events and hooks](ref-events.md).
 
 ## Logging and debugging
 

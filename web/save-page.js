@@ -21,10 +21,25 @@ const LEVELS = { BLOCK: 'Blocks writing', FIX: 'Repaired on write', WARN: 'Warni
 let save = null, templates = new Map(), selected = null;
 let changes = new Map(), gifts = [];
 
+// Toasts, dialogs and empty states come from the shared design system (ui.js, loaded by nav.js); plain fallbacks keep the page usable without it.
 function toast(msg, bad) {
-  const t = $('#toast');
+  if (window.Forge && Forge.toast) return Forge.toast(msg, bad ? 'bad' : 'ok');
+  const t = $('#toast'); if (!t) return;
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
+}
+function ask(message, title, label, danger) {
+  if (window.Forge && Forge.confirm) return Forge.confirm({ title: title || 'Are you sure?', message, confirmLabel: label || 'Continue', danger: !!danger });
+  return Promise.resolve(confirm(message));
+}
+function whenUI(cb) {
+  const ok = () => window.Forge && Forge.loaded;
+  if (ok()) return cb();
+  const t0 = Date.now(), t = setInterval(() => { if (ok() || Date.now() - t0 > 3000) { clearInterval(t); cb(); } }, 25);
+}
+function emptyState(o) {
+  if (window.Forge && Forge.empty) return Forge.empty(o);
+  const d = document.createElement('div'); d.className = 'empty'; d.textContent = o.title + (o.text ? '. ' + o.text : ''); return d;
 }
 async function api(url, body) {
   const res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
@@ -45,14 +60,15 @@ function status() {
 }
 
 function row(key, name, sub, icon, level) {
-  return el('div', { className: 'row' + (selected === key ? ' sel' : ''), onclick: () => { selected = key; render(); } },
+  return el('div', { className: 'row' + (selected === key ? ' sel' : ''), onclick: () => { selected = key; render(); if (window.matchMedia && matchMedia('(max-width: 760px)').matches) document.querySelector('#editor').scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
     el('img', { src: icon ? '/api/icon?ref=' + icon : 'data:,', alt: '', loading: 'lazy' }),
     el('div', { className: 't' }, el('div', { textContent: name }), el('small', { textContent: sub })),
     level ? el('span', { className: 'badge ' + level.toLowerCase(), textContent: level, title: LEVELS[level] }) : null);
 }
 
 function renderList() {
-  if (!save?.found) return $('#list').replaceChildren(el('div', { className: 'note', textContent: 'No save found. Play until the game saves, then press Reload.' }));
+  if (!save) return $('#list').replaceChildren(...(window.Forge && Forge.skeleton ? [Forge.skeleton.list(5)] : [el('div', { className: 'note', textContent: 'Loading your save…' })]));
+  if (!save.found) return $('#list').replaceChildren(el('div', { className: 'note', textContent: 'No hero save found yet.' }), el('div', { className: 'note', textContent: 'Start the game and let it save once (finish a map or quit to the menu), then press Reload.' }));
   const nodes = [];
   const issues = save.issues || [];
   if (issues.length) {
@@ -124,7 +140,7 @@ function group(title, nodes) {
 function render() {
   renderList(); status();
   const box = $('#editor');
-  if (!selected || !save?.found) return box.replaceChildren(el('div', { className: 'empty', textContent: 'Pick a hero or item' }));
+  if (!selected || !save?.found) return box.replaceChildren(!save ? emptyState({ icon: 'scroll', title: 'Loading your save…', compact: true }) : !save.found ? emptyState({ icon: 'shield', title: 'No hero save yet', text: 'Play until the game saves once (finish a map or quit to the menu), then press Reload. Nothing here changes your save until you press Write to save.', actions: [{ label: 'Reload', primary: true, onClick: () => $('#reload').click() }] }) : emptyState({ icon: 'gem', title: 'Pick a hero or an item', text: 'Choose one on the left to edit its stats, or use Give me an item to add something new to your item box.', actions: [{ label: 'Give me an item', primary: true, onClick: () => $('#giveBtn').click() }] }));
   const kind = selected[0], id = +selected.slice(1);
   const entry = kind === 'h' ? save.heroes[id] : kind === 'i' ? save.items[id] : gifts[id];
   if (!entry) { selected = null; return render(); }
@@ -200,7 +216,7 @@ function render() {
     nodes.push(group('Colors (experimental)', ['PrimaryColorOverride', 'SecondaryColorOverride'].map(n => f(n))));
     if (kind === 'g') nodes.push(el('button', { textContent: 'Remove from list', onclick: () => { gifts.splice(id, 1); selected = null; render(); } }));
   }
-  box.replaceChildren(...nodes);
+  box.replaceChildren(...nodes.filter(Boolean)); // issueList() is null when there are no issues
 }
 
 // ---------- give ----------
@@ -235,13 +251,13 @@ async function run(button, fn) {
   document.querySelector('main').inert = false;
   button.disabled = false; status();
 }
-$('#reload').onclick = e => run(e.target, async () => { if (!pending() || confirm('Drop your unsaved changes?')) await load(); });
+$('#reload').onclick = e => run(e.target, async () => { if (!pending() || await ask('Your unsaved changes on this page will be lost.', 'Drop your unsaved changes?', 'Drop changes', true)) await load(); });
 // Writes; problems the user may accept are confirmed first, automatic repairs are reported.
 async function writeSave(extra = {}) {
   const body = { version: save.version, changes: [...changes.values()], give: gifts, ...extra };
   let r;
   try { r = await api('/api/save', body); } catch (e) {
-    if (!e.data?.overridable || !confirm(e.message + '\n\nWrite anyway?')) throw e;
+    if (!e.data?.overridable || !(await ask(e.message + '\n\nThe save is backed up first, and "Undo last save" puts it back.', 'Write anyway?', 'Write anyway'))) throw e;
     r = await api('/api/save', { ...body, override: true });
   }
   await load();
@@ -250,7 +266,7 @@ async function writeSave(extra = {}) {
 }
 $('#save').onclick = e => run(e.target, () => writeSave());
 $('#undo').onclick = e => run(e.target, async () => {
-  if (!confirm('Put your save back to how it was before the last write? Progress made since then is lost.')) return;
+  if (!(await ask('Put your save back to how it was before the last write? Progress made since then is lost.', 'Undo the last save?', 'Undo last save', true))) return;
   await api('/api/save/undo', {});
   await load();
   toast('Previous save restored.');
@@ -311,7 +327,7 @@ async function syncRun(btn, body) {
     let r;
     try { r = await api('/api/sync', body); }
     catch (e) {
-      if (e.data?.overridable !== 'loss' || !confirm(e.message + '\n\n' + (e.data.issues || []).join('\n') + '\n\nContinue anyway? Both builds are backed up first, and "Undo last sync" puts them back.')) throw e;
+      if (e.data?.overridable !== 'loss' || !(await ask(e.message + '\n\n' + (e.data.issues || []).join('\n') + '\n\nBoth builds are backed up first, and "Undo last sync" puts them back.', 'Continue anyway?', 'Continue'))) throw e;
       r = await api('/api/sync', { ...body, acceptLoss: true });
     }
     toast(r.action === 'none' ? r.reason : `Synced (${r.action === 'merge' ? 'merged' : 'copied ' + r.from + '-bit over ' + (r.from === '32' ? '64' : '32') + '-bit'}), ${r.files.length} file${r.files.length === 1 ? '' : 's'} written and checked. Backup: ${r.backup || '-'}`);
@@ -324,7 +340,7 @@ async function syncUndo(btn) {
   try {
     try { await api('/api/sync/undo', {}); }
     catch (e) {
-      if (e.data?.overridable !== 'changed' || !confirm(e.message + '\n\n' + (e.data.issues || []).join('\n') + '\n\nUndo anyway and lose that progress?')) throw e;
+      if (e.data?.overridable !== 'changed' || !(await ask(e.message + '\n\n' + (e.data.issues || []).join('\n') + '\n\nThat progress will be lost.', 'Undo anyway?', 'Undo anyway', true))) throw e;
       await api('/api/sync/undo', { force: true });
     }
     toast('Last sync undone; the saves are back as they were.');
@@ -336,6 +352,8 @@ $('#syncBtn').onclick = async () => { try { await syncRefresh(); $('#sync').show
 // a hint on the button when the two builds differ
 api('/api/sync').then(syncHint).catch(() => {});
 window.onbeforeunload = e => { if (pending()) e.preventDefault(); };
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!$('#save').disabled) $('#save').click(); } });
+whenUI(() => { if (window.Forge && Forge.registerShortcut) Forge.registerShortcut({ keys: ['Ctrl', 'S'], label: 'Write changes to the save', group: 'This page' }); if (!pending()) render(); });
 
 (async () => {
   try {

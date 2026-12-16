@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question or show your setup
+    url: https://github.com/6unsatiable/Defenders-forge/discussions
+    about: Questions, ideas and show-and-tell belong in Discussions (if it is not enabled yet, use the Question form).
+  - name: Report a security problem privately
+    url: https://github.com/6unsatiable/Defenders-forge/security/advisories/new
+    about: Please do not file vulnerabilities as public issues. See SECURITY.md.
+  - name: Troubleshooting guide
+    url: https://github.com/6unsatiable/Defenders-forge/blob/main/docs/troubleshooting.md
+    about: Most install and "the game does not start" problems are answered here.

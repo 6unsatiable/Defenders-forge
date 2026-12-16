@@ -9,6 +9,7 @@
 <script src="/nav.js" defer></script>
 </head>
 <body class="docsPage">
+<a class="skipLink" href="#content">Skip to the page</a>
 <header>
   <div class="brand"><span class="gem"></span><div><b>Docs</b><small id="sub">Guides, Lua API and cookbook</small></div></div>
   <div class="spacer"></div>
@@ -38,10 +39,11 @@
 
 <div class="docsLayout">
   <nav id="nav" aria-label="Documentation pages"></nav>
-  <main id="content" tabindex="-1"><p class="muted">Loading…</p></main>
+  <main id="content" tabindex="-1" aria-live="polite"><p class="muted">Loading…</p></main>
   <aside id="toc" aria-label="On this page"></aside>
 </div>
 <script src="/api/docs/md.js"></script>
 <script src="docs-page.js"></script>
+<script src="docs-extra.js"></script>
 </body>
 </html>

@@ -428,6 +428,36 @@ whether it is an update or an older version. Packages can be uninstalled again; 
   difficulty, load it), **Mod settings** (every mod's declared settings, adjusted live and saved to `settings.ini`, with a reset row),
   and more. Other mods can add pages with `ForgeMenu.page("Title", function() return { {label=function() return "x" end, enter=function() end, left=..., right=..., hint=function() return "help" end} } end)`;
   `ForgeMenu.isOpen()`, `ForgeMenu.setOpen(bool)`, `ForgeMenu.state()` and `ForgeMenu.flash(text)` also exist.
+  **Look and feel (2026-12-16 polish round).** Title bar with a page icon, a breadcrumb (`Forge menu > Mod settings > Damage meter`) and a Back button; the panel fades in and
+  out and pages slide a little (setting `fade`); a selected row has a bar and a lit background, the rows hold their name on the left and the value on the right (a switch is a
+  small ON / OFF pill, a number a `<` `>` pair with a bar under the value that you can click or drag, a choice a `<` `>` pair, a key a key cap, a sub page a `>`); a value that
+  differs from its default is drawn in the title colour; section headings (the `group` of a declared setting) are skipped by the cursor; a scroll bar with arrows and a
+  "1-12 of 31" counter appear on long pages; long text is cut with `...` (the full text is in the hint line); a help footer shows the **current** key bindings (taken from Key bindings, so
+  a rebound key shows up; setting `keyhelp`); the first time the menu opens a short welcome card shows (setting `welcome` turns itself off, Help and tips brings it back);
+  the menu sizes itself to the screen (fewer rows on a small one, at least 1.0 times the base text size). Pages: **HUD layout** (below), **Help and tips**, **More** now in groups
+  (Gameplay, Loot and building, Screen, Together, Tools) with a one-line description each. Colour themes `gold`, `ocean` and `crimson` carry more colours now (`head`, `on`, `off`, `dim`,
+  `good`, `bad`); the status panel, the run line and every other overlay take the theme colours.
+  Row fields (all optional except `label`): `kind` (`"bool"`, `"num"`, `"enum"`, `"key"`, `"action"`, `"info"`), `name` and `value` (functions), `on`, `frac` and `setFrac(f)` (a number bar),
+  `header = "Section"` (a heading row), `chev = true` (a `>` arrow), `modified`, `danger = true`. Without them the menu splits a label at its last `": "` into name and value and guesses the kind
+  (`on` / `off` / `yes` / `no` become a pill), so every existing page looks right unchanged. `ForgeMenu.page("Title", build, { group = "Gameplay", info = "one line" })`
+  puts a page into a group of the More page; without it the page lands under "Other" (the groups of the built-in pages are in `PAGE_META`). `ForgeMenu.goto_("ms:damagemeter")` jumps to a page.
+* **HUD layout** (`HudLayout` in `forgemenu.lua`, Forge menu > HUD layout). The game's own HUD fills the top left ("Next enemies"), the top right (wave and units), the hotbar and the bottom right,
+  so overlays placed by fixed numbers used to overlap each other (status panel, efficiency overlay, damage meter, run line, run modifiers and the PvP panel all sat between y = 200 and 400).
+  Now every on-screen panel of the mods asks for its place once per frame: `local x, y = HudLayout.place(id, nsc, canvasW, canvasH, boxW, boxH, freeX, freeY)` (canvas pixels; `nsc` is
+  `GetNudgedScaleTo768(0.5)`; the box is what you are about to draw; `freeX, freeY` is where your own position settings would put it) and draw there. In **stack** mode (default) the
+  panels that are on screen are lined up without overlap in four zones: the left column under "Next enemies" (wave preview, status panel, efficiency overlay, damage meter, run line; a
+  second column starts when the first is full), the bottom left above the hotbar (mana and cooldowns), the centre top (notice, spectator line, boss banner, custom boss bar, toasts, wave summary,
+  moved aside when a second left column reaches under them) and the right column below the game's wave panel (minimap, run modifiers, PvP-lite panel). A panel that stops drawing frees its
+  place after 0.4 s. In **free** mode the mod's own position settings (`x`, `y`, `corner` ...) are used. Both modes add the shift (`<id>_dx`, `<id>_dy`, pixels at 1024 x 768) from the
+  HUD layout page, which also shows each panel's size setting and on / off switch; while the page is open every enabled panel is drawn as a labelled box at the place it would take
+  (so you can arrange panels that have nothing to show yet) and the menu panel moves to the bottom of the screen. Settings: `[hudlayout]` (`<id>_mode`, `<id>_dx`, `<id>_dy`, written by the
+  menu; they are declared in a loop, so the tool's Settings page does not list them). Without `forgemenu.lua` (or an old one) `HudLayout` is nil and a mod falls back to its own position
+  (`if HudLayout then ... end`). Ids: `wave`, `status`, `eff`, `meter`, `rogue`, `mana`, `notice`, `spectate`, `banner`, `bossbar`, `toast`, `summary`, `minimap`, `runmods`, `pvp`;
+  `HudLayout.widgets()` lists them, `HudLayout.positions()` the last computed boxes, `HudLayout.measure(canvas, text, scale)` the width of a text (the canvas' `TextSize`, cached),
+  `HudLayout.reset(id)`. `ForgeMenu.flash(text)` shows as a notice in the centre top while the menu is closed. Offline test: `node tests/menu-tests.js` (every page at four screen sizes, keys,
+  rebinding, welcome card, fade, themes, panel stacking and the game's HUD zones, against a fake canvas; needs a Lua 5.4 interpreter).
+* Cost: the menu draws about 140 canvas calls on a short page and about 250 on a settings page (about 2 and 3 to 6 ms per frame while it is open, nothing while it is closed; the canvas' text
+  routine is the expensive part, about 50 microseconds per call); `S.declared()` costs 3 ms and is cached for 2 s.
 * Item box from Lua: `local box = hm:array("ItemBoxEquipments")` (hm from `forge.call(pc, "GetHeroManager")`), then `box[i]:get/set(...)`, `box:remove(i)`.
   Changes are saved with the hero when the game saves.
 * The **Run mods**, **Loot filter** and **Defense layout** pages are under More (sections below).

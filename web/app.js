@@ -51,10 +51,25 @@ let colorPick = [0, 0], filterText = '';
 const viewer = new Viewer($('#gl'));
 const openState = {};
 
+// Toasts, dialogs and empty states come from the shared design system (ui.js, loaded by nav.js); plain fallbacks keep the page usable without it.
 function toast(msg, bad) {
-  const t = $('#toast');
+  if (window.Forge && Forge.toast) return Forge.toast(msg, bad === true ? 'bad' : bad ? bad : 'ok');
+  const t = $('#toast'); if (!t) return;
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 6000 : 3000);
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
+}
+function ask(message, title, label, danger) {
+  if (window.Forge && Forge.confirm) return Forge.confirm({ title: title || 'Are you sure?', message, confirmLabel: label || 'Continue', danger: !!danger });
+  return Promise.resolve(confirm(message));
+}
+function whenUI(cb) {
+  const ok = () => window.Forge && Forge.loaded;
+  if (ok()) return cb();
+  const t0 = Date.now(), t = setInterval(() => { if (ok() || Date.now() - t0 > 3000) { clearInterval(t); cb(); } }, 25);
+}
+function emptyState(o) {
+  if (window.Forge && Forge.empty) return Forge.empty(o);
+  const d = document.createElement('div'); d.className = 'empty'; d.textContent = o.title + (o.text ? '. ' + o.text : ''); return d;
 }
 async function api(url, body) {
   const res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
@@ -88,7 +103,7 @@ function renderList() {
   const q = $('#search').value.trim().toLowerCase();
   const shown = items.filter(i => (cat === 'all' || (cat === 'modded' ? edited.has(i.path) : i.category === cat)) &&
     (!q || (i.name + ' ' + i.path).toLowerCase().includes(q)));
-  $('#list').replaceChildren(...shown.map(i => {
+  $('#list').replaceChildren(...(shown.length ? [] : [emptyState({ icon: 'search', compact: true, title: cat === 'modded' && !q ? 'No edits yet' : 'No items match', text: cat === 'modded' && !q ? 'Items you change show up here.' : 'Try a different word, or show all categories.', actions: [{ label: 'Clear search and filters', onClick: () => { $('#search').value = ''; cat = 'all'; renderList(); $('#search').focus(); } }] })]), ...shown.map(i => {
     const row = el('div', { className: 'row' + (current === i.ref ? ' sel' : ''), onclick: () => select(i.ref) },
       el('img', { loading: 'lazy', src: i.hasIcon ? '/api/icon?ref=' + i.ref : 'data:,', alt: '' }),
       el('div', { className: 't' }, el('div', { textContent: i.name }), el('small', { textContent: i.path.split('.').pop(), title: i.path })),
@@ -336,7 +351,7 @@ const heroSafe = fn => c => { const n = fn(c); return [...n.slice(0, 3).map(x =>
 // One colour with picker and brightness; brightness above 1 is what makes things glow.
 function colorLine(obj, text, value, path, preview, limit) {
   const max = Math.max(...value.slice(0, 3));
-  const picker = el('input', { type: 'color', value: toHex(max > 1 ? scaled(value, 1 / max) : value) });
+  const picker = el('input', { type: 'color', title: 'Pick a colour',  value: toHex(max > 1 ? scaled(value, 1 / max) : value) });
   const start = limit ? Math.min(limit, max > 1 ? max : 1) : max > 1 || max < 0 ? max : 1;
   const power = el('input', { type: 'number', step: limit ? 0.1 : 0.5, min: limit ? 0 : undefined, max: limit, value: +start.toFixed(2), title: limit ? `Brightness, 0 to ${limit}. Above 1 glows.` : 'Brightness. Above 1 glows.' });
   const apply = () => {
@@ -479,6 +494,8 @@ function field(obj, p, path, text) {
     control(obj, p, path),
     el('button', { className: 'undo', textContent: '↺', title: 'Undo this change', onclick: () => revert(obj, key) }));
   f.dataset.key = key;
+  const nm = text || label(p.name); // every control gets its row label as an accessible name
+  f.querySelectorAll('input, textarea, select').forEach(c => c.setAttribute('aria-label', nm));
   return f;
 }
 
@@ -513,6 +530,7 @@ function statRows(obj) {
     const slider = el('input', { type: 'range', min: -50, max: Math.max(500, p.value), value: p.value });
     slider.oninput = () => { number.value = slider.value; change(obj, path, +slider.value, { delay: 60 }); };
     number.addEventListener('input', () => slider.value = number.value);
+    slider.setAttribute('aria-label', name + ' (slider)');
     f.querySelector('.control').prepend(slider);
     return f;
   });
@@ -526,7 +544,7 @@ function colorRows(obj) {
     const title = slot ? 'Secondary' : 'Primary';
     if (!list?.length) return el('div', { className: 'note', textContent: title + ': this item has no color list.' });
     const sel = Math.min(colorPick[slot], list.length - 1);
-    const picker = el('input', { type: 'color', value: toHex(list[sel]) });
+    const picker = el('input', { type: 'color', title: 'Pick a colour',  value: toHex(list[sel]) });
     const intensity = el('input', { type: 'number', step: 0.1, min: 0.1, value: +Math.max(1, ...list[sel].slice(0, 3)).toFixed(2), title: 'Glow: values above 1 are brighter than white' });
     intensity.style.width = '62px';
     const apply = all => {
@@ -669,17 +687,18 @@ async function action(button, fn) {
   button.disabled = false;
 }
 $('#install').onclick = e => action(e.target, async () => {
-  toast('Writing the game files…');
-  setStatus(await api('/api/install', {}));
+  const writing = toast('Writing the game files…', 'info');
+  try { setStatus(await api('/api/install', {})); } finally { if (writing && writing.close) writing.close(); }
   toast('Applied. Start the game to see your changes.');
 });
 $('#restore').onclick = e => action(e.target, async () => {
+  if (!(await ask('The shipped game files are put back. Your edits stay saved in the tool, so you can apply them again.', 'Restore the original game?', 'Restore original', true))) return;
   setStatus(await api('/api/restore', {}));
   toast('Original game files restored. Your edits are still saved here.');
 });
 $('#revertAll').onclick = e => action(e.target, async () => {
   cancel();
-  if (!confirm('Discard every edit? (Game files change only when you press Apply or Restore.)')) return;
+  if (edited.size && !(await ask('Every edit you made is dropped. The game files change only when you press Apply to game or Restore original game.', 'Discard every edit?', 'Discard edits', true))) return;
   setStatus(await api('/api/revert', { all: true }));
   renderList(); if (current) select(current);
 });
@@ -711,7 +730,7 @@ $('#importBtn').onclick = () => $('#importFile').click();
 $('#importFile').onchange = e => action($('#importBtn'), async () => {
   const file = e.target.files[0];
   e.target.value = '';
-  if (!file || (edited.size && !confirm('Replace your current edits with this mod file?'))) return;
+  if (!file || (edited.size && !(await ask('The mod file replaces the edits you have now. Export first if you want to keep them.', 'Replace your current edits?', 'Replace edits', true)))) return;
   setStatus(await api('/api/import', JSON.parse(await file.text())));
   renderList(); if (current) select(current);
   toast('Mod loaded');
@@ -732,3 +751,5 @@ $('#search').oninput = () => { $('#list').scrollTop = 0; renderList(); };
     if (first) select(first.ref);
   } catch (e) { toast(e.message, true); }
 })();
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#search').focus(); $('#search').select(); } });
+whenUI(() => { if (window.Forge && Forge.registerShortcut) Forge.registerShortcut({ keys: ['/'], label: 'Search items', group: 'This page' }); });

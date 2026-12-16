@@ -1,11 +1,22 @@
 name: Bug report
 description: Something in the editor, the loader or a bundled mod does not work
-labels: [bug]
+title: "[Bug]: "
+labels: [bug, needs-triage]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. Please do not attach game files or saves that you do not own the right to share.
+        Thanks for taking the time. A good report gets fixed faster.
+        **Please do not attach game files, saves you do not own, or anything that looks like a key.** For a security problem use the private route in SECURITY.md instead.
+  - type: checkboxes
+    id: precheck
+    attributes:
+      label: Before you post
+      options:
+        - label: I read docs/troubleshooting.md and searched existing issues.
+          required: true
+        - label: This is not about cracks, the launcher or copy protection (this project never touches them).
+          required: true
   - type: dropdown
     id: part
     attributes:
@@ -14,13 +25,22 @@ body:
         - Editor (items, heroes, rules)
         - My items (save editor / sync)
         - Mods page / packages
-        - Missions
-        - Live editing
+        - Workshop
+        - Missions / maps / level editor
+        - Live editing / Dashboard
+        - Play (multiplayer, Easy connect)
         - Loader (in-game Lua)
         - A bundled mod
+        - Executable (.exe) build
         - Docs
+        - Other
     validations:
       required: true
+  - type: input
+    id: mod
+    attributes:
+      label: Which mod (if a bundled mod)?
+      placeholder: damagemeter
   - type: dropdown
     id: build
     attributes:
@@ -32,8 +52,25 @@ body:
     id: version
     attributes:
       label: Tool version
-      description: The contents of the VERSION file
-      placeholder: "0.1.0"
+      description: The contents of the VERSION file.
+      placeholder: "0.6.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you run the tool?
+      options: ["Start Mod Tool.bat (Node.js)", "Prebuilt Windows executable", "Prebuilt Linux executable", "Other"]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Windows or Linux version, Node.js version (`node -v`), browser. No personal paths please.
+      placeholder: "Windows 11 23H2, Node 22.12, Edge 131"
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
@@ -51,5 +88,9 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: The end of `ForgeMods\forge.log`, a `crash-*.txt` report, or the black server window's text.
+      description: The end of `ForgeMods\forge.log`, a `crash-*.txt` report, the bug-report bundle from the Dev tools page, or the text of the black server window. Remove personal paths.
       render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else (screenshots, other mods installed)

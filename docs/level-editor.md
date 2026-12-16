@@ -1,4 +1,4 @@
-# Level editor (tool page **Level editor**)
+# Level editor
 
 A visual editor for **generated maps** (`server/mapgen`, schema in `docs/maps-schema.md`). You paint a top-down grid, place the crystal, the hero start, enemy spawns, the forge, a chest and props, see at once whether enemies can walk from every spawn to the crystal, build the `.upk`, and (with a guarded button) install it next to the stock maps. Open it from the navigation bar (**Level editor**, `http://localhost:8777/leveledit.html`).
 

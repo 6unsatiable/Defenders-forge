@@ -60,7 +60,7 @@ table.t input[type=text]{width:90px}
 .okbox{border:1px solid #285c39;background:#12241a;border-radius:9px;padding:8px 12px;color:var(--green)}
 .badbox{border:1px solid #6b2a2a;background:#2a1414;border-radius:9px;padding:8px 12px;color:var(--red)}
 .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
-@media(max-width:700px){.entry{grid-template-columns:22px 1fr}.entry .acts{grid-column:1/-1;justify-content:flex-start}header .brand small{display:none}#view{padding:12px}}
+@media(max-width:700px){.entry{grid-template-columns:22px 1fr}.entry .acts{grid-column:1/-1;justify-content:flex-start}header .brand small{display:none}#view{padding:12px}#tabbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#tabbar::-webkit-scrollbar{display:none}#tabbar button{flex:none;white-space:nowrap}}
 </style>
 <script src="/nav.js" defer></script>
 </head>
@@ -69,7 +69,7 @@ table.t input[type=text]{width:90px}
   <div class="brand"><span class="gem"></span><div><b>Save history &amp; setup</b><small id="sub">Snapshots, progress, rules presets, setup backup</small></div></div>
   <div class="spacer"></div>
   <span id="buildSwitch" class="seg" title="Which game build's save to show"><button data-build="32">32-bit</button><button data-build="64">64-bit</button></span>
-  <span id="status" class="pill">Loading…</span>
+  <span id="status" class="pill" role="status">Loading…</span>
 </header>
 <nav id="tabbar">
   <button data-tab="timeline">Timeline</button>
@@ -79,7 +79,7 @@ table.t input[type=text]{width:90px}
   <button data-tab="updates">Updates<span id="updN" class="n" hidden></span></button>
   <button data-tab="wizard">Setup wizard</button>
 </nav>
-<div id="view"></div>
+<div id="view" role="main" aria-live="polite"><div class="ui-faint" style="padding:24px;text-align:center">Loading…</div></div>
 <dialog id="ask"></dialog>
 <div id="toast"></div>
 <script src="history-page.js"></script>

@@ -1,0 +1,51 @@
+# Label set for the repository. Apply with the GitHub CLI, for example:
+#   gh label create "<name>" --color "<color>" --description "<text>" --force
+# (REPO-SETUP.md has a ready-made loop.) Colours are hex without #.
+- name: bug
+  color: d73a4a
+  description: Something does not work
+- name: enhancement
+  color: e8b455
+  description: New feature or improvement
+- name: mod
+  color: 62b0ff
+  description: A Lua mod or package submission
+- name: question
+  color: 8d91a3
+  description: How does this work?
+- name: needs-triage
+  color: fbca04
+  description: Not yet looked at by a maintainer
+- name: documentation
+  color: 0075ca
+  description: Docs, guides or README
+- name: good first issue
+  color: 6fd58a
+  description: A small, well-described task for newcomers
+- name: help wanted
+  color: 008672
+  description: Extra hands are welcome
+- name: loader
+  color: c8862f
+  description: In-game loader or Lua API
+- name: editor
+  color: 2a6bb8
+  description: Web editor or server
+- name: multiplayer
+  color: 5319e7
+  description: Hosting, joining, network
+- name: 64-bit
+  color: 1d76db
+  description: Only seen in the 64-bit game
+- name: 32-bit
+  color: 0e8a16
+  description: Only seen in the 32-bit game
+- name: needs-verification
+  color: d4c5f9
+  description: Works offline, not yet checked in the real game
+- name: wontfix
+  color: ffffff
+  description: Out of scope, for example anything touching copy protection
+- name: duplicate
+  color: cfd3d7
+  description: Already reported

@@ -10,7 +10,7 @@ header{flex-wrap:wrap;row-gap:6px}.brand{white-space:nowrap}.brand small{display
 main.we{grid-template-columns:260px minmax(0,1fr) 380px}
 main.we>aside,main.we>section{min-height:0;min-width:0}
 #weLib{border-right:1px solid var(--line);padding:12px;gap:8px;overflow-y:auto}
-#weLib h3,#weInsp h3,.we-sec h3{font:700 12px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:6px 0 2px}
+#weLib h3,#weInsp h3,.we-sec h3{font:700 12px var(--font-ui,"Segoe UI",sans-serif);text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:6px 0 2px}
 .we-btnrow{display:flex;gap:6px;flex-wrap:wrap}
 .we-btnrow button{padding:4px 10px;font-size:12px}
 #weLibList .row{content-visibility:visible}
@@ -28,7 +28,7 @@ main.we>aside,main.we>section{min-height:0;min-width:0}
 .we-wave.over{border-color:var(--gold);box-shadow:0 0 0 2px #e8b45533}
 .we-wave.bad{border-color:#6e2b2b}
 .we-wh{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer}
-.we-wh b{font:700 13px Georgia,serif;color:var(--gold)}
+.we-wh b{font:700 13px var(--font-display,Georgia,serif);color:var(--gold)}
 .we-wh span{color:var(--dim);font-size:11px;margin-left:auto}
 .we-wh .boss{color:var(--red)}
 .we-groups{flex:1;display:flex;flex-direction:column;gap:4px;padding:6px;min-height:80px}
@@ -80,6 +80,23 @@ dialog.we-dlg .we-btnrow{margin-top:12px;justify-content:flex-end}
   #weTab{overflow:visible}
   header{flex-wrap:wrap}
 }
+#weLibList .row{transition:background var(--dur-1,.12s)}
+.we-enemy{transition:border-color var(--dur-1,.12s),background var(--dur-1,.12s)}
+.we-wave{transition:border-color var(--dur-1,.12s),box-shadow var(--dur-1,.12s)}
+.we-add{transition:border-color var(--dur-1,.12s),color var(--dur-1,.12s)}.we-add:hover{border-color:var(--gold2);color:var(--gold)}
+.we-tabs button:focus-visible,.we-add:focus-visible,.we-wf button:focus-visible{outline:2px solid var(--focus,#e8b455);outline-offset:2px}
+#weLib .ui-empty{padding:18px 8px}
+.we-note{color:var(--faint,var(--dim))}
+@media (max-width:760px){
+  header button{padding:4px 10px;font-size:12px}
+  header .spacer{display:none}
+  .we-timeline{min-height:0}
+  .we-wave{width:158px}
+  #weCenter{padding:10px 10px 24px}
+}
+#weLib .ui-empty h3{font:700 14px var(--font-display,Georgia,serif);text-transform:none;letter-spacing:0;color:var(--text-hi,#f3f1ea);margin:0}
+#weLib .ui-empty{padding:10px 6px}#weLib .ui-empty-icon{display:none}
+#weLib{flex-shrink:0}
 </style>
 <script src="/nav.js" defer></script>
 </head>
@@ -87,7 +104,7 @@ dialog.we-dlg .we-btnrow{margin-top:12px;justify-content:flex-end}
 <header>
   <div class="brand"><span class="gem"></span><div><b>Wave editor</b><small id="sub">Build waves and missions</small></div></div>
   <div class="spacer"></div>
-  <span id="status" class="pill">Loading…</span>
+  <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
   <button id="undo" class="ghost" title="Undo (Ctrl+Z)" disabled>Undo</button>
   <button id="redo" class="ghost" title="Redo (Ctrl+Y)" disabled>Redo</button>
   <button id="saveScript" title="Save the wave script to the library (and copy it to the game, see Settings)">Save script</button>
@@ -131,7 +148,7 @@ dialog.we-dlg .we-btnrow{margin-top:12px;justify-content:flex-end}
   </section>
   <aside id="weInsp">
     <div class="we-tabs" id="weTabs" role="tablist"></div>
-    <div id="weTab"></div>
+    <div id="weTab" role="tabpanel" tabindex="-1"></div>
   </aside>
 </main>
 <div id="weTip"></div>

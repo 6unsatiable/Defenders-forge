@@ -1,4 +1,4 @@
-# Editor UI QA (2026-12-15)
+# Editor UI QA
 
 Offline QA of every editor page, run against the real server (`node server/server.js`) on a scratch copy of the game layout
 (`DD_GAME`, `DD_DATA` outside the game folder, `DD_IGNORE_RUNNING_GAME=1`) and driven in the built-in browser. The game was not started and

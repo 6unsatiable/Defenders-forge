@@ -10,11 +10,14 @@ const ui = Object.assign({ tab: 'items', q: '', cat: '', group: '', flag: '', so
 const saveUI = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { /* storage off */ } };
 let data = null, settings = null, plan = null, shown = 200, statusInfo = null;
 
+const whenForge = fn => { const F = (window.Forge = window.Forge || {}); if (!F.loaded && !F._q) { F._q = []; F.ready = f => { F._q.push(f); }; } F.ready(fn); }; // runs once the shared UI script (ui.js) is ready
 function toast(msg, bad) {
+  if (window.Forge && Forge.loaded) return Forge.toast(msg, bad ? 'bad' : 'ok');
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
 }
+
 async function api(url, body) {
   const res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
   const out = await res.json().catch(() => ({}));
@@ -23,6 +26,7 @@ async function api(url, body) {
 }
 const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
 function ask(title, lines, yes) {
+  if (window.Forge && Forge.loaded) { const body = el('div', {}, ...lines.map(l => el('p', { textContent: l }))); return Forge.confirm({ title, body, confirmLabel: yes, danger: /^(Discard|Reset|Write|Undo)/.test(yes) }); }
   const d = $('#ask');
   return new Promise(resolve => {
     const done = v => { d.close(); resolve(v); };
@@ -56,7 +60,7 @@ function updateSel() {
 const TABS = ['items', 'curves', 'compare', 'tune', 'settings'];
 function showTab(t) {
   ui.tab = TABS.includes(t) ? t : 'items'; saveUI();
-  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === ui.tab);
+  for (const b of document.querySelectorAll('#tabs button')) { const on = b.dataset.tab === ui.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
   for (const s of TABS) $('#tab-' + s).hidden = s !== ui.tab;
   guard(async () => {
     if (ui.tab === 'items') await loadItems();
@@ -70,7 +74,7 @@ function showTab(t) {
 // ---------------------------------------------------------------- items tab
 const COLS = [['name', 'Item'], ['group', 'Group'], ['level', 'Level', 1], ['score', 'Power', 1], ['ratio', 'vs median', 1], ['z', 'Deviation', 1], ['flag', 'Status']];
 function renderHead() {
-  $('#thead').replaceChildren(el('tr', {}, el('th', { className: 'nosort' }), ...COLS.map(([k, label, n]) => el('th', { className: n ? 'num' : '', textContent: label + (ui.sort === k ? (ui.dir > 0 ? ' ▲' : ' ▼') : ''), title: 'Sort', onclick: () => { ui.dir = ui.sort === k ? -ui.dir : (k === 'name' || k === 'group' ? 1 : -1); ui.sort = k; saveUI(); renderRows(); renderHead(); } }))));
+  $('#thead').replaceChildren(el('tr', {}, el('th', { className: 'nosort' }), ...COLS.map(([k, label, n]) => el('th', { className: n ? 'num' : '', textContent: label + (ui.sort === k ? (ui.dir > 0 ? ' ▲' : ' ▼') : ''), title: 'Sort', tabIndex: 0, ariaSort: ui.sort === k ? (ui.dir > 0 ? 'ascending' : 'descending') : 'none', onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.currentTarget.click(); } }, onclick: () => { ui.dir = ui.sort === k ? -ui.dir : (k === 'name' || k === 'group' ? 1 : -1); ui.sort = k; saveUI(); renderRows(); renderHead(); setTimeout(() => { const h = [...document.querySelectorAll('#thead th')].find(x => x.textContent.startsWith(label)); if (h && document.activeElement === document.body) h.focus(); }); } }))));
 }
 async function loadItems() {
   const o = {};
@@ -101,11 +105,16 @@ function renderRows() {
   const sel = new Set(ui.sel);
   $('#count').textContent = `${rows.length} of ${data.items.length} items shown · ${data.flagged} flagged as outliers · ${data.total - data.items.length} hidden without power data`;
   $('#more').hidden = rows.length <= shown;
+  if (!part.length) {
+    const none = window.Forge && Forge.loaded ? Forge.empty({ icon: 'search', title: 'No items match', text: 'Try another search, or clear the filters to see every item again.', compact: true, actions: [{ label: 'Clear filters', onClick: () => { ui.q = ''; ui.cat = ''; ui.group = ''; ui.flag = ''; $('#q').value = ''; $('#fCat').value = ''; $('#fGroup').value = ''; $('#fFlag').value = ''; saveUI(); renderRows(); } }] }) : document.createTextNode('No items match.');
+    $('#rows').replaceChildren(el('tr', {}, el('td', { colSpan: 8 }, none)));
+    return;
+  }
   $('#rows').replaceChildren(...part.map(i => {
-    const cb = el('input', { type: 'checkbox', checked: sel.has(i.path), title: 'Include in compare, curves and tune', onchange: () => toggle(i.path, cb.checked, tr) });
+    const cb = el('input', { type: 'checkbox', checked: sel.has(i.path), title: 'Include in compare, curves and tune', ariaLabel: 'Include ' + i.name + ' in compare, curves and tune', onchange: () => toggle(i.path, cb.checked, tr) });
     const tr = el('tr', { className: sel.has(i.path) ? 'sel' : '' },
       el('td', {}, cb),
-      el('td', { className: 'name', title: i.path }, i.edited ? el('span', { className: 'dotE', title: 'You have edited this item' }) : null, el('a', { textContent: i.name, onclick: () => { ui.sel = [i.path]; saveUI(); updateSel(); showTab('compare'); } })),
+      el('td', { className: 'name', title: i.path }, i.edited ? el('span', { className: 'dotE', title: 'You have edited this item' }) : null, el('a', { textContent: i.name, href: '#', title: 'Compare only this item', onclick: ev => { ev.preventDefault(); ui.sel = [i.path]; saveUI(); updateSel(); showTab('compare'); } })),
       el('td', { textContent: i.group }), el('td', { className: 'num', textContent: i.level + '/' + i.maxLevel }), el('td', { className: 'num', textContent: fmt(i.score) }),
       el('td', { className: 'num', textContent: i.ratio === null ? '–' : '×' + i.ratio }), el('td', { className: 'num', textContent: i.z === null ? '–' : (i.z > 0 ? '+' : '') + i.z }),
       el('td', {}, i.flag ? el('span', { className: 'flag ' + i.flag, textContent: { high: 'too strong', low: 'too weak', nodata: 'no data' }[i.flag] }) : ''));
@@ -314,6 +323,11 @@ async function saveSettings() {
 // ---------------------------------------------------------------- wiring
 function wire() {
   $('#tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
+  $('#tabs').onkeydown = e => {   // WAI-ARIA tabs: arrows, Home, End
+    const bs = [...document.querySelectorAll('#tabs button')], i = bs.indexOf(document.activeElement); if (i < 0) return;
+    const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key]; if (n === undefined) return;
+    e.preventDefault(); const b = bs[(n + bs.length) % bs.length]; showTab(b.dataset.tab); b.focus();
+  };
   const upd = () => { ui.q = $('#q').value; ui.cat = $('#fCat').value; ui.group = $('#fGroup').value; ui.flag = $('#fFlag').value; shown = 200; saveUI(); if (data) renderRows(); };
   for (const id of ['#q', '#fCat', '#fGroup', '#fFlag']) $(id).addEventListener(id === '#q' ? 'input' : 'change', upd);
   for (const id of ['#oLevel', '#oQual']) $(id).addEventListener('change', guard(loadItems));
@@ -351,3 +365,9 @@ function wire() {
   window.addEventListener('beforeunload', e => { if (ui.tab === 'settings' && form && form.fields.some(f => form.cur[f.key] !== form.saved[f.key])) e.preventDefault(); });
 }
 wire(); updateSel(); showTab(ui.tab);
+whenForge(f => {
+  for (const [id, label] of [['items', 'Items'], ['curves', 'Curves'], ['compare', 'Compare'], ['tune', 'Tune'], ['settings', 'Model settings']]) f.registerCommand({ id: 'bal-' + id, title: 'Balance: ' + label + ' tab', group: 'Balance', run: () => showTab(id) });
+  f.registerShortcut({ keys: ['Arrow keys'], label: 'Move between the tabs (tab bar focused)', group: 'Balance' });
+  f.registerShortcut({ keys: ['Enter'], label: 'Sort by the focused column', group: 'Balance' });
+  if (data && ui.tab === 'items') renderRows();
+});

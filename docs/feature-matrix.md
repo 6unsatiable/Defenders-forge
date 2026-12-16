@@ -76,6 +76,8 @@ Mods are byte-identical in `Binaries\Win32\ForgeMods\mods` and `Win64` (only the
 
 ### forgemenu, forgekeys
 
+(Round 2026-12-16 restyled the menu and added the HUD layout: see the last section of this file. The rows below describe the menu as it was then.)
+
 | Feature | Build | Status | Evidence | Notes |
 |---|---|---|---|---|
 | Menu opens with a real Insert press, real Num 2 / 5 / 0 / 8 navigate | both | verified | State read after each real key press: `open=true page=main`, cursor 7 after six Num 2, Num 5 entered `ms:forgekeys`, Num 0 went back, Num 8 wrapped from 1 to 8. | |
@@ -252,4 +254,60 @@ Rounds of 2026-12-15 (night) and the final review. Evidence is in `research/limi
 | Patched Frostdale copy (`patchmap.js`, `map FG_Frostdale`) | 32 | partially | Plays: hero spawns, scripted enemies arrive (`research/limits/frostdale.md` section 7). Every load shows a modal "official map" box that must be clicked. `map Frostdale` redirects only with the setting "map Frostdale uses FG_Frostdale" (default off): found live that a missing file sends the game to the menu. | 64-bit, the box cannot be removed, the redirect with the setting on after the review fix. |
 | Custom assets: StaticMesh (hull / none collision), DXT and uncompressed textures, MIC over unlit parent, OBJ round trip | 64 | verified | `research/assets/05-ingame-results.md`: meshes drawn, collision stops the hero about 75 units before a face, textures read back as written. Raw `KBoxElem` collision failed in the game and was replaced by a hull (fixed, re-run). | 32-bit, lit-parent reaction to light, translucency (opaque only), SkeletalMesh, sound, loose-package import, normal maps. |
 | Multiplayer on loopback (`forge.netdriver("ip")`, `forgejoin`, Easy connect tunnel) | 32 host, 64 client | verified | `research/multiplayer/NOTES.md`: UDP 7777 bound, two controllers, client in the host's tavern. | A real network, more than two players, whole missions, a 64-bit host. |
-| Starter package 1.9 (47 mods), `packages/index.json`, site index | n/a | partially | Built from the files of both builds, read back by the package and workshop tests, `node tests/all.js` 35 suites ok. | Installed by tests into throwaway trees only, never through the Workshop page. |
+| Starter package 2.0 (47 mods), `packages/index.json`, site index | n/a | partially | Built from the files of both builds, read back by the package and workshop tests, `node tests/all.js` 35 suites ok. | Installed by tests into throwaway trees only, never through the Workshop page. |
+
+## In-game menu and HUD polish (2026-12-16)
+
+Round goal: the Forge menu and every on-screen panel of the mods should look and feel finished (one layout grid, readable text, no overlapping panels, smooth open / close, clear editing).
+Run in the real game on this PC (32-bit for the full pass, 64-bit for the menu pages, a level with a wave, and a key rebind), screenshots of the game window at 1760 x 990 (full screen) and
+1280 x 720 (windowed, through `UDKEngine.ini`; restored afterwards). The offline test `node tests/menu-tests.js` (196 checks per build) covers the logic at four screen sizes.
+Before: a 460 px panel with plain text rows ("Name: value" as one string), 0.55 scale footer text, no scroll hints, hard-coded HUD positions (status panel 200, run modifiers 200, efficiency 270,
+damage meter 330, run line 330, PvP panel 390 and the minimap at 215 + 1 px under the game's wave panel at 1080p) that overlapped each other, and a message line at a fixed spot over the wave preview.
+
+| Item | Build | Status | What was seen | Not covered |
+|---|---|---|---|---|
+| Menu look: title bar with icon, breadcrumb, Back / X, section headings, name / value split, ON / OFF pills, `<` `>` steppers, number bars, key caps, chevrons, "1-12 of 31", scroll arrows | both | verified | Screenshots of main, Hero tools, Enemies, Items, Maps, Item box (in a level), Mod settings (list and 3 pages), Key bindings, More, Help, HUD layout and all 29 mod pages at 1760 x 990 (32-bit) and 1280 x 720; main, Damage meter and HUD layout again on 64-bit. | 1920 x 1080 (the desktop here is 1760 x 990): only the layout logic of the test ran at that size. |
+| Text legible and inside the panel | 32 | verified | Row text about 13 px at 1280 x 720 and 17 px at 1760 x 990; long names / values end in `...` (the canvas' `TextSize` measures them); the Lua test checks that no drawn text leaves the panel on 64 pages x 4 sizes. | Very small `Text size` / `Menu size` settings were not looked at. |
+| Selected row, hover, click flash, hover on Back / X / `<` `>` | 32 | verified | Real mouse: hover moved the highlight (`hover=row`), a click on the bar of "Players shown" set 4 to 2 when dragged to the left end, the wheel scrolled 1 to 3 to 1, right click (key event) went back; real Insert, Num 2, Num 5, Num 0 and arrows. | Controller input (the menu never had any). |
+| Colour themes gold / ocean / crimson | 32 | verified | Screenshots of main and a settings page in all three. | The HUD panels in ocean and crimson in a level (the code reads `ForgeMenu.theme()`; seen only in gold). |
+| Fade in / out, page slide | 32, 64 | verified | `fadeSlow` (a test knob) stretched the 0.16 s fade to 13 s: the panel was seen half transparent and shifted left, rows seen sliding in; alpha read back 0.73 mid-way. | The real 0.16 s timing by eye. |
+| Welcome tip card | 32 | verified | Shown on the first open, dismissed by a menu key (setting `welcome` false afterwards). | The "Show the welcome tip again" row was not pressed (the setting was set by hand). | |
+| Help footer with the current key bindings | both | verified | `menu_down` rebound to K: footer shows `[N8][K] Move`, K moves, Num 2 no longer does (64-bit); the Lua test does the same offline. | |
+| HUD layout: stack mode, no overlap | both | verified | Level with a wave: next-wave preview, status panel and damage meter stacked in the left column under "Next enemies", mana panel above the hotbar, minimap and PvP panel under the game's wave / units panel, the wave summary card at the top centre (32-bit at 1760 x 990 and 1280 x 720, 64-bit at 1760 x 990). Offline: with every panel on, nothing overlaps from 1280 x 720 up and everything stays out of the game's HUD zones at four sizes. | Efficiency overlay, run line, run modifiers, boss banner, custom boss bar, spectator line and toasts were only seen as boxes on the HUD layout page, not with real data. 1024 x 768 with every panel on at once cannot avoid overlap (the page says so). |
+| HUD layout page: preview boxes, shift, size, show, placement, reset | 32 | verified | The page draws a labelled box for every enabled panel at its place and moves the menu to the bottom (screenshot, level at 1760 x 990); on the `hl:` page of the damage meter key events moved the shift to 20 / 30 and the Reset row put it back to 0 / 0 (settings read back); show / placement / size are exercised by the Lua test. | The shifted panel was not looked at in a level. Dragging a box with the mouse does not exist (values only). |
+| Per-frame cost | 32 | measured | Menu open: main page 141 canvas calls, about 1.9 ms; a settings page 253 calls, 3 to 6 ms (before the `S.declared()` cache: 11 ms, that call costs 3 ms); closed: 0. `HudLayout.place` is a table walk (not measurable). The status panel has one more tile than before (about 0.25 ms). | The self-test's cost check still FAILs in a busy wave (all mods 5.5 ms against 4.0), as in the earlier rounds. |
+| Self-test | 32 | verified | 14 PASS, 1 FAIL (the cost check above); "Forge menu - 29 mod pages, 255 rows" PASS, 847 declared settings of 43 mods in range (45 of them the new `hudlayout` ones). | |
+
+Files: `forgemenu.lua` (rewritten drawing and input, `HudLayout`), `hud`, `damagemeter`, `combathud`, `effoverlay`, `minimap`, `runmods`, `roguelike`, `spectate`, `customenemies`, `achievements`, `pvpscore` (each asks `HudLayout.place`
+for its position; `hud` and `roguelike` also draw on the theme colours), `selftest`, `crashguard`, `blueprint`, `layout` (wording). Both builds are byte-identical. The starter package `packages/forge-starter-1.9.forgemod` holds the older copies of these files and has to be rebuilt.
+
+## Whole-product regression (2026-12-16)
+
+Run on this PC with the real game, 32-bit and 64-bit, from the extended smoke test (`Smoke Test.bat`, `node tests/smoke/smoke.js`, options `--pages`, `--pair`, `--boots`; the checks live in `tests/smoke/extended.js`).
+Result column: **PASS** = checked by the smoke test or in the browser on 2026-12-16; **NOT TESTED** = still open. Runs: both builds 136 checks passed, boot scenarios 10 passed (both builds), two-player pair 33 passed; the 20 tool pages were opened against the real game folder (read only) with the game running.
+
+| Feature | 32 | 64 | Regression 2026-12-16 | How |
+|---|---|---|---|---|
+| Loader, 47 mods, hooks, no mod failed, structs | yes | yes | PASS | `forge.log` summary line, every mod loaded |
+| god mode (real damage with an enemy as the source) | yes | yes | PASS | 100 damage: 352 to 352 with god on, drops when off |
+| give item, spawn (bad name refused), mana | yes | yes | PASS | box 5 to 6, enemy count +1, mana 4321 |
+| chaos / boss events / run modifiers / dashboard multiplier | yes | yes | PASS | product 0.3 x 2.0 x 1.25 x 2 = 1.5, restored |
+| wave script (waves.lua) | yes | yes | PASS | file written to `ForgeMods\waves`, loaded in wave 1, the next setup plays 2 to 3 Ogres only, wave ends, stop |
+| levels.lua | yes | yes | PASS | script defined through the bridge, one prop spawned, `Levels.stop` removes it (reading `ForgeMods\levels` needs the loader's levels area: not available) |
+| perks | yes | yes | PASS | award, buy (bonus 1.00 to 1.03), respec back to 1.00 |
+| loot, loot filter | yes | yes | PASS | drop / re-roll / upgrade / junk, judge and grade a legendary |
+| minimap | yes | yes | PASS | 9 to 10 markers in a wave level |
+| profiler (`perf.json`, Profiler page) | yes | yes | PASS | file fresh with 47 mods; `/api/perf` fresh; page showed the live numbers |
+| dashboard (live file, Dashboard page) | yes | yes | PASS | whitelisted commands; `/api/dashboard` fresh; page showed wave, health, mana, enemies |
+| replay file | yes | yes | PASS | valid JSON with events; `/api/replays` lists it; Replays page lists it |
+| crash guard | yes | yes | PASS (simulated) | a crash report naming a mod, written after killing the game inside its boot window: next start switched `chaos` off, 46 other mods loaded; a real native crash was not provoked |
+| safe mode (`SafeMode=1`) | yes | yes | PASS | log says SAFE MODE, 0 mods loaded, no crash report |
+| self-test | yes | yes | PASS with a known cost FAIL | 14 PASS, 1 FAIL: the per-frame cost check (all mods 6 to 16 ms against the 4.0 limit in a busy wave; combathud 2.4 ms, hud 1.2 ms are the largest steady costs) |
+| generated map (mapgen): load, hero stands, enemies at the generated spawns, wave ends | yes | yes | PASS | `DD_FG_Regress` from `server/mapgen/samples/tiny-arena.json`: hero at z 81, 9 enemies, wave ends |
+| custom mesh / texture demo map | yes | yes | PASS | `FG_AssetDemo` loads, `FG_Assets_AssetDemo.Cube / Tower / CubeHull` found with `forge.find` |
+| multiplayer pair | host | client | PASS | `forgehost start` on the 32-bit host, `ForgeJoin.join("127.0.0.1", 7777)` on the 64-bit client; `mp.json` host (players 2/4) and client (mode client) both sides; the client is refused `spawn`, `chaos now` and `map`; both in a mission, a host enemy exists on the client, after the client leaves the host counts 1 |
+| Frostdale variant (`FG_Frostdale`) | - | - | NOT TESTED | needs a click on a modal box on every load; the build was not driven this round |
+| Tool: 20 pages (nav list) | - | - | PASS | every page opened against the real server and game folder: no console error, shared navigation, no `undefined` / `NaN` text; Profiler and Dashboard with live data |
+
+Bugs found and fixed in this round: (1) the Profiler page looked for `perf.lua` and always said the profiler mod was not installed (the shipped mod is `perfprobe.lua`): `server/ext/perf.js`, `web/perf-page.js`, test updated; (2) the smoke test itself: it did not stop the wave, so the crystal fell after about 30 s and every later damage check silently did nothing (game over), a first `LoadMission` was sometimes ignored by the title screen (now asked again after 40 s), `forge.log` leftovers (`data`, `replays`, `waves`, `crashguard.json`) were not restored.
+Observed, not fixed: with two game windows on one PC a mod timer sometimes stops with "the mod ran too long" (hostpanel lines 74 to 450, maps line 280, seen once or twice per run, never in a single-window run); `ClientTravel("MenuLevel")` from a mission is sometimes ignored the first time (sent again); the self-test cost check fails in a busy wave (known since the earlier rounds); `docs/ui-polish-report.md` is not in a docs sidebar group (docs test, owned by another worker).

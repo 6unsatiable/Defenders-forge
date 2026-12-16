@@ -1,30 +1,44 @@
 name: Feature request
-description: Suggest something for the editor, the loader or the docs
-labels: [enhancement]
+description: Suggest something for the editor, the loader, the mods or the docs
+title: "[Feature]: "
+labels: [enhancement, needs-triage]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. The best requests describe the goal first and the solution second.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options: [Editor, My items, Mods page, Workshop, Missions / maps, Dashboard / live, Play / multiplayer, Loader (Lua API), A bundled mod, Docs, Other]
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
       label: What do you want to do?
-      description: Describe the goal, not only the solution.
+      description: Describe the goal and what is hard today, not only the solution.
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
       label: How could it work?
-      description: Which page or Lua function, and which options should be configurable?
-  - type: dropdown
-    id: part
+      description: Which page or Lua function, and which options should be configurable (with a default and a reset)?
+  - type: textarea
+    id: alternatives
     attributes:
-      label: Which part?
-      options: [Editor, My items, Mods page, Missions, Loader (Lua API), Docs, Other]
-    validations:
-      required: true
+      label: What have you tried instead?
+  - type: dropdown
+    id: help
+    attributes:
+      label: Could you help build it?
+      options: ["Yes, I can send a pull request", "I can test it", "No, I am only suggesting"]
   - type: checkboxes
     id: safe
     attributes:
       label: Safety
       options:
-        - label: It does not need to touch launcher or copy-protection files.
+        - label: It does not need to touch the launcher or copy-protection files, and it adds no game files to the repository.
           required: true

@@ -2,7 +2,7 @@
 /*
  * Performance profiler (extension module, page: web/perf.html).
  *
- * The game side (perf.lua, written separately) writes ForgeMods\bridge\perf.json about once a second while Bridge=1 in forge.ini.
+ * The game side (the mod perfprobe.lua) writes ForgeMods\bridge\perf.json about once a second while Bridge=1 in forge.ini.
  * This module reads that file (data only, never executed), checks and clamps every field, keeps a short in-memory history per build
  * and serves it. Formats are described in MODDING.md, section "Profiler and replay files".
  *
@@ -109,7 +109,7 @@ module.exports = function create(ctx) {
     const f = readFile(b);
     if (f && f.data && f.data.time !== lastTime[b]) { lastTime[b] = f.data.time; push(hist[b], f.data); }
     return {
-      demo: false, build: b, gameRunning: running, bridge, modInstalled: fs.existsSync(path.join(M(b).paths.MODS, 'perf.lua')),
+      demo: false, build: b, gameRunning: running, bridge, modInstalled: ['perfprobe.lua', 'perf.lua'].some(n => fs.existsSync(path.join(M(b).paths.MODS, n))),   // the shipped mod is perfprobe.lua
       loaderInstalled: fs.existsSync(M(b).paths.LOADER),
       perf: f && f.data ? f.data : null, ageMs: f ? f.ageMs : null, fresh: !!(f && f.data && f.ageMs < 3500 && running && bridge),
       history: hist[b].slice(-n), error: f && f.error ? f.error : null, defaults: DEFAULTS, limits: LIMITS,

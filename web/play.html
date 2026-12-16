@@ -13,10 +13,13 @@ main.pl{display:block;padding:14px 22px 48px;max-width:1180px;margin:0 auto;widt
 .bar .pill{margin:0}
 .pill.ok{color:var(--green);border-color:#285c39}.pill.bad{color:var(--red);border-color:#6e2b2b}
 .tabs{padding:0;margin-bottom:14px}
-.tabs button{padding:8px 18px}
+.tabs button{padding:8px 18px;transition:background var(--dur-1,.12s),color var(--dur-1,.12s)}
+.list .ui-empty{padding:14px 6px}
+.card{transition:border-color var(--dur-2,.2s)}
+.verdict{letter-spacing:.2px}
 .card{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:13px 16px;margin-bottom:14px}
-.card h2{font:700 15px Georgia,serif;color:var(--gold);margin-bottom:8px}
-.card h3{font:600 11px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:10px 0 5px}
+.card h2{font:700 15px var(--font-display,Georgia,serif);color:var(--gold);margin-bottom:8px}
+.card h3{font:600 11px var(--font-ui,"Segoe UI",sans-serif);text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:10px 0 5px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;align-items:start}
 .cols .card{margin-bottom:0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
@@ -25,8 +28,8 @@ main.pl{display:block;padding:14px 22px 48px;max-width:1180px;margin:0 auto;widt
 .fld>label{color:var(--dim)}
 .fld .help{grid-column:2;color:var(--dim);font-size:11.5px}
 .fld input[type=text],.fld input[type=number],.fld input[type=password],.fld select,.fld textarea{width:100%}
-.tag{font:11.5px Consolas,monospace;color:var(--dim)}
-.note{border:1px solid #6a5126;background:#1d1a12;border-radius:9px;padding:9px 13px;margin-bottom:12px;color:#e6d4a6}
+.tag{font-size:12px;color:var(--faint,var(--dim));font-variant-numeric:tabular-nums}
+.note{border:1px solid #6a5126;background:#1d1a12;border-radius:9px;padding:10px 14px;margin-bottom:12px;color:#ecdcb0;line-height:1.45}
 .note.info{border-color:#2b4a6e;background:#121a24;color:#b9d3f0}
 .note code,.tag code,code.cmd{color:var(--gold);font:12px Consolas,monospace}
 code.cmd{background:#0e1016;border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:inline-block;word-break:break-all}
@@ -56,13 +59,14 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
 .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
 .st>div{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:#0e1016}
 .st small{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
-.st b{font:600 14px "Segoe UI",sans-serif;word-break:break-word}
+.st b{font:600 14px var(--font-ui,"Segoe UI",sans-serif);word-break:break-word}
 .st b.good{color:var(--green)}.st b.mid{color:var(--gold)}.st b.bad{color:var(--red)}
 .disc{white-space:pre-wrap;font-size:12.5px;line-height:1.5}
 .pill.on{color:var(--green);border-color:#285c39}
 .easy{border-color:#2b4a6e}
 .badge{display:inline-block;border:1px solid #2b4a6e;color:#9fc3f0;border-radius:99px;padding:0 8px;font-size:11px;margin-left:6px}
 @media(max-width:700px){main.pl{padding:10px 10px 40px}.fld{grid-template-columns:1fr}.fld .help{grid-column:1}header .brand small{display:none}.tabs button{padding:8px 12px}}
+.card .ui-empty h3{font:700 14px var(--font-display,Georgia,serif);text-transform:none;letter-spacing:0;color:var(--text-hi,#f3f1ea);margin:0}
 </style>
 <script src="/nav.js" defer></script>
 </head>
@@ -80,14 +84,14 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
     <span id="pTunnel" class="pill" title="Easy connect: host or join without port forwarding (Settings)">Easy connect: off</span>
     <span class="tag" id="privacy">Nothing is sent anywhere unless you add a lobby server in Settings.</span>
   </div>
-  <div class="tabs" id="tabs">
-    <button data-tab="join" class="on">Join</button>
-    <button data-tab="host">Host</button>
-    <button data-tab="lobbies">Lobbies</button>
-    <button data-tab="settings">Settings</button>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Play sections">
+    <button data-tab="join" class="on" role="tab" id="tb-join" aria-controls="tab-join" aria-selected="true">Join</button>
+    <button data-tab="host" role="tab" id="tb-host" aria-controls="tab-host" aria-selected="false" tabindex="-1">Host</button>
+    <button data-tab="lobbies" role="tab" id="tb-lobbies" aria-controls="tab-lobbies" aria-selected="false" tabindex="-1">Lobbies</button>
+    <button data-tab="settings" role="tab" id="tb-settings" aria-controls="tab-settings" aria-selected="false" tabindex="-1">Settings</button>
   </div>
 
-  <section id="tab-join">
+  <section id="tab-join" role="tabpanel" aria-labelledby="tb-join">
     <div class="card">
       <h2>Join a game</h2>
       <div class="row grow"><input type="text" id="joinIn" placeholder="Paste an invite code (DDJ1-…) or type an address such as 203.0.113.5:7777" spellcheck="false" autocomplete="off"><button class="primary" id="joinCheck">Check</button></div>
@@ -132,7 +136,7 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
     </div>
   </section>
 
-  <section id="tab-host" class="hide">
+  <section id="tab-host" role="tabpanel" aria-labelledby="tb-host" class="hide">
     <div class="note info" id="hostNote">Hosting is done in the game itself (Start Game menu). This page makes the invite code, shows the numbers friends need and, if you choose, lists your game on a lobby server you set up.</div>
     <div class="card easy" id="tunnelHost">
       <h2>Easy connect: no port forwarding</h2>
@@ -194,7 +198,7 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
     </div>
   </section>
 
-  <section id="tab-lobbies" class="hide">
+  <section id="tab-lobbies" role="tabpanel" aria-labelledby="tb-lobbies" class="hide">
     <div class="card">
       <div class="row grow"><input type="search" id="lbSearch" placeholder="Search name, map, mode, mod…"><select id="lbSort"><option value="players">Most players</option><option value="ping">Lowest ping</option><option value="name">Name</option><option value="age">Newest</option><option value="compat">Best match</option></select><button class="primary" id="lbRefresh">Refresh</button></div>
       <div class="row"><label class="row" style="margin:0"><input type="checkbox" id="lbCompat"> Only games I can join</label><label class="row" style="margin:0"><input type="checkbox" id="lbFull"> Hide full</label><label class="row" style="margin:0"><input type="checkbox" id="lbPw"> Hide password games</label><span class="tag" id="lbCount"></span></div>
@@ -204,7 +208,7 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
     </div>
   </section>
 
-  <section id="tab-settings" class="hide">
+  <section id="tab-settings" role="tabpanel" aria-labelledby="tb-settings" class="hide">
     <div class="card"><h2>Settings</h2>
       <div class="fld"><label for="sUrls">Lobby servers</label><textarea id="sUrls" rows="3" placeholder="http://192.168.1.20:8780" spellcheck="false"></textarea><div class="help" id="sUrlsH"></div></div>
       <div class="fld"><label for="sKey">Private room key</label><input type="password" id="sKey" autocomplete="off" placeholder="(unchanged)"><div class="help">Only for a lobby server started with --key. Sent to your lobby URLs and nowhere else; stored in data\play.json on this PC. <label><input type="checkbox" id="sKeyClear"> remove the stored key</label></div></div>

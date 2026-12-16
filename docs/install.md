@@ -308,7 +308,7 @@ Mods are Lua files in `Binaries\Win32\ForgeMods\mods` (or `Win64`). Each build h
 
 ### The starter package (all example mods)
 
-`packages\forge-starter-1.9.forgemod` contains all 47 Forge mods (god mode, cheats, in-game menu, damage meter, combat HUD,
+`packages\forge-starter-2.0.forgemod` contains all 47 Forge mods (god mode, cheats, in-game menu, damage meter, combat HUD,
 loot filter and more). Install it for each build you play:
 
 1. Open the **Workshop** page in the tool.
@@ -581,38 +581,4 @@ More: [docs/troubleshooting.md](troubleshooting.md).
 
 ## 18. FAQ
 
-**Does this crack or unlock the game?**
-No. You need your own copy. The tool changes game data files (with backups), and the loader adds a proxy DLL. It does not touch
-launcher or copy-protection files and does not bypass any check.
-
-**Is it safe for my saves?**
-Every write backs up first and every backup has an undo. Still, keep your own copy of `DunDefHeroes.dun`
-before you start experimenting.
-
-**Can I use it online?**
-Mods change your local game. Playing online with modded files can desync or get you removed by other players. The multiplayer
-features were not tested with a real host and client (see [PROJECT_STATUS.md](https://github.com/6unsatiable/Defenders-forge/blob/main/PROJECT_STATUS.md)).
-
-**Do I need to keep the black window open?**
-Yes, while you use the editor. Closing it stops the editor; the loader and the mods in the game keep working.
-
-**Do I need the editor to run mods?**
-No. Once the loader and the mods are in place, start the game and the mods run. The editor is for managing them.
-
-**Which build should I use, 32-bit or 64-bit?**
-Either. They are separate installs of the loader, mods, `forge.ini` and saves. The 32-bit build had the most testing.
-
-**Will it work after a game update?**
-The loader checks the engine layout and turns its hooks off if it does not recognise the build, leaving the game as it was.
-Item edits need to be applied again if the game replaces its data files.
-
-**Is Linux supported?**
-Only as an experiment ([section 6](#6-method-c-linux-experimental)).
-
-**Where do I learn to write a mod?**
-[MODDING.md](https://github.com/6unsatiable/Defenders-forge/blob/main/MODDING.md), [docs/lua-api.md](lua-api.md) and the [cookbook](cookbook.md). Press **F1** in game for
-the console.
-
-**Something is missing or wrong in this guide.**
-Open an issue on GitHub with the contents of `ForgeMods\forge.log` (the **Dev tools** page can bundle it). See
-[CONTRIBUTING.md](https://github.com/6unsatiable/Defenders-forge/blob/main/CONTRIBUTING.md).
+The frequently asked questions have their own page: [FAQ](faq.md).

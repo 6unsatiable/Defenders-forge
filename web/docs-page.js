@@ -87,7 +87,7 @@
         pre.appendChild(b);
       });
       $('toc').innerHTML = r.toc.filter(t => t.level > 1).length ? '<h4>On this page</h4>' + r.toc.filter(t => t.level > 1).map(t => `<a class="l${t.level}" href="#/${known}/${t.id}">${esc(t.text)}</a>`).join('') : '';
-      document.title = doc.title + " — Defender's Forge docs";
+      document.title = /^Defender's Forge/.test(doc.title) ? doc.title : "Defender's Forge — " + doc.title;
       if (settings.remember) try { localStorage.setItem(LAST, known); } catch { }
       const target = anchor && document.getElementById(anchor);
       if (target) target.scrollIntoView(); else box.scrollTop = 0;

@@ -21,7 +21,7 @@ const { sanitize, generatePerf, DEFAULTS, LIMITS, MAX_HISTORY } = perf.internals
 const FORGE = path.join(work, 'game', 'Binaries', 'Win32', 'ForgeMods'), MODS = path.join(FORGE, 'mods'), BRIDGE = path.join(FORGE, 'bridge');
 fs.mkdirSync(MODS, { recursive: true }); fs.mkdirSync(BRIDGE, { recursive: true });
 fs.writeFileSync(path.join(FORGE, 'forge.ini'), '[Forge]\r\nBridge=1\r\n');
-fs.writeFileSync(path.join(MODS, 'perf.lua'), '-- fake');
+fs.writeFileSync(path.join(MODS, 'perfprobe.lua'), '-- fake');   // the real mod's file name (the page used to look for perf.lua and always said "not installed")
 let running = true;
 const ctx = { data: path.join(work, 'data'), gameRunning: () => running, builds: { normBuild: b => (String(b) === '64' ? '64' : '32'), modsFor: () => ({ paths: { FORGE, MODS, INI: path.join(FORGE, 'forge.ini'), LOADER: path.join(FORGE, '..', 'dinput8.dll') } }) } };
 const Q = o => new URLSearchParams(o);

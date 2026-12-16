@@ -7,11 +7,16 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
   return e;
 };
+const whenForge = fn => { const F = (window.Forge = window.Forge || {}); if (!F.loaded && !F._q) { F._q = []; F.ready = f => { F._q.push(f); }; } F.ready(fn); }; // runs once the shared UI script (ui.js) is ready
 function toast(msg, bad) {
+  if (window.Forge && Forge.loaded) return Forge.toast(msg, bad ? 'bad' : 'ok');
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3000);
 }
+
+// Styled dialogs from the shared design system (ui.js), native ones only as a fallback if it has not loaded.
+const ask = (message, o) => { if (!(window.Forge && Forge.loaded)) return Promise.resolve(confirm(message)); const body = document.createElement('div'); body.style.whiteSpace = 'pre-line'; body.textContent = message; return Forge.confirm(Object.assign({ body }, o)); };
 async function api(url, body) {
   const res = await fetch(url, body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
   const out = await res.json().catch(() => ({}));
@@ -60,11 +65,16 @@ function render(keepForm) {
 // ------------------------------------------------------------------ tabs
 function showTab(t) {
   tab = t;
-  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === t);
+  for (const b of document.querySelectorAll('#tabs button')) { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
   for (const s of ['join', 'host', 'lobbies', 'settings']) $('#tab-' + s).classList.toggle('hide', s !== t);
   if (t === 'lobbies') refreshLobbies();
   if (t !== 'settings' && S) renderSettings(false);
 }
+$('#tabs').addEventListener('keydown', e => {   // WAI-ARIA tabs: arrows, Home, End
+  const bs = [...document.querySelectorAll('#tabs button')], i = bs.indexOf(document.activeElement); if (i < 0) return;
+  const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: bs.length - 1 }[e.key]; if (n === undefined) return;
+  e.preventDefault(); const b = bs[(n + bs.length) % bs.length]; showTab(b.dataset.tab); b.focus();
+});
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
 $('#build').addEventListener('change', async e => { build = e.target.value; current = null; $('#joinResult').classList.add('hide'); await attempt(() => load(false)); if (tab === 'lobbies') refreshLobbies(); });
 
@@ -131,7 +141,7 @@ async function joinNow(host, port, name) {
   const s = await api('/api/play?build=' + build).catch(() => null); if (s) { S = s; renderLists(); }
   return j;
 }
-$('#jrJoin').addEventListener('click', async () => { if (!current) return; const i = current.invite; if (current.compat.verdict === 'bad' && !confirm('This server\'s mods do not match yours. You will probably be disconnected or desync. Join anyway?')) return; const j = await joinNow(i.host, i.port, i.name); if (j) showJoinOutcome(i.host, j); });
+$('#jrJoin').addEventListener('click', async () => { if (!current) return; const i = current.invite; if (current.compat.verdict === 'bad' && !await ask('This server\'s mods do not match yours. You will probably be disconnected or desync.', { title: 'Join anyway?', confirmLabel: 'Join anyway', danger: true })) return; const j = await joinNow(i.host, i.port, i.name); if (j) showJoinOutcome(i.host, j); });
 $('#jrCopy').addEventListener('click', () => current && copy(current.command, 'Console command'));
 $('#jrPing').addEventListener('click', async () => { if (!current) return; const b = $('#jrPing'); b.disabled = true; const r = await attempt(() => api('/api/play/ping', { host: current.invite.host, port: current.invite.port })); b.disabled = false; if (r) { b.textContent = 'Ping: ' + (r.tcp.result === 'timeout' ? 'no answer' : r.tcp.ms + ' ms'); toast(r.summary); } });
 $('#jrStar').addEventListener('click', async () => {
@@ -154,7 +164,7 @@ async function installMissing() {
   }
   if (!picks.size) return toast('No package in the Workshop folders contains those mods. Ask the host for the .forgemod file and drop it on the Workshop page.', true);
   const names = [...picks.values()].map(c => c.name + ' ' + c.version).join(', ');
-  if (!confirm('Install ' + names + ' into the ' + build + '-bit game? Mods are copied into ForgeMods; the Mods page can switch them off again.')) return;
+  if (!await ask('Mods are copied into ForgeMods; the Mods page can switch them off again.', { title: 'Install ' + names + '?', confirmLabel: 'Install' })) return;
   for (const c of picks.values()) {
     const r = await attempt(() => api('/api/workshop/install', { id: c.id, build }));
     if (!r) return;
@@ -175,16 +185,18 @@ function serverRow(e, kind) {
     el('button', { className: 'sm', textContent: 'Check', onclick: () => { $('#joinIn').value = addr(e.host, e.port); check($('#joinIn').value); } }),
     el('button', { className: 'sm primary', textContent: 'Join', onclick: async () => { const j = await joinNow(e.host, e.port, e.name); if (j) { $('#joinIn').value = addr(e.host, e.port); await check($('#joinIn').value); showJoinOutcome(e.host, j); } } }),
     kind === 'fav'
-      ? [el('button', { className: 'sm', textContent: 'Note', onclick: async () => { const n = prompt('Note for ' + addr(e.host, e.port), e.note || ''); if (n === null) return; const r = await attempt(() => api('/api/play/favourite', { action: 'note', host: e.host, port: e.port, note: n })); if (r) { S.favourites = r.favourites; renderLists(); } } }),
+      ? [el('button', { className: 'sm', textContent: 'Note', onclick: async () => { const n = (window.Forge && Forge.loaded) ? await Forge.prompt({ title: 'Note for ' + addr(e.host, e.port), label: 'Note', value: e.note || '', required: false, maxLength: 120, confirmLabel: 'Save note' }) : prompt('Note for ' + addr(e.host, e.port), e.note || ''); if (n === null) return; const r = await attempt(() => api('/api/play/favourite', { action: 'note', host: e.host, port: e.port, note: n })); if (r) { S.favourites = r.favourites; renderLists(); } } }),
         el('button', { className: 'sm ghost', textContent: 'Remove', onclick: async () => { const r = await attempt(() => api('/api/play/favourite', { action: 'remove', host: e.host, port: e.port })); if (r) { S.favourites = r.favourites; renderLists(); } } })]
       : [el('button', { className: 'sm star' + (S.favourites.some(f => keyOf(f.host, f.port) === k) ? ' on' : ''), textContent: '★', title: 'Favourite', onclick: async () => { const fav = S.favourites.some(f => keyOf(f.host, f.port) === k); const r = await attempt(() => api('/api/play/favourite', { action: fav ? 'remove' : 'add', host: e.host, port: e.port, name: e.name })); if (r) { S.favourites = r.favourites; renderLists(); } } }),
         el('button', { className: 'sm ghost', textContent: 'Forget', onclick: async () => { const r = await attempt(() => api('/api/play/history', { action: 'remove', host: e.host, port: e.port })); if (r) { S.history = r.history; renderLists(); } } })]);
 }
+const nothing = (o, fallback) => (window.Forge && Forge.loaded ? Forge.empty(Object.assign({ compact: true }, o)) : el('div', { className: 'none', textContent: fallback }));
 function renderLists() {
-  $('#histList').replaceChildren(...(S.history.length ? S.history.map(e => serverRow(e, 'hist')) : [el('div', { className: 'none', textContent: S.settings.historySize ? 'No servers yet.' : 'History is switched off in Settings.' })]));
-  $('#favList').replaceChildren(...(S.favourites.length ? S.favourites.map(e => serverRow(e, 'fav')) : [el('div', { className: 'none', textContent: 'Star a server to keep it here, with a note.' })]));
+  $('#histClear').hidden = !S.history.length;
+  $('#histList').replaceChildren(...(S.history.length ? S.history.map(e => serverRow(e, 'hist')) : [nothing(S.settings.historySize ? { icon: 'plug', title: 'No servers yet', text: 'Servers you check or join show up here so you can rejoin in one click.' } : { icon: 'info', title: 'History is switched off', text: 'Turn it on under Settings if you want recent servers listed.' }, S.settings.historySize ? 'No servers yet.' : 'History is switched off in Settings.')]));
+  $('#favList').replaceChildren(...(S.favourites.length ? S.favourites.map(e => serverRow(e, 'fav')) : [nothing({ icon: 'gem', title: 'No favourites yet', text: 'Press the star next to a server to keep it here, with a note.' }, 'Star a server to keep it here, with a note.')]));
 }
-$('#histClear').addEventListener('click', async () => { if (!confirm('Clear the list of recent servers?')) return; const r = await attempt(() => api('/api/play/history', { action: 'clear' })); if (r) { S.history = r.history; renderLists(); } });
+$('#histClear').addEventListener('click', async () => { if (!await ask('Your favourites are kept.', { title: 'Clear the list of recent servers?', confirmLabel: 'Clear list', danger: true })) return; const r = await attempt(() => api('/api/play/history', { action: 'clear' })); if (r) { S.history = r.history; renderLists(); } });
 
 // ------------------------------------------------------------------ host
 const hostFields = () => ({ name: $('#hName').value, publicHost: $('#hPublic').value.trim(), port: Number($('#hPort').value), map: $('#hMap').value.trim(), mode: $('#hMode').value, difficulty: $('#hDiff').value, maxPlayers: Number($('#hMax').value), password: $('#hPw').checked, includeMods: $('#hInc').checked });
@@ -242,7 +254,7 @@ $('#hAsk').addEventListener('click', async () => { const r = await attempt(() =>
 async function publish(action) {
   if (action !== 'stop') {
     if (!(await saveHost())) return;
-    if (!confirm('Send your game details and your address to:\n\n' + S.settings.lobbyUrls.join('\n') + '\n\n' + (action === 'start' ? 'It will keep sending a heartbeat until you press Remove.' : 'Once.'))) return;
+    if (!await ask('Your game details and your address will be sent to:\n\n' + S.settings.lobbyUrls.join('\n') + '\n\n' + (action === 'start' ? 'It will keep sending a heartbeat until you press Remove.' : 'Once.'), { title: 'Publish to the lobby?', confirmLabel: action === 'start' ? 'Publish and keep listed' : 'Publish once' })) return;
   }
   const r = await attempt(() => api('/api/play/publish', { action, build }));
   if (r) { S.publish = r; toast(action === 'stop' ? 'Your listing was removed.' : r.lobbies.every(l => l.ok) ? 'Listed.' : 'Some lobbies refused: see below.', action !== 'stop' && !r.lobbies.every(l => l.ok)); load(true); }
@@ -287,7 +299,7 @@ function renderLobbies() {
       el('td', {}, el('span', { className: 'verdict ' + l.compat.verdict, textContent: verdictText(l.compat.verdict), title: l.compat.reasons.join(' ') + (modTip ? '\nMods: ' + modTip : '') }), el('div', { className: 'tag', textContent: l.mods.length + ' mods' })),
       pingCell,
       el('td', {}, el('button', { className: 'sm', textContent: 'Details', onclick: () => { showTab('join'); $('#joinIn').value = addr(l.host, l.port); show({ invite: { host: l.host, port: l.port, name: l.name, map: l.map, mode: l.mode, difficulty: l.difficulty, password: l.password, fromInvite: false, mods: l.mods, tunnel: l.tunnelKey ? { k: l.tunnelKey, e: [], l: '', r: true, listing: true } : null }, address: addr(l.host, l.port), command: 'open ' + addr(l.host, l.port), compat: l.compat, favourite: S.favourites.some(f => keyOf(f.host, f.port) === k) }); } }),
-        ' ', el('button', { className: 'sm primary', textContent: 'Join', onclick: async () => { if (l.compat.verdict === 'bad' && !confirm('Your mods do not match this game\'s. Join anyway?')) return;
+        ' ', el('button', { className: 'sm primary', textContent: 'Join', onclick: async () => { if (l.compat.verdict === 'bad' && !await ask('Your mods do not match this game\'s. You may be disconnected or desync.', { title: 'Join anyway?', confirmLabel: 'Join anyway', danger: true })) return;
           if (l.tunnelKey && T && T.settings.enabled) { showTab('join'); $('#joinIn').value = addr(l.host, l.port); show({ invite: { host: l.host, port: l.port, name: l.name, map: l.map, mode: l.mode, difficulty: l.difficulty, password: l.password, fromInvite: false, mods: l.mods, tunnel: { k: l.tunnelKey, e: [], l: '', r: true, listing: true } }, address: addr(l.host, l.port), command: 'open ' + addr(l.host, l.port), compat: l.compat, favourite: false }); await easyJoin(current); return; } const j = await joinNow(l.host, l.port, l.name); if (j) { showTab('join'); $('#joinIn').value = addr(l.host, l.port); await check($('#joinIn').value); showJoinOutcome(l.host, j); } } }))));
   }
 }
@@ -312,12 +324,12 @@ $('#sSave').addEventListener('click', async () => {
     ignoreMods: $('#sIgn').value.split(/[\s,]+/).map(x => x.trim()).filter(Boolean),
   };
   if ($('#sKeyClear').checked) changes.roomKey = ''; else if ($('#sKey').value) changes.roomKey = $('#sKey').value;
-  if (changes.autoPublish && changes.lobbyUrls.length && !S.settings.autoPublish && !confirm('Auto-publish sends your game details and address to:\n\n' + changes.lobbyUrls.join('\n') + '\n\nevery ' + changes.heartbeatSec + ' seconds while the game says you host. Turn it on?')) return;
+  if (changes.autoPublish && changes.lobbyUrls.length && !S.settings.autoPublish && !await ask('Your game details and address will be sent to:\n\n' + changes.lobbyUrls.join('\n') + '\n\nevery ' + changes.heartbeatSec + ' seconds while the game says you host.', { title: 'Turn on auto-publish?', confirmLabel: 'Turn on' })) return;
   const r = await attempt(() => api('/api/play/settings', { changes, build }));
   if (r) { S = r; setBound = false; render(false); toast('Settings saved.'); }
 });
 $('#sReset').addEventListener('click', async () => {
-  if (!confirm('Reset every Play setting and the host form to the defaults? (History and favourites are kept.)')) return;
+  if (!await ask('History and favourites are kept.', { title: 'Reset every Play setting and the host form?', confirmLabel: 'Reset to defaults', danger: true })) return;
   const r = await attempt(() => api('/api/play/settings', { reset: true, build }));
   if (r) { S = r; setBound = false; hostBound = false; render(false); toast('Defaults restored.'); }
 });
@@ -399,7 +411,7 @@ async function easyJoin(cur) {
   const t = cur.invite.tunnel;
   const known = S.settings.lobbyUrls.includes(t.l);
   let allowLobby = false;
-  if (t.l && !known) allowLobby = confirm('This invite names a lobby server for setting up the connection:\n\n' + t.l + '\n\nIf you allow it, the tool sends it your public address and a short-lived random id (nothing else).\n\nOK = use that lobby.   Cancel = connect without a lobby (you will get a reply code to send to the host).');
+  if (t.l && !known) allowLobby = await ask('This invite names a lobby server for setting up the connection:\n\n' + t.l + '\n\nIf you allow it, the tool sends it your public address and a short-lived random id (nothing else). If you decline, you connect without a lobby and get a reply code to send to the host.', { title: 'Use this lobby server?', confirmLabel: 'Use that lobby', cancelLabel: 'Connect without a lobby' });
   const body = { action: 'start', allowLobby, build };
   if (t.listing) body.key = t.k; else body.code = $('#joinIn').value;
   joinedFor = 0; $('#tjOut').replaceChildren();
@@ -462,13 +474,13 @@ $('#tSave').addEventListener('click', async () => {
     keepaliveMs: Number($('#tKeep').value), punchTimeoutMs: Number($('#tPunch').value), peerTimeoutMs: Number($('#tPeer').value), stunTimeoutMs: Number($('#tStunT').value), maxPps: Number($('#tPps').value), shareLocalAddresses: $('#tLocalAddr').checked, publishKey: $('#tPubKey').checked,
   };
   const turningOn = changes.enabled && !T.settings.enabled;
-  if (turningOn && !confirm(T.disclosure + '\n\nSwitch Easy connect on?')) return;
-  if (changes.publishKey && !T.settings.publishKey && !confirm('Anyone who sees your lobby listing will be able to connect through the tunnel without your invite code. Turn this on?')) return;
+  if (turningOn && !await ask(T.disclosure, { title: 'Switch Easy connect on?', confirmLabel: 'Switch on' })) return;
+  if (changes.publishKey && !T.settings.publishKey && !await ask('Anyone who sees your lobby listing will be able to connect through the tunnel without your invite code.', { title: 'Turn this on?', confirmLabel: 'Turn on', danger: true })) return;
   const r = await attempt(() => api('/api/play/tunnel/settings', { changes, ack: turningOn }));
   if (r) { T = r; tunBound = false; renderTunnel(false); toast('Easy connect settings saved.'); }
 });
 $('#tReset').addEventListener('click', async () => {
-  if (!confirm('Reset every Easy connect setting to the defaults? This also switches Easy connect off and stops running sessions.')) return;
+  if (!await ask('This also switches Easy connect off and stops running sessions.', { title: 'Reset every Easy connect setting?', confirmLabel: 'Reset to defaults', danger: true })) return;
   const r = await attempt(() => api('/api/play/tunnel/settings', { reset: true }));
   if (r) { T = r; tunBound = false; renderTunnel(false); toast('Defaults restored.'); }
 });
@@ -484,4 +496,9 @@ setInterval(async () => {
 attempt(() => load(false)).then(() => {
   // refresh game / bridge / mp.json state every few seconds while the page is visible, without touching typed fields
   setInterval(async () => { if (document.hidden) return; try { S = await api('/api/play?build=' + build); setPill('#pGame', S.game.running ? 'Game: running' : 'Game: not running', S.game.running ? 'ok' : 'bad'); setPill('#pBridge', S.game.bridge ? 'Bridge: on' : 'Bridge: off', S.game.bridge ? 'ok' : 'bad'); const mp = S.mp; setPill('#pMode', !mp.present ? 'In-game state: no data' : mp.error ? 'In-game state: unreadable' : !mp.fresh ? 'In-game state: stale' : 'In-game: ' + mp.mode, mp.present && mp.fresh && mp.mode !== 'none' ? 'ok' : ''); if (tab === 'host') renderHost(true); } catch { /* server stopped */ } }, 4000);
+});
+whenForge(f => {
+  for (const [id, label] of [['join', 'Join'], ['host', 'Host'], ['lobbies', 'Lobbies'], ['settings', 'Settings']]) f.registerCommand({ id: 'play-' + id, title: 'Play: ' + label + ' tab', group: 'Play', run: () => { showTab(id); } });
+  f.registerShortcut({ keys: ['Arrow keys'], label: 'Move between the tabs (tab bar focused)', group: 'Play' });
+  renderLists && S && renderLists();
 });

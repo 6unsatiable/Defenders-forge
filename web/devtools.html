@@ -10,6 +10,7 @@
 .dt-tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
 .dt-tabs button{border-radius:8px 8px 0 0;border-bottom:none;background:transparent;color:var(--dim);padding:7px 16px}
 .dt-tabs button.on{background:var(--bg);color:var(--gold);border-color:#6a5126}
+.dt-main{flex:1;min-height:0;display:flex;flex-direction:column}
 .dt-panel{flex:1;min-height:0;display:none;overflow:hidden}
 .dt-panel.on{display:flex;flex-direction:column}
 .dt-scroll{flex:1;min-height:0;overflow:auto;padding:14px 20px 40px}
@@ -21,14 +22,15 @@
 .dt-side{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
 .dt-main{overflow:auto;padding:14px 20px 40px;min-width:0}
 @media(max-width:900px){.dt-split{grid-template-columns:1fr;grid-auto-rows:minmax(0,auto);overflow:auto}.dt-side{border-right:none;border-bottom:1px solid var(--line);max-height:260px}.dt-main{overflow:visible}}
+.dt-log .ui-empty{font:13px var(--font-ui);margin:40px auto}
 .dt-log{flex:1;min-height:0;overflow:auto;background:#0b0c11;margin:0;padding:8px 14px;font:12px/1.45 Consolas,"Cascadia Mono",monospace}
 .dt-log.wrap div{white-space:pre-wrap;overflow-wrap:anywhere}
 .dt-log div{white-space:pre}
-.dt-log .t{color:#5b6074;margin-right:8px}
+.dt-log .t{color:var(--faint);margin-right:8px}
 .dt-log .m{color:var(--gold);margin-right:6px}
 .dt-log .error{color:var(--red);background:#2a1214;display:block}
 .dt-log .warn{color:#f0c46a}
-.dt-log .debug{color:#5b6074}
+.dt-log .debug{color:var(--faint)}
 .dt-log .rep{color:var(--blue);margin-left:8px}
 .dt-chip{display:inline-flex;gap:5px;align-items:center;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-size:12px}
 .dt-chip.error{color:var(--red);border-color:#5a1d1d}.dt-chip.warn{color:#f0c46a;border-color:#6a5126}
@@ -93,6 +95,7 @@ textarea.dt-code{width:100%;min-height:150px;font:12.5px/1.45 Consolas,"Cascadia
   <button data-tab="settings">Settings</button>
 </nav>
 
+<div role="main" class="dt-main">
 <section class="dt-panel" id="p-logs">
   <div class="dt-bar">
     <span class="seg" id="logMode"><button data-m="log" class="on">forge.log</button><button data-m="crash">Crash reports</button></span>
@@ -130,6 +133,7 @@ textarea.dt-code{width:100%;min-height:150px;font:12.5px/1.45 Consolas,"Cascadia
 </section>
 
 <section class="dt-panel" id="p-settings"><div class="dt-scroll" id="settingsBody"></div></section>
+</div>
 
 <dialog id="ask"></dialog>
 <div id="toast"></div>

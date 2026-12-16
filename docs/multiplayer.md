@@ -1,4 +1,6 @@
-# Playing together without Steam (Play page)
+# Multiplayer and Easy connect
+
+New to this? Start with the short walk-through [Host a game with a friend](tutorial-host-with-friend.md). This page is the full reference.
 
 This guide is for a copy of Dungeon Defenders that does not run through Steam, so there is no Steam friends list or server browser.
 Players connect by **address** (an IP and a port). The tool's **Play** page (top bar) makes that easy: invite codes, a mod compatibility

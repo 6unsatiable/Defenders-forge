@@ -1,4 +1,6 @@
-# Getting started
+# First run
+
+This page takes you from an installed tool to your first edit and your first mod. Not installed yet? Start with [Install](install.md).
 
 ## Requirements
 
@@ -38,7 +40,7 @@ end)
 3. Save. Within a second the loader reloads. In game press F1 and type `hello world`.
 4. Open `ForgeMods\forge.log` (or the Mods page log view) and see the line.
 
-Next: [Writing Lua mods](lua-api.md) and the [Cookbook](cookbook.md).
+Next: the longer walk-through [Your first mod in 10 minutes](tutorial-first-mod.md), then [Writing Lua mods](lua-api.md) and the [Cookbook](cookbook.md).
 
 ## Ports and options
 

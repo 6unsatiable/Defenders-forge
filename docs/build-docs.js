@@ -3,23 +3,26 @@
 //   node docs/build-docs.js [--out <dir>] [--check] [--no-generate]
 // 1. regenerates docs/api-reference.md from the forge.* tables in loader/proxy.cpp (skipped if the source is missing)
 // 2. regenerates docs/cookbook.md from docs/cookbook/*.lua
-// 3. renders every docs/*.md into a static dark-theme site (default docs/site) with a search box. No dependencies.
-// --check exits 1 if a registered function has no description or a page link is broken.
+// 3. renders every docs/*.md into a static dark/gold site (default docs/site): sidebar, breadcrumb, outline, search, copy buttons, print CSS.
+//    The theme lives in docs/theme/ (site.css, site.js). No dependencies.
+// --check exits 1 if a registered function has no description, a page link is broken or a #anchor does not exist.
 const fs = require('fs');
 const path = require('path');
 const md = require('./md');
 const apilib = require('./apilib');
 
 const DOCS = __dirname;
-const ORDER = ['index', 'install', 'getting-started', 'guide-editor', 'guide-save', 'guide-mods', 'guide-missions', 'guide-live',
-  'lua-api', 'api-reference', 'cookbook', 'multiplayer', 'feature-matrix', 'troubleshooting'];
 const GROUPS = [
   ['Start', ['index', 'install', 'getting-started']],
-  ['User guide', ['guide-editor', 'guide-save', 'guide-mods', 'guide-missions', 'guide-live']],
-  ['Modding', ['lua-api', 'api-reference', 'cookbook']],
-  ['Reference', ['multiplayer', 'feature-matrix']],
-  ['Help', ['troubleshooting']],
+  ['Tutorials', ['tutorial-first-mod', 'tutorial-first-map', 'tutorial-host-with-friend', 'tutorial-items-art']],
+  ['Guides', ['guide-editor', 'guide-save', 'guide-mods', 'guide-live', 'guide-missions', 'level-editor', 'maps-schema', 'guide-waves', 'custom-assets',
+    'multiplayer', 'guide-perks-runmods', 'linux-wine']],
+  ['Modding reference', ['lua-api', 'ref-settings', 'ref-menu', 'ref-events', 'api-reference', 'cookbook']],
+  ['Troubleshooting and FAQ', ['troubleshooting', 'faq']],
+  ['Project notes', ['feature-matrix', 'ui-qa', 'design-system', 'ui-polish-report']],
 ];
+const ORDER = GROUPS.flatMap(g => g[1]);
+const SITE_NAME = "Defender's Forge";
 
 function readCookbook(dir) {
   dir = dir || path.join(DOCS, 'cookbook');
@@ -65,48 +68,35 @@ function generate(log) {
   return problems;
 }
 
-const CSS = `:root{--bg:#0c0d12;--panel:#14161e;--panel2:#1b1e29;--line:#282c3a;--text:#e8e6df;--dim:#8d91a3;--gold:#e8b455;--gold2:#c8862f;--blue:#62b0ff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Segoe UI",system-ui,sans-serif}
-header{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#1a1c26,#12131a)}
-header b{font:700 17px Georgia,serif;color:var(--gold)}header a{color:inherit;text-decoration:none}
-#q{flex:1;max-width:420px;margin-left:auto;background:#0e1016;border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:inherit;font:inherit;outline:none}
-#q:focus{border-color:var(--gold2)}
-#results{position:fixed;top:54px;right:18px;width:min(460px,calc(100vw - 36px));max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 40px #000a;display:none;z-index:9}
-#results a{display:block;padding:9px 13px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
-#results a:hover{background:var(--panel2)}#results small{display:block;color:var(--dim)}#results mark{background:#5a431a;color:var(--gold);border-radius:3px}
-.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1200px;margin:0 auto}
-nav.side{position:sticky;top:55px;align-self:start;height:calc(100vh - 55px);overflow:auto;padding:18px 12px 30px 18px;border-right:1px solid var(--line)}
-nav.side h4{margin:16px 0 4px;color:var(--dim);font:600 11px/1 "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.8px}
-nav.side a{display:block;padding:4px 9px;border-radius:6px;color:var(--text);text-decoration:none}
-nav.side a:hover{background:var(--panel2)}nav.side a.on{color:var(--gold);background:#2a2214}
-main{padding:26px 34px 70px;min-width:0}
-main h1{font:700 30px Georgia,serif;color:var(--gold);margin:0 0 14px}main h2{margin:32px 0 10px;padding-bottom:5px;border-bottom:1px solid var(--line)}main h3{margin:24px 0 8px}
-a{color:var(--blue)}code{background:#1b1e29;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font:13px Consolas,monospace}
-pre.code{background:#0e1016;border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;position:relative}
-pre.code code{background:none;border:0;padding:0;font-size:13px;line-height:1.5;color:#d8dbe8}
-.tablewrap{overflow:auto;margin:12px 0}table{border-collapse:collapse;min-width:60%}th,td{border:1px solid var(--line);padding:6px 11px;text-align:left;vertical-align:top}th{background:var(--panel2)}
-blockquote{margin:12px 0;padding:2px 14px;border-left:3px solid var(--gold2);background:var(--panel);color:var(--dim)}
-hr{border:0;border-top:1px solid var(--line);margin:24px 0}
-.pager{display:flex;justify-content:space-between;gap:12px;margin-top:44px;padding-top:14px;border-top:1px solid var(--line)}
-@media(max-width:820px){.layout{grid-template-columns:1fr}nav.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:18px}}`;
+const THEME = path.join(DOCS, 'theme');
+const FAVICON = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fe3ff"/><stop offset=".6" stop-color="#2f6bd6"/><stop offset="1" stop-color="#1b2d7a"/></linearGradient></defs><path d="M16 2 30 16 16 30 2 16Z" fill="url(#g)" stroke="#e8b455" stroke-width="2"/></svg>');
+const FOOTER = 'Defender&rsquo;s Forge is an unofficial fan project. It is not made, endorsed or supported by Trendy Entertainment or the publishers of Dungeon Defenders, and it ships no game files or game art. You need your own legitimate copy of the game. MIT license.';
 
-const JS = `(function(){
-var q=document.getElementById('q'),box=document.getElementById('results'),idx=window.DOCS_INDEX||[];
-function esc(s){return s.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function run(){var t=q.value.trim().toLowerCase();if(t.length<2){box.style.display='none';return}
-var words=t.split(/\\s+/),hits=[];
-idx.forEach(function(p){var title=p.title.toLowerCase(),text=p.text.toLowerCase(),score=0;
-for(var i=0;i<words.length;i++){var w=words[i];var inT=title.indexOf(w)>=0,at=text.indexOf(w);if(!inT&&at<0){score=-1;break}score+=(inT?10:0)+(at>=0?1:0)}
-if(score>0){var at2=text.indexOf(words[0]);var s=at2<0?0:Math.max(0,at2-40);var sn=esc(p.text.substr(s,140));
-words.forEach(function(w){sn=sn.replace(new RegExp('('+w.replace(/[.*+?^\${}()|[\\]\\\\]/g,'\\\\$&')+')','ig'),'<mark>$1</mark>')});hits.push({p:p,score:score,sn:sn})}});
-hits.sort(function(a,b){return b.score-a.score});
-box.innerHTML=hits.length?hits.slice(0,12).map(function(h){return '<a href="'+h.p.slug+'.html"><b>'+esc(h.p.title)+'</b><small>'+h.sn+'</small></a>'}).join(''):'<a><small>No page matches "'+esc(t)+'"</small></a>';
-box.style.display='block'}
-q.addEventListener('input',run);
-document.addEventListener('keydown',function(e){if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'){box.style.display='none';q.blur()}});
-document.addEventListener('click',function(e){if(!box.contains(e.target)&&e.target!==q)box.style.display='none'});
-})();`;
+// code blocks get a title bar with the language and a copy button; h2/h3 get a link to themselves
+function decorate(html) {
+  const LABEL = { lua: 'Lua', json: 'JSON', powershell: 'PowerShell', ps1: 'PowerShell', ini: 'INI', bat: 'Batch', cmd: 'Batch', text: 'Text', '': 'Code' };
+  html = html.replace(/<pre class="code" data-lang="([^"]*)">([\s\S]*?)<\/pre>/g, (_, lang, inner) =>
+    `<div class="codebox"><div class="codebar"><span>${md.esc(LABEL[lang] || lang)}</span><button class="copy" type="button" aria-label="Copy this code">Copy</button></div><pre class="code" data-lang="${lang}" tabindex="0">${inner}</pre></div>`);
+  return html.replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g, (_, t, id, inner) => `<${t} id="${id}">${inner}<a class="anchor" href="#${id}" aria-label="Link to this section">#</a></${t}>`);
+}
+
+function pageHtml(o) {
+  const { p, side, crumbs, toc, body, pager, desc } = o;
+  const tocHtml = toc.length > 1 ? '<aside class="toc" aria-label="On this page"><h4>On this page</h4>' + toc.map(t => `<a class="l${t.level}" href="#${t.id}">${md.esc(t.text)}</a>`).join('') + '</aside>' : '<aside class="toc"></aside>';
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#0a0f1d"><meta name="description" content="${md.esc(desc)}">
+<title>${md.esc(p.title)} - ${SITE_NAME} docs</title><link rel="icon" href="${FAVICON}"><link rel="stylesheet" href="site.css">
+<script>document.documentElement.className+=' js'</script></head>
+<body><a class="skip" href="#content">Skip to the page</a>
+<header class="top"><button class="menubtn" type="button" aria-expanded="false" aria-controls="sidenav">Menu</button>
+<a class="brand" href="index.html"><span class="gem" aria-hidden="true"></span><span><b>${SITE_NAME}</b><small>Documentation</small></span></a><span class="grow"></span>
+<div class="searchbox" role="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false" aria-label="Search the documentation"><span class="kbd" aria-hidden="true">/</span><div id="results" role="listbox" aria-label="Search results" hidden></div></div></header>
+<div class="layout"><nav class="side" id="sidenav" aria-label="Documentation">${side}</nav>
+<main id="content" tabindex="-1"><article>${crumbs}${body}${pager}<footer class="foot">${FOOTER}</footer></article></main>${tocHtml}</div>
+<noscript><p class="noscript">Search and copy buttons need JavaScript. Everything else works without it.</p></noscript>
+<script src="search-index.js"></script><script src="site.js"></script></body></html>`;
+}
 
 function build(opts) {
   opts = opts || {};
@@ -121,39 +111,61 @@ function build(opts) {
   fs.mkdirSync(out, { recursive: true });
   const known = new Set(slugs);
   const grouped = new Set(GROUPS.flatMap(g => g[1]));
-  const groups = GROUPS.map(g => [g[0], g[1].filter(s => known.has(s))]);
+  const groups = GROUPS.map(g => [g[0], g[1].filter(s => known.has(s))]).filter(g => g[1].length);
   const extra = slugs.filter(s => !grouped.has(s)); if (extra.length) groups.push(['More', extra]);
+  const order = groups.flatMap(g => g[1]);
   const titleOf = s => pages.find(p => p.slug === s).title;
+  const groupOf = s => groups.find(g => g[1].includes(s))[0];
   for (const f of fs.readdirSync(out)) if (/\.html$/.test(f)) fs.unlinkSync(path.join(out, f));
-  pages.forEach((p, i) => {
-    const hook = href => {
+  // pass 1: render, collect heading ids and links so anchors can be checked across pages
+  const ids = {}, checks = [];
+  for (const p of pages) {
+    p.hook = href => {
       const m = /^([a-z0-9-]+)\.md(#.*)?$/.exec(href);
-      if (!m) return href;
-      if (!known.has(m[1])) problems.push(`${p.slug}.md links to missing page ${m[1]}.md`);
-      return m[1] + '.html' + (m[2] || '');
+      if (m) {
+        if (!known.has(m[1])) problems.push(`${p.slug}.md links to missing page ${m[1]}.md`);
+        else if (m[2]) checks.push([p.slug, m[1], m[2].slice(1)]);
+        return m[1] + '.html' + (m[2] || '');
+      }
+      if (/^#./.test(href)) checks.push([p.slug, p.slug, href.slice(1)]);
+      else if (!/^(https?:|mailto:|#)/i.test(href)) problems.push(`${p.slug}.md has a relative link that does not work on the site: ${href}`);
+      return href;
     };
-    const body = md.render(p.src, { linkHook: hook }).html;
-    const side = groups.map(([name, list]) => `<h4>${md.esc(name)}</h4>` + list.map(s => `<a href="${s}.html"${s === p.slug ? ' class="on"' : ''}>${md.esc(titleOf(s))}</a>`).join('')).join('');
-    const prev = pages[i - 1], next = pages[i + 1];
-    const pager = `<div class="pager"><span>${prev ? `<a href="${prev.slug}.html">&larr; ${md.esc(prev.title)}</a>` : ''}</span><span>${next ? `<a href="${next.slug}.html">${md.esc(next.title)} &rarr;</a>` : ''}</span></div>`;
-    fs.writeFileSync(path.join(out, p.slug + '.html'), `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${md.esc(p.title)} - Defender's Forge docs</title><link rel="stylesheet" href="site.css"></head>
-<body><header><a href="index.html"><b>Defender's Forge</b> docs</a>
-<input id="q" type="search" placeholder="Search the docs (press /)" autocomplete="off" aria-label="Search the docs"></header><div id="results"></div>
-<div class="layout"><nav class="side">${side}</nav><main>${body}${pager}</main></div>
-<script src="search-index.js"></script><script src="site.js"></script></body></html>`);
+    p.rendered = md.render(p.src, { linkHook: p.hook });
+    ids[p.slug] = new Set([...p.rendered.html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
+  }
+  for (const [from, to, id] of checks) {
+    let d = id; try { d = decodeURIComponent(id); } catch { /* keep */ }
+    if (!ids[to].has(d)) problems.push(`${from}.md links to ${to}.md#${id} but that page has no such heading`);
+  }
+  pages.forEach(p => {
+    const i = order.indexOf(p.slug);
+    const g = groupOf(p.slug);
+    const side = groups.map(([name, list]) => `<details${list.includes(p.slug) ? ' open' : ''}><summary>${md.esc(name)}</summary>` +
+      list.map(s => `<a href="${s}.html"${s === p.slug ? ' aria-current="page"' : ''}>${md.esc(titleOf(s))}</a>`).join('') + '</details>').join('');
+    const first = groups.find(x => x[0] === g)[1][0];
+    const crumbs = p.slug === 'index' ? '' : `<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Docs</a><span aria-hidden="true">/</span><a href="${first}.html">${md.esc(g)}</a><span aria-hidden="true">/</span><span aria-current="page">${md.esc(p.title)}</span></nav>`;
+    const prev = order[i - 1], next = order[i + 1];
+    const pager = `<div class="pager">${prev ? `<a class="prev" href="${prev}.html" rel="prev"><small>Previous</small><b>&larr; ${md.esc(titleOf(prev))}</b></a>` : ''}${next ? `<a class="next" href="${next}.html" rel="next"><small>Next</small><b>${md.esc(titleOf(next))} &rarr;</b></a>` : ''}</div>`;
+    const desc = md.plain(p.src).replace(/^.*?\s#?\s*/, '').slice(0, 160).trim() || p.title;
+    p.html = pageHtml({ p, side, crumbs, toc: p.rendered.toc.filter(t => t.level > 1), body: decorate(p.rendered.html), pager, desc: md.plain(p.src).slice(0, 170) });
+    fs.writeFileSync(path.join(out, p.slug + '.html'), p.html);
   });
-  fs.writeFileSync(path.join(out, 'site.css'), CSS);
-  fs.writeFileSync(path.join(out, 'site.js'), JS);
-  fs.writeFileSync(path.join(out, 'search-index.js'), 'window.DOCS_INDEX=' + JSON.stringify(pages.map(p => ({ slug: p.slug, title: p.title, text: md.plain(p.src) }))) + ';');
+  // a friendly 404 for hosts that serve one
+  const nf = pageHtml({ p: { title: 'Page not found' }, side: groups.map(([name, list]) => `<details open><summary>${md.esc(name)}</summary>` + list.map(s => `<a href="${s}.html">${md.esc(titleOf(s))}</a>`).join('') + '</details>').join(''),
+    crumbs: '', toc: [], body: '<h1>Page not found</h1><p>That page does not exist (any more). Try the search box above, or start from the <a href="index.html">documentation home</a>.</p>', pager: '', desc: 'Page not found' });
+  fs.writeFileSync(path.join(out, '404.html'), nf);
+  for (const f of ['site.css', 'site.js']) fs.copyFileSync(path.join(THEME, f), path.join(out, f));
+  fs.writeFileSync(path.join(out, 'search-index.js'), 'window.DOCS_INDEX=' + JSON.stringify(pages.map(p => ({
+    slug: p.slug, title: p.title, group: groupOf(p.slug), text: md.plain(p.src),
+    heads: p.rendered.toc.filter(t => t.level > 1).map(t => ({ id: t.id, text: t.text })) }))) + ';');
   const cb = readCookbook();
   if (cb.length) {
     fs.mkdirSync(path.join(out, 'cookbook'), { recursive: true });
     for (const m of cb) fs.writeFileSync(path.join(out, 'cookbook', m.file), m.src);
   }
   log(`site: ${pages.length} pages in ${out}`);
-  return { out, pages: slugs, problems };
+  return { out, pages: slugs, problems, pageObjects: pages };
 }
 
 module.exports = { GROUPS, build, generate, readCookbook, cookbookMarkdown, pageList, ORDER };

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 release (2026-12-16)
+- Version 0.7.0, a polish release. Package `packages/forge-starter-2.0.forgemod` holds all 47 mods as they are in both builds (1.9 removed); `packages/index.json`, `docs/site-index`, the docs site, the assets, real screenshots and the executables were regenerated. `node tests/all.js` runs 37 suites (adds `menu-tests` and `screenshot-tests`).
+- In-game: `forgemenu.lua` redrawn (title bar and breadcrumb, switch pills, number bars, key caps, scroll bar, help footer, welcome card, fades, themes with extra colours) and a HUD layout manager that stacks panels in zones that respect the game's own HUD.
+- Tool pages: accessible names for about 150 inputs, main landmarks and skip links on every page, an h1 in the header, consistent page titles; Profiler page now finds `perfprobe.lua`.
+- Tests: the extended smoke test (136 checks) covers both builds, a 32-bit host with a 64-bit client, and all 20 tool pages. Docs: `ui-polish-report` is in the sidebar. README gallery uses real screenshots.
+- Not verified: the Linux executable (never run), a real network, more than two players. See `docs/feature-matrix.md`.
+
 ## 0.6.0 release (2026-12-16)
 - Version 0.6.0. Package `packages/forge-starter-1.9.forgemod` holds all 47 mods (adds `levels`; 1.8 removed); `packages/index.json`, `docs/site-index`, the docs site, the assets and the executables were regenerated. `node tests/all.js` runs 35 suites, all ok.
 - New since 0.5.0 (details in the rounds below): `levels.lua` runtime level scripts and the loader file area `levels`; `forge.ini Background=1` (borderless window so a second game window cannot wait at the splash); pet damage and pet kills in `damagemeter.lua` (settings `pets`, `col_pet`); scripted levels finished when their boss dies (`maps.lua`); the patched Frostdale copy (`patchmap.js`); custom asset writers (mesh, texture, material) and the level editor; multiplayer on loopback.

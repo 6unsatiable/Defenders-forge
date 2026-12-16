@@ -1,24 +1,31 @@
 name: Mod submission
 description: Offer a Lua mod or a .forgemod package for the cookbook or the starter package
-labels: [mod]
+title: "[Mod]: "
+labels: [mod, needs-triage]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for sharing a mod. Please read the mod rules in CONTRIBUTING.md first. A maintainer will try it before it is accepted.
   - type: input
     id: name
     attributes:
       label: Mod name
+      placeholder: Loot beam
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
       label: What does it do?
+      description: Two or three sentences a player would understand.
     validations:
       required: true
   - type: textarea
     id: code
     attributes:
       label: The mod
-      description: Paste the Lua code (one file), or link a `.forgemod` package.
+      description: Paste the Lua code (one file), or link a `.forgemod` package you host yourself.
       render: lua
     validations:
       required: true
@@ -30,11 +37,28 @@ body:
       options: ["32-bit game", "64-bit game", "Single player", "Hosting", "Joined as a client"]
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tool and loader version tested with
+      placeholder: "0.6.0"
+    validations:
+      required: true
   - type: textarea
     id: hooks
     attributes:
       label: Hooks and functions it uses
       description: For example `DunDefPlayer.TakeDamage`, `forge.call(pc, "NotifyManaChanged")`. Say which ones you verified in the game.
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings and commands
+      description: Every option should be declared with `forge.settings` and have a default. List them here.
+  - type: input
+    id: credit
+    attributes:
+      label: How should we credit you?
+      description: A GitHub name or a nickname. Leave blank for no credit.
   - type: checkboxes
     id: rules
     attributes:
@@ -46,5 +70,5 @@ body:
           required: true
         - label: It contains no game files, decompiled game code or keys.
           required: true
-        - label: I wrote it, or I have the author's permission to share it.
+        - label: I wrote it, or I have the author's permission to share it, and I agree to license it under the MIT license.
           required: true

@@ -1,0 +1,28 @@
+name: Question
+description: Ask how something works (use Discussions if it is enabled)
+title: "[Question]: "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the guides first: INSTALL.md, docs/troubleshooting.md and docs/index.md answer most questions.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options: [Installing, Using the editor, Using a mod, Writing a mod (Lua), Multiplayer, Linux / Wine, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and what have you already tried?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tool version and game build
+      placeholder: "0.6.0, 32-bit"

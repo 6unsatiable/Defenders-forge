@@ -9,6 +9,7 @@ let build = localStorage.getItem('forgeBuild') === '64' ? '64' : '32';
 let tab = 'packages', data = null, tag = '', compatData = null;
 
 function toast(msg, bad) {
+  if (window.Forge && Forge.toast) return Forge.toast(msg, !!bad);
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
@@ -80,7 +81,7 @@ function matches(c) {
 function renderCards() {
   if (!data) return;
   const list = data.packages.filter(matches);
-  $('#cards').replaceChildren(...(list.length ? list.map(card) : [el('div', { className: 'note', textContent: 'No packages match. Drop a .forgemod file above, or put one in ' + data.folders.user })]));
+  $('#cards').replaceChildren(...(list.length ? list.map(card) : [window.Forge && Forge.empty ? Forge.empty({ icon: 'folder', title: data.packages.length ? 'No packages match' : 'No packages yet', text: data.packages.length ? 'Try a different search or clear the tag filter.' : 'Drop a .forgemod file above, or put one in ' + data.folders.user + '.' }) : el('div', { className: 'note', textContent: 'No packages match.' })]));
 }
 function card(c) {
   const bi = c.builds[build], v = bi.verdict;
@@ -95,7 +96,7 @@ function card(c) {
     el('h3', {}, c.name, el('small', { textContent: 'v' + (c.version || '?') + (bi.installed ? ' · installed ' + bi.installedVersion : '') })),
     el('div', { className: 'by', textContent: (c.author ? 'by ' + c.author + ' · ' : '') + c.id + ' · ' + (c.source === 'listed' ? 'listed only' : c.source) + (c.size ? ' · ' + fmtSize(c.size) : '') }),
     el('div', { className: 'desc', textContent: c.description || '(no description)' }),
-    el('div', { className: 'row2' }, ...c.tags.map(t => el('span', { className: 'chip', textContent: t }))),
+    el('div', { className: 'row2' }, ...c.tags.map(t => el('span', { className: 'ui-badge', textContent: t }))),
     el('div', { className: 'contents', textContent: c.contents.mods.length + ' mod' + (c.contents.mods.length === 1 ? '' : 's') + ': ' + c.contents.mods.join(', ') + kinds }),
     el('div', { className: 'row2' }, el('span', { className: 'v ' + v.state, textContent: build + '-bit: ' + (v.state === 'ok' ? 'compatible' : v.state === 'warn' ? 'check notes' : 'problems') }),
       bi.updateAvailable ? el('span', { className: 'v warn', textContent: 'update available' }) : null,
@@ -206,3 +207,14 @@ $('#refreshRemote').onclick = async () => { try { const r = await api('/api/work
 $('#genIndex').onclick = async () => { try { const r = await api('/api/workshop/index/generate', {}); toast('Wrote ' + r.packages + ' package(s) to packages\\index.json'); } catch (e) { toast(e.message, true); } };
 setBuild(build);
 showTab('packages');
+
+// "/" jumps to the search box (like Settings); listed under the ? shortcut help
+(() => {
+  const target = () => document.querySelector('#q');
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || '')) || e.target.isContentEditable) return;
+    const t = target(); if (t) { e.preventDefault(); t.focus(); t.select && t.select(); }
+  });
+  const reg = () => window.Forge && Forge.registerShortcut && Forge.registerShortcut({ keys: ['/'], label: 'Search packages', group: 'This page' });
+  if (window.Forge && Forge.ready) Forge.ready(reg); else addEventListener('load', () => window.Forge && Forge.ready && Forge.ready(reg));
+})();

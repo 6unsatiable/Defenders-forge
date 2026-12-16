@@ -11,6 +11,7 @@ const saveUI = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); }
 let data = null, form = null, upd = null;
 
 function toast(msg, bad) {
+  if (window.Forge && Forge.toast) return Forge.toast(msg, !!bad);
   const t = $('#toast');
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
@@ -79,7 +80,7 @@ function renderCards() {
   const hit = p => !t || [p.name, p.id, p.author, p.description, ...(p.tags || []), ...(p.mods || []).map(m => m.name || m)].join(' ').toLowerCase().includes(t);
   const list = data.packages.filter(hit);
   $('#count').textContent = `${list.length} of ${data.packages.length} packages · ${data.docs.length} documentation pages`;
-  $('#cards').replaceChildren(...list.map(p => card(p, true)));
+  $('#cards').replaceChildren(...(list.length ? list.map(p => card(p, true)) : [window.Forge && Forge.empty ? Forge.empty({ icon: 'folder', title: data.packages.length ? 'No packages match' : 'No packages indexed yet', text: data.packages.length ? 'Try a different search.' : 'Packages in the workshop folder appear here. Add a .forgemod file on the Workshop page.', actions: data.packages.length ? [] : [{ label: 'Open Workshop', href: 'workshop.html', primary: true }] }) : el('div', { className: 'note', textContent: 'No packages.' })]));
   $('#problems').textContent = data.problems.length ? 'Skipped: ' + data.problems.map(p => p.file + ' (' + p.error + ')').join('; ') : '';
   const r = data.remote;
   $('#remoteTitle').hidden = !r; $('#remote').replaceChildren();
@@ -205,3 +206,14 @@ $('#sReset').onclick = guard(async () => {
 });
 window.addEventListener('beforeunload', e => { if (form && changedKeys().length) e.preventDefault(); });
 showTab(ui.tab);
+
+// "/" jumps to the search box (like Settings); listed under the ? shortcut help
+(() => {
+  const target = () => document.querySelector('#q');
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || '')) || e.target.isContentEditable) return;
+    const t = target(); if (t) { e.preventDefault(); t.focus(); t.select && t.select(); }
+  });
+  const reg = () => window.Forge && Forge.registerShortcut && Forge.registerShortcut({ keys: ['/'], label: 'Search packages', group: 'This page' });
+  if (window.Forge && Forge.ready) Forge.ready(reg); else addEventListener('load', () => window.Forge && Forge.ready && Forge.ready(reg));
+})();

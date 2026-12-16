@@ -6,22 +6,29 @@
 <title>Defender's Forge — Save backups</title>
 <link rel="stylesheet" href="style.css">
 <style>
-main.bk{display:block;flex:1;overflow-y:auto;padding:14px 22px 40px;min-height:0;max-width:980px;margin:0 auto;width:100%}
-.panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px;margin-bottom:14px}
-.panel h3{color:var(--gold);font:700 16px Georgia,serif;margin-bottom:8px}
-.row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
-.row2 label{color:var(--dim);font-size:13px}
-.row2 input[type=number]{width:80px}
-.note{color:var(--dim);font-size:12px;margin:6px 0}
-.pill.ok{color:var(--green);border-color:#285c39}.pill.bad{color:var(--red);border-color:#6e2b2b}
-table.bk{border-collapse:collapse;width:100%;font-size:13px}
-table.bk td,table.bk th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
-table.bk td.act{text-align:right;white-space:nowrap}
-.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:11px;color:var(--dim)}
-.tag.manual{color:var(--gold);border-color:#6a5126}.tag.pre-restore{color:var(--blue)}
-dialog{background:var(--panel);color:var(--text);border:1px solid var(--gold2);border-radius:10px;padding:16px;max-width:520px}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1e29;border:1px solid var(--line);border-radius:8px;padding:8px 16px;opacity:0;pointer-events:none;transition:.2s;max-width:80vw}
-#toast.show{opacity:1}#toast.bad{border-color:var(--red);color:var(--red)}
+.bk-opts{display:flex;flex-wrap:wrap;gap:var(--s-3) var(--s-5);align-items:flex-end;margin:var(--s-3) 0}
+.bk-opts .ui-field{width:auto}
+.bk-opts input[type=number]{width:96px}
+.bk-builds{display:flex;gap:var(--s-4);flex-wrap:wrap;align-items:center;min-height:32px}
+.bk-head{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap;margin-bottom:var(--s-3)}
+.bk-head h3{margin:0;font:700 var(--fs-lg) var(--font-display);color:var(--gold)}
+.bk-head select{min-width:110px}
+.bk-note{color:var(--dim);font-size:var(--fs-sm);margin-top:var(--s-3);max-width:80ch}
+.bk-table td.act{text-align:right;white-space:nowrap}
+.bk-table td.act button{margin-left:6px}
+.bk-when small{display:block;color:var(--faint);font-size:var(--fs-xs)}
+.bk-kind.manual{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.bk-kind.pre-restore{background:var(--info-bg);border-color:var(--info-line);color:#8cc6ff}
+.bk-kind.auto{background:var(--panel2);border-color:var(--line-strong);color:var(--dim)}
+@media(max-width:760px){
+  .bk-table thead{display:none}
+  .bk-table,.bk-table tbody,.bk-table tr,.bk-table td{display:block;width:100%}
+  .bk-table tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  .bk-table td{border:0;padding:2px 0}
+  .bk-table td.act{text-align:left;padding-top:8px}
+  .bk-table td.act button{margin:0 6px 0 0}
+  .bk-table td[data-l]::before{content:attr(data-l) ": ";color:var(--faint)}
+}
 </style>
 <script src="/nav.js" defer></script>
 </head>
@@ -29,29 +36,38 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--gold2);b
 <header>
   <div class="brand"><span class="gem"></span><div><b>Save backups</b><small>Copies of your hero save, made when the game starts</small></div></div>
   <div class="spacer"></div>
-  <span id="status" class="pill">Loading…</span>
+  <span id="status" class="pill" role="status">Loading…</span>
 </header>
-<main class="bk">
-  <div class="panel">
-    <h3>Automatic backup</h3>
-    <div class="row2">
-      <label><input type="checkbox" id="enabled"> Back up my save when the game starts</label>
-      <label>Keep the newest <input type="number" id="keep" min="1" max="200" step="1"> automatic backups</label>
-      <label><input type="checkbox" id="b32"> 32-bit</label>
-      <label><input type="checkbox" id="b64"> 64-bit</label>
-      <button id="saveCfg">Save settings</button>
+<main class="ui-page">
+<div class="ui-wrap bk" style="display:flex;flex-direction:column;gap:var(--s-4)">
+  <section class="ui-card" aria-labelledby="h-auto">
+    <h3 id="h-auto">Automatic backup</h3>
+    <p class="bk-note" style="margin-top:0">Every time the game starts, the tool copies your hero save so a bad edit or a crash never costs you progress.</p>
+    <div class="bk-opts">
+      <label class="ui-switch"><input type="checkbox" id="enabled" role="switch"><span class="ui-track"></span><span>Back up my save when the game starts</span></label>
+      <div class="ui-field"><label for="keep">Keep the newest</label><input type="number" id="keep" min="1" max="200" step="1" inputmode="numeric" aria-describedby="keepHelp"><span class="ui-help" id="keepHelp">automatic backups (1 to 200)</span><span class="ui-error" id="keepErr" hidden></span></div>
+      <fieldset class="bk-builds" style="border:0;padding:0;margin:0"><legend class="sr-only">Game builds to back up</legend>
+        <label class="ui-check"><input type="checkbox" id="b32"> 32-bit</label>
+        <label class="ui-check"><input type="checkbox" id="b64"> 64-bit</label>
+      </fieldset>
     </div>
-    <p class="note">The tool watches for DunDefGame.exe while it is open and copies DunDefHeroes.dun, its .bak and the SteamData copy into <code id="folder"></code>. A save that has not changed since the last backup is not copied again. Manual backups and "before restore" backups are never deleted automatically. In-game Lua mods cannot read or write files, so this lives in the tool, not in a mod.</p>
-  </div>
-  <div class="panel">
-    <h3>Backups <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></h3>
-    <div class="row2"><button id="now">Back up now</button><span class="note" id="info"></span></div>
-    <table class="bk"><thead><tr><th>When</th><th>Kind</th><th>Files</th><th>Size</th><th></th></tr></thead><tbody id="rows"></tbody></table>
-    <p class="note">Restore is refused while the game is running (it rewrites the save when it closes). Before every restore the current save is backed up as "pre-restore", so a restore can be undone.</p>
-  </div>
+    <div class="ui-row"><button id="saveCfg" class="primary">Save settings</button><span class="ui-faint" id="cfgState"></span></div>
+    <p class="bk-note">The tool watches for <code>DunDefGame.exe</code> while it is open and copies <code>DunDefHeroes.dun</code>, its <code>.bak</code> and the SteamData copy into <code id="folder"></code>. A save that has not changed since the last backup is not copied again. Manual backups and "before restore" backups are never deleted automatically. In-game Lua mods cannot read or write files, so this lives in the tool, not in a mod.</p>
+  </section>
+  <section class="ui-card" aria-labelledby="h-list">
+    <div class="bk-head">
+      <h3 id="h-list">Backups</h3>
+      <label class="sr-only" for="build">Game build</label>
+      <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select>
+      <span class="ui-spacer"></span>
+      <span class="ui-faint" id="info"></span>
+      <button id="now" class="primary">Back up now</button>
+    </div>
+    <div id="list" aria-live="polite" aria-busy="true"></div>
+    <p class="bk-note">Restore is refused while the game is running (it rewrites the save when it closes). Before every restore the current save is backed up as "pre-restore", so a restore can be undone.</p>
+  </section>
+</div>
 </main>
-<dialog id="ask"></dialog>
-<div id="toast"></div>
 <script src="backups-page.js"></script>
 </body>
 </html>

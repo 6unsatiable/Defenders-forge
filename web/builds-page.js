@@ -17,10 +17,25 @@ let imp = { text: '', mode: 'hero', slot: 0, lib: null, keepName: false, keepGea
 let cmp = { a: '', b: '', result: null };
 let hl = { data: null, fix: null };
 
+// Toasts, dialogs and empty states come from the shared design system (ui.js, loaded by nav.js); plain fallbacks keep the page usable without it.
 function toast(msg, bad) {
-  const t = $('#toast');
+  if (window.Forge && Forge.toast) return Forge.toast(msg, bad ? 'bad' : 'ok');
+  const t = $('#toast'); if (!t) return;
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
+}
+function ask(message, title, label, danger) {
+  if (window.Forge && Forge.confirm) return Forge.confirm({ title: title || 'Are you sure?', message, confirmLabel: label || 'Continue', danger: !!danger });
+  return Promise.resolve(confirm(message));
+}
+function whenUI(cb) {
+  const ok = () => window.Forge && Forge.loaded;
+  if (ok()) return cb();
+  const t0 = Date.now(), t = setInterval(() => { if (ok() || Date.now() - t0 > 3000) { clearInterval(t); cb(); } }, 25);
+}
+function emptyState(o) {
+  if (window.Forge && Forge.empty) return Forge.empty(o);
+  const d = document.createElement('div'); d.className = 'empty'; d.textContent = o.title + (o.text ? '. ' + o.text : ''); return d;
 }
 async function api(url, body) {
   const res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
@@ -62,7 +77,7 @@ function renderList() {
   const s = st.save, nodes = [];
   const isSel = (t, id) => sel && sel.type === t && sel.id === id;
   nodes.push(el('div', { className: 'group', textContent: 'Heroes in your save' }));
-  if (!s) nodes.push(el('div', { className: 'note', textContent: st.saveError || 'No save found. Play until the game saves, then press Reload.' }));
+  if (!s) nodes.push(el('div', { className: 'note', textContent: st.saveError || 'No hero save found yet. Play until the game saves once, then press Reload.' }));
   for (const h of s?.heroes || []) {
     nodes.push(el('div', { className: 'row' + (isSel('hero', h.id) ? ' sel' : ''), onclick: () => pick('hero', h.id) },
       el('div', { className: 't' }, el('div', { textContent: h.name }), el('small', { textContent: `Level ${h.level} ${h.template.split('.').pop().replace('HeroTemplate', '')} · ${h.gear.length} worn` }))));
@@ -82,7 +97,7 @@ function renderList() {
   }
   $('#list').replaceChildren(...nodes);
 }
-function pick(type, id) { sel = { type, id }; tab = 'overview'; imp.lib = type === 'lib' ? id : imp.lib; renderList(); render(); }
+function pick(type, id) { sel = { type, id }; tab = 'overview'; imp.lib = type === 'lib' ? id : imp.lib; renderList(); render(); if (window.matchMedia && matchMedia('(max-width: 820px)').matches) document.querySelector('#editor').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
 // ---- tabs
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
@@ -110,7 +125,7 @@ function heroCard(h) {
   ];
 }
 function overview() {
-  if (!sel) return [el('div', { className: 'empty', textContent: 'Pick a hero, an item or a saved build' })];
+  if (!sel) return [!st?.save ? emptyState({ icon: 'shield', title: 'No hero save yet', text: 'Play until the game saves once (finish a map or quit to the menu), then press Reload. Saved builds in your library and the Import tab still work for sharing codes.', actions: [{ label: 'Reload', primary: true, onClick: () => $('#reload').click() }] }) : emptyState({ icon: 'gem', title: 'Pick a hero, an item or a saved build', text: 'Choose one on the left to see its gear, copy a share code or save it to your library.' })];
   const out = [];
   let ref = null, name = '';
   if (sel.type === 'hero') { const h = st.save.heroes[sel.id]; out.push(...heroCard(h)); ref = `hero=${sel.id}`; name = h.name; }
@@ -162,7 +177,7 @@ function libOverview(id) {
       el('div', { className: 'btns' },
         btn('Save changes', () => run(async () => { await api('/api/buildlib/edit', { id, name: n.value, tags: tg.value, notes: no.value }); toast('Saved.'); await load(); }), 'primary'),
         btn('Duplicate', () => run(async () => { const r = await api('/api/buildlib/duplicate', { id }); toast('Duplicated.'); await load(); pick('lib', r.id); })),
-        btn('Delete', () => { if (confirm(`Remove "${e.name}" from the library? (It is moved to builds/deleted, not erased.)`)) run(async () => { await api('/api/buildlib/delete', { id }); toast('Removed.'); sel = null; await load(); }); }))));
+        btn('Delete', async () => { if (await ask(`Remove "${e.name}" from the library? It is moved to builds/deleted, not erased.`, 'Remove this build?', 'Remove', true)) run(async () => { await api('/api/buildlib/delete', { id }); toast('Removed.'); sel = null; await load(); }); }))));
     list.push(exportButtons('lib=' + encodeURIComponent(id), e.name));
     list.push(el('div', { className: 'btns' },
       btn(b.kind === 'hero' ? 'Apply to a hero slot…' : 'Add to item box…', () => { imp.lib = id; imp.text = ''; imp.mode = b.kind === 'hero' ? 'hero' : 'items'; imp.report = null; tab = 'import'; render(); }, 'primary'),
@@ -188,7 +203,7 @@ function reportView(r) {
 }
 function importTab() {
   const s = st.save;
-  if (!s) return [el('div', { className: 'empty', textContent: 'No save to import into.' })];
+  if (!s) return [emptyState({ icon: 'scroll', title: 'No save to import into', text: 'Import needs a hero save. Play until the game saves once, then press Reload.', compact: true })];
   const lib = imp.lib ? st.library.find(l => l.id === imp.lib) : null;
   const text = el('textarea', { className: 'code', placeholder: 'Paste a share code (DDF1:…) or a build JSON here', value: imp.text, oninput: () => { imp.text = text.value; imp.lib = null; imp.report = null; } });
   const mode = el('select', { onchange: () => { imp.mode = mode.value; imp.report = null; render(); } },
@@ -279,5 +294,7 @@ function healthTab() {
 
 $('#reload').onclick = () => run(async () => { hl.data = null; await load(); toast('Reloaded.'); });
 $('#filter').oninput = renderList;
-$('#undo').onclick = () => { if (confirm('Put back the save as it was before the last write?')) run(async () => { await api('/api/save/undo', {}); toast('Restored.'); hl.data = null; await load(); }); };
+$('#undo').onclick = async () => { if (await ask('Put back the save as it was before the last write? Progress made since then is lost.', 'Undo the last save write?', 'Undo last write', true)) run(async () => { await api('/api/save/undo', {}); toast('Restored.'); hl.data = null; await load(); }); };
 run(load);
+document.addEventListener('keydown', e => { if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('#filter').focus(); } });
+whenUI(() => { if (window.Forge && Forge.registerShortcut) Forge.registerShortcut({ keys: ['/'], label: 'Filter the build library', group: 'This page' }); if (st && !sel) render(); });
