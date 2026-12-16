@@ -22,3 +22,6 @@ Thumbs.db
 
 # build scratch
 /build-exe/work/
+
+# loader test artifacts
+loader/tests/dtest/ForgeMods/forge.log
