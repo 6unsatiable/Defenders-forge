@@ -37,7 +37,9 @@ function block() {
   return START + '\n> These images are **hand-drawn illustrations with invented data**, not screenshots. Real screenshots appear here once they are added under `docs/screenshots/`.\n\n' +
     table(mocks.map(m => ({ src: 'assets/' + m[0], alt: m[1], cap: m[2] }))) + '\n' + END;
 }
-const md = fs.readFileSync(readmePath, 'utf8');
+const raw = fs.readFileSync(readmePath, 'utf8');
+const crlf = raw.includes('\r\n'); // a Windows checkout (autocrlf) has CRLF: compare and write in the file's own style
+const md = raw.replace(/\r\n/g, '\n');
 const a = md.indexOf('<!-- gallery:start'), b = md.indexOf(END);
 if (a < 0 || b < 0) { console.error('gallery markers not found in README.md'); process.exit(1); }
 const out = md.slice(0, a) + block() + md.slice(b + END.length);
@@ -45,5 +47,5 @@ if (process.argv.includes('--check')) {
   if (out !== md) { console.error('README gallery is out of date: run node assets/readme-gallery.js'); process.exit(1); }
   console.log('README gallery is up to date'); process.exit(0);
 }
-if (out !== md) fs.writeFileSync(readmePath, out);
+if (out !== md) fs.writeFileSync(readmePath, crlf ? out.replace(/\n/g, '\r\n') : out);
 console.log(out !== md ? 'README gallery updated' : 'README gallery already up to date');
