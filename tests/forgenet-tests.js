@@ -14,8 +14,10 @@ let bad = 0;
 for (const side of ['Win32', 'Win64']) {
   const mods = path.join(game, 'Binaries', side, 'ForgeMods', 'mods');
   if (!fs.existsSync(mods)) { console.log(side + ': no mods folder, skipped'); continue; }
-  const r = cp.spawnSync(lua, [path.join(__dirname, 'lua', 'forgenet_test.lua'), mods], { encoding: 'utf8' });
-  process.stdout.write(`[${side}] ` + (r.stdout || '') + (r.stderr || ''));
-  if (r.status !== 0) bad++;
+  for (const t of ['forgenet_test.lua', 'forgejoin_test.lua']) {
+    const r = cp.spawnSync(lua, [path.join(__dirname, 'lua', t), mods], { encoding: 'utf8' });
+    process.stdout.write(`[${side}] ` + (r.stdout || '') + (r.stderr || ''));
+    if (r.status !== 0) bad++;
+  }
 }
 process.exit(bad ? 1 : 0);

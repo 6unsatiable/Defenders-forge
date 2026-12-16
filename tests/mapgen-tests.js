@@ -150,6 +150,11 @@ else {
     })());
     check(`${s.n}: visibility blob removed and physics BSP cache emptied`, (() => { const { parseLevel } = require('../server/mapgen/level'); const L = parseLevel(q, r.refs.levelRef); return L.trailingBytes === 0 && L.bspEnd - L.bspStart === 8 && L.ttiEnd - L.ttiStart === 4; })());
     check(`${s.n}: Level.Actors starts with WorldInfo + null slot`, (() => { const { parseLevel } = require('../server/mapgen/level'); const L = parseLevel(q, r.refs.levelRef); return L.actors[0] === r.refs.wiRef && L.actors[1] === 0; })());
+    check(`${s.n}: generated lights carry LightingChannels with Dynamic=true (in game the donor value was all false and the floor stayed black)`, (() => {
+      const nDonor = new Pkg(r.donorBuffer).exports.length;
+      const lights = q.exports.map((e, k) => k + 1).filter(ref => ref > nDonor && q.className(ref) === 'DirectionalLightComponent');
+      return lights.length >= 2 && lights.every(ref => { const lc = q.getProp(q.parseObj(ref), 'LightingChannels'); return lc && lc.raw.includes(q.nameBytes('Dynamic')) && lc.raw.includes(q.nameBytes('bInitialized')); });
+    })());
     check(`${s.n}: crystal and PlayerStarts are over the walkable area`, (() => {
       const pos = ref => { const o = q.parseObj(ref); const l = o.props.find(p => p.name === 'Location'); return [l.raw.readFloatLE(0), l.raw.readFloatLE(4), l.raw.readFloatLE(8)]; };
       const c = pos(r.refs.core); return r.level.cellAt(c[0], c[1]) && Math.abs(c[0] - r.level.core.x) < 1 && Math.abs(c[2] - (r.level.core.z + 150)) < 1;

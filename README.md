@@ -5,12 +5,12 @@
   <img src="assets/banner-dark.svg" alt="Defender's Forge: golden shield emblem with a crystal above an anvil, castle towers behind" width="100%">
 </picture>
 
-**A mod tool, a Lua loader and 45 in-game mods for Dungeon Defenders.**
+**A mod tool, a Lua loader and 46 in-game mods for Dungeon Defenders.**
 Edit items and heroes, script the game in Lua, watch your run live, and share what you build.
 
 [![CI](https://github.com/6unsatiable/Defenders-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/6unsatiable/Defenders-forge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e8b455?labelColor=14161e)](LICENSE)
-[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-e8b455?labelColor=14161e)](CHANGELOG.md)
+[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-e8b455?labelColor=14161e)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/tool-Windows%20%28Linux%20untested%29-62b0ff?labelColor=14161e)](docs/linux-wine.md)
 [![Game builds](https://img.shields.io/badge/game%20builds-32--bit%20%7C%2064--bit-6fd58a?labelColor=14161e)](MODDING.md)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-6fd58a?labelColor=14161e)](CONTRIBUTING.md)
@@ -130,7 +130,7 @@ Also in the set: perks, achievements, a roguelike run map and daily challenges, 
 <table>
 <tr>
 <td width="64"><img src="assets/icons/docs.svg" alt="" width="40"></td><td>User guides, a cookbook of 17 example mods and a generated API reference, in the tool and as a static site (<code>node docs/build-docs.js</code>).</td>
-<td width="64"><img src="assets/icons/package.svg" alt="" width="40"></td><td><code>.forgemod</code> packages: share mods as one file. The starter package holds all 45 mods; <code>packages/index.json</code> feeds the Workshop offline.</td>
+<td width="64"><img src="assets/icons/package.svg" alt="" width="40"></td><td><code>.forgemod</code> packages: share mods as one file. The starter package holds all 46 mods; <code>packages/index.json</code> feeds the Workshop offline.</td>
 </tr>
 </table>
 
@@ -163,6 +163,8 @@ The editor is a plain Node.js server with no npm dependencies. The loader lives 
 | [docs/getting-started.md](docs/getting-started.md) | install and first run |
 | [docs/lua-api.md](docs/lua-api.md), [docs/cookbook.md](docs/cookbook.md), [docs/api-reference.md](docs/api-reference.md) | write your own mods |
 | [MODDING.md](MODDING.md) | full Lua API, loader behaviour, mod details, test bridge |
+| [docs/feature-matrix.md](docs/feature-matrix.md) | every feature, build, status and evidence from the in-game QA rounds |
+| [docs/multiplayer.md](docs/multiplayer.md) | hosting and joining with mods, what was proven |
 | [docs/troubleshooting.md](docs/troubleshooting.md), [docs/linux-wine.md](docs/linux-wine.md) | problems, Linux / Wine |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | layout, extension API, tests, rules for contributions |
 | [CHANGELOG.md](CHANGELOG.md) | what changed per version |
@@ -170,11 +172,12 @@ The editor is a plain Node.js server with no npm dependencies. The loader lives 
 
 ## Status and honesty
 
-Version 0.4.0. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.md); this is the short form.
+Version 0.5.0. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.md); this is the short form.
 
-- [x] **Built, offline tested:** editor and all tool pages, loader, 45 mods, packages, Windows executable and a Linux executable (built, never run). `node tests/all.js <empty dir outside the game>` runs 27 suites with no game (last run: all ok).
+- [x] **Built, offline tested:** editor and all tool pages, loader, 46 mods, packages, Windows executable and a Linux executable (built, never run). `node tests/all.js <empty dir outside the game>` runs 27 suites with no game (last run: all ok).
+- [x] **Multiplayer (proven on this PC only):** a 32-bit game hosted and a 64-bit game joined `127.0.0.1:7777` and played (two real game windows, loopback); the cause of the earlier failure was the engine's Steam net driver, fixed by `forge.netdriver("ip")`. See [docs/multiplayer.md](docs/multiplayer.md).
 - [x] **Verified in the real game (one PC, 32-bit mostly; the newest mods in 32-bit in full and 64-bit for named checks, see PROJECT_STATUS.md):** hooks and console commands, god mode, item and enemy spawning, HUD drawing, struct access, Apply / Restore byte-identical, save sync, custom missions, safe mode and boot guard, settings, damage meter, combat HUD, key bindings, run modifiers, loot filter, layout, crash report.
-- [ ] **Not verified:** the queued menu-page registration across six mods; hero import from the Builds page; the Workshop online fetch and drag-and-drop in a browser; loot, boss events and dashboard in 64-bit; tower and pet damage attribution; the Linux executable (never run); **multiplayer for every mod** (no host + join test was possible, ForgeNet is tested offline only).
+- [ ] **Not verified:** the queued menu-page registration across six mods; hero import from the Builds page; the Workshop online fetch and drag-and-drop in a browser; loot, boss events and dashboard in 64-bit; tower and pet damage attribution; the Linux executable (never run); **multiplayer beyond one host and one client on loopback** (a real network, more than two players, whole missions with two players, most mods other than those named in `docs/multiplayer.md`).
 - Known limits: brand-new map geometry is impossible, live editing is Windows only, the game only answers the test bridge while its window is in the foreground.
 
 Playing online with modded files can desync or get you removed by other players. Use at your own risk, and keep the backups.

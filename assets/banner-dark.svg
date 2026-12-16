@@ -30,7 +30,7 @@
 <g font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600">
 <rect x="334" y="214" width="150" height="30" rx="15" fill="none" stroke="#c8862f"/><text x="409" y="234" text-anchor="middle" fill="#e8b455">Editor tool</text>
 <rect x="498" y="214" width="150" height="30" rx="15" fill="none" stroke="#c8862f"/><text x="573" y="234" text-anchor="middle" fill="#e8b455">Lua loader</text>
-<rect x="662" y="214" width="150" height="30" rx="15" fill="none" stroke="#c8862f"/><text x="737" y="234" text-anchor="middle" fill="#e8b455">45 in-game mods</text>
+<rect x="662" y="214" width="150" height="30" rx="15" fill="none" stroke="#c8862f"/><text x="737" y="234" text-anchor="middle" fill="#e8b455">46 in-game mods</text>
 </g>
 <text x="334" y="276" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" fill="#8d91a3">Unofficial fan project. Not affiliated with or endorsed by Trendy Entertainment.</text>
 </svg>

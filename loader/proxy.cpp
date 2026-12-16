@@ -209,11 +209,18 @@ static bool BuildReflection() {
 // Direct (fast) accessors for the game thread, where the objects are live.
 static uintptr_t ClassOf(uintptr_t o) { return P(o + L::Class); }
 static uintptr_t SuperOf(uintptr_t s) { return P(s + L::Super); }
+// An FName created after the snapshot (a level makes the names of its own Kismet events when it initialises) is past the snapshot: read it from the live name table.
+static std::string NameLive(int index) {
+  uintptr_t names = R<uintptr_t>(L::GNames);
+  int n = R<int32_t>(L::GNames + L::ArrNum);
+  if (!names || n < 1000 || n > 2000000) return "";
+  return NameAtSafe(names, n, index);
+}
 static std::string NameOf(uintptr_t o) {
   Reflection* r = refl;
   int i = *(int32_t*)(o + L::Name);
-  if (r && i >= 0 && i < (int)r->text.size()) return r->text[i];
-  return r ? NameAtSafe(r->names, r->nameCount, i) : "";
+  if (r && i >= 0 && i < (int)r->text.size() && !r->text[i].empty()) return r->text[i];
+  return NameLive(i);
 }
 static std::string PathOf(uintptr_t o) {
   std::string p;
@@ -1266,6 +1273,9 @@ static int obj_struct(lua_State* L) { return obj_as(L, Kind::Struct, "a struct")
 static int obj_isa(lua_State* L) { uintptr_t o = CheckObj(L, 1); lua_pushboolean(L, IsAny(o, ClassesNamed(Lower(luaL_checkstring(L, 2))))); return 1; }
 static int obj_name(lua_State* L) { lua_pushstring(L, NameOf(CheckObj(L, 1)).c_str()); return 1; }
 static int obj_class(lua_State* L) { lua_pushstring(L, NameOf(ClassOf(CheckObj(L, 1))).c_str()); return 1; }
+// obj:id(): the object's address as an integer. Two live objects of one class can have the same path (every player controller and every pawn
+// in a multiplayer game print as "<Level>.TheWorld.PersistentLevel.DunDefPlayerController"), so path() cannot tell them apart; id() can (valid while the object lives).
+static int obj_id(lua_State* L) { lua_pushinteger(L, (lua_Integer)CheckObj(L, 1)); return 1; }
 static int obj_path(lua_State* L) { lua_pushstring(L, PathOf(CheckObj(L, 1)).c_str()); return 1; }
 static int obj_eq(lua_State* L) {
   auto* a = (ObjRef*)luaL_testudata(L, 1, OBJ); auto* b = (ObjRef*)luaL_testudata(L, 2, OBJ);
@@ -1603,6 +1613,70 @@ static int f_recall(lua_State* L) {
   lua_newtable(L);                 // an empty environment: stored data cannot call anything
   lua_setupvalue(L, -2, 1);
   if (lua_pcall(L, 0, 1, 0)) { lua_pop(L, 1); lua_settop(L, 2); return 1; }
+  return 1;
+}
+
+
+// ---- forge.netdriver([which]): which network driver the engine picks for listen / connect (multiplayer research).
+// The engine keeps one global "use the Steamworks net driver" flag (default on in this game). While it is on, hosting and
+// joining use OnlineSubsystemSteamWorks.SteamWorksNetDriver (Steam's own sockets), which an offline Steam layer does not provide, so no port is opened.
+// forge.netdriver() -> "steam" | "ip" | nil (not found); forge.netdriver("ip") makes the engine use Engine.Engine.NetworkDevice (IpDrv.TcpNetDriver: UDP, port 7777);
+// forge.netdriver("steam") restores the default. The flag is found by its code pattern (where the engine chooses between the two class names), verified on read; nothing else is touched.
+static volatile int* FindNetDriverFlag() {
+  static volatile int* cached = nullptr; static bool tried = false;
+  if (tried) return cached;
+  tried = true;
+  auto* base = (uint8_t*)GetModuleHandleW(nullptr);
+  auto* dos = (IMAGE_DOS_HEADER*)base; auto* nt = (IMAGE_NT_HEADERS*)(base + dos->e_lfanew);
+  size_t imgSize = nt->OptionalHeader.SizeOfImage;
+  const wchar_t* iniName = L"engine-ini:Engine.Engine.NetworkDevice";
+  auto isIniString = [&](uintptr_t va) {
+    if (va < (uintptr_t)base || va + 80 > (uintptr_t)base + imgSize) return false;
+    return wcsncmp((const wchar_t*)va, iniName, wcslen(iniName)) == 0;
+  };
+  auto* sec = IMAGE_FIRST_SECTION(nt);
+  for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+    if (!(sec[i].Characteristics & IMAGE_SCN_CNT_CODE)) continue;
+    const uint8_t* t = base + sec[i].VirtualAddress; size_t n = sec[i].Misc.VirtualSize;
+    std::map<uintptr_t, int> votes;
+#ifdef _WIN64
+    for (size_t k = 0; k + 7 <= n; k++) {          // cmp dword ptr [rip+d], 0   next to  lea reg, [rip+ini string]
+      if (t[k] != 0x83 || t[k + 1] != 0x3D || t[k + 6] != 0x00) continue;
+      uintptr_t flag = (uintptr_t)(t + k + 7) + *(const int32_t*)(t + k + 2);
+      bool near_ = false;
+      for (long j = (long)k - 40; j < (long)k + 40 && !near_; j++) {
+        if (j < 0 || (size_t)j + 7 > n) continue;
+        if ((t[j] == 0x48 || t[j] == 0x4C) && t[j + 1] == 0x8D && (t[j + 2] & 0xC7) == 0x05)
+          if (isIniString((uintptr_t)(t + j + 7) + *(const int32_t*)(t + j + 3))) near_ = true;
+      }
+      if (near_) votes[flag]++;
+    }
+#else
+    for (size_t k = 0; k + 12 <= n; k++) {          // cmp dword ptr [flag], reg ; jne +5 ; mov edi, <ini string>
+      if (t[k] != 0x39 || (t[k + 1] & 0xC7) != 0x05 || t[k + 6] != 0x75 || t[k + 7] != 0x05 || t[k + 8] != 0xBF) continue;
+      if (!isIniString(*(const uint32_t*)(t + k + 9))) continue;
+      votes[*(const uint32_t*)(t + k + 2)]++;
+    }
+#endif
+    uintptr_t best = 0; int bn = 0;
+    for (auto& [a, c] : votes) if (c > bn && a >= (uintptr_t)base && a < (uintptr_t)base + imgSize) { best = a; bn = c; }
+    if (best) { cached = (volatile int*)best; Log("net driver flag at %p (%d code sites)", (void*)best, bn); return cached; }
+  }
+  Log("net driver flag not found");
+  return nullptr;
+}
+static int f_netdriver(lua_State* L) {
+  volatile int* f = FindNetDriverFlag();
+  if (!f) { lua_pushnil(L); return 1; }
+  if (lua_gettop(L) >= 1 && lua_type(L, 1) == LUA_TSTRING) {
+    std::string w = Lower(lua_tostring(L, 1));
+    if (w != "ip" && w != "steam") luaL_error(L, "forge.netdriver: use \"ip\" or \"steam\"");
+    DWORD old; VirtualProtect((void*)f, 4, PAGE_READWRITE, &old);
+    *f = (w == "steam") ? 1 : 0;
+    VirtualProtect((void*)f, 4, old, &old);
+    Log("net driver set to %s", w.c_str());
+  }
+  lua_pushstring(L, *f ? "steam" : "ip");
   return 1;
 }
 
@@ -2363,7 +2437,7 @@ static bool FsPick(lua_State* L, const char* area, bool writing, FsArea& out) {
   std::wstring base = ForgeBase();
   if (!strcmp(area, "replays")) out = {"replays", base + L"\\replays", true, true, 8u << 20, 64, false};
   else if (!strcmp(area, "waves")) out = {"waves", base + L"\\waves", false, true, 2u << 20, 40, true};
-  else if (!strcmp(area, "bridge")) out = {"bridge", std::wstring(bridgeDir), true, false, 512u << 10, 20, true};
+  else if (!strcmp(area, "bridge")) out = {"bridge", std::wstring(bridgeDir), true, true, 512u << 10, 20, true};
   else if (!strcmp(area, "bosses")) { out = {"bosses", base + L"\\bosses", true, true, 256u << 10, 40, true}; out.ext = L".lua"; out.canRemove = true; }
   else if (!strcmp(area, "heroes")) { out = {"heroes", base + L"\\heroes", true, true, 256u << 10, 40, true}; out.ext = L".lua"; out.canRemove = true; }
   else luaL_error(L, "forge.fs: unknown area '%s' (replays, waves, bosses, heroes or bridge)", area);
@@ -2371,11 +2445,14 @@ static bool FsPick(lua_State* L, const char* area, bool writing, FsArea& out) {
   if (!writing && !out.canRead) luaL_error(L, "forge.fs: the %s folder can only be written", area);
   return true;
 }
-static std::wstring FsName(lua_State* L, const FsArea& a, const char* name) {
+static std::wstring FsName(lua_State* L, const FsArea& a, const char* name, bool writing = true) {
   size_t n = strlen(name);
   if (!n || n > a.maxName) luaL_error(L, "forge.fs: bad file name");
   for (size_t i = 0; i < n; i++) { char c = name[i]; if (!(isalnum((unsigned char)c) || c == '_' || c == '-') || (a.lowerOnly && isupper((unsigned char)c))) luaL_error(L, "forge.fs: file names may use letters, digits, - and _ only"); }
-  if (!strcmp(a.name, "bridge") && strcmp(name, "perf") && strcmp(name, "selftest")) luaL_error(L, "forge.fs: only perf and selftest may be written to the bridge folder");
+  if (!strcmp(a.name, "bridge")) { // bridge folder: write perf, selftest and mp (status files); read only modset (written by the tool)
+    if (writing && strcmp(name, "perf") && strcmp(name, "selftest") && strcmp(name, "mp")) luaL_error(L, "forge.fs: only perf, selftest and mp may be written to the bridge folder");
+    if (!writing && strcmp(name, "modset")) luaL_error(L, "forge.fs: only modset can be read from the bridge folder");
+  }
   std::wstring w(name, name + n);
   return a.dir + L"\\" + w + a.ext;
 }
@@ -2392,7 +2469,8 @@ static int fs_write(lua_State* L) { // forge.fs.write(area, name, text) -> true 
 }
 static int fs_read(lua_State* L) { // forge.fs.read(area, name) -> text | nil
   FsArea a; FsPick(L, luaL_checkstring(L, 1), false, a);
-  std::wstring path = FsName(L, a, luaL_checkstring(L, 2));
+  std::wstring path = FsName(L, a, luaL_checkstring(L, 2), false);
+  if (!strcmp(a.name, "bridge") && !Setting(L"Forge", L"Bridge", 0)) { lua_pushnil(L); lua_pushstring(L, "the bridge folder is only read while Bridge=1"); return 2; }
   WIN32_FILE_ATTRIBUTE_DATA d;
   if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d)) { lua_pushnil(L); return 1; }
   if (d.nFileSizeHigh || d.nFileSizeLow > a.cap) { lua_pushnil(L); lua_pushstring(L, "the file is too large"); return 2; }
@@ -2402,6 +2480,7 @@ static int fs_read(lua_State* L) { // forge.fs.read(area, name) -> text | nil
 }
 static int fs_list(lua_State* L) { // forge.fs.list(area) -> { {name=, size=, time=}, ... } newest first
   FsArea a; FsPick(L, luaL_checkstring(L, 1), false, a);
+  if (!strcmp(a.name, "bridge")) luaL_error(L, "forge.fs.list does not work on the bridge folder");
   struct It { std::string name; long long size, time; };
   std::vector<It> items;
   WIN32_FIND_DATAW f; HANDLE h = FindFirstFileW((a.dir + L"\\*" + a.ext).c_str(), &f);
@@ -2523,7 +2602,7 @@ static void OpenInfra(lua_State* L) {
 
 static void OpenApi(lua_State* L) {
   luaL_newmetatable(L, OBJ);
-  luaL_Reg om[] = {{"get", obj_get}, {"set", obj_set}, {"list", obj_list}, {"array", obj_array}, {"struct", obj_struct}, {"isA", obj_isa}, {"name", obj_name}, {"class", obj_class}, {"path", obj_path}, {nullptr, nullptr}};
+  luaL_Reg om[] = {{"get", obj_get}, {"set", obj_set}, {"list", obj_list}, {"array", obj_array}, {"struct", obj_struct}, {"isA", obj_isa}, {"name", obj_name}, {"class", obj_class}, {"path", obj_path}, {"id", obj_id}, {nullptr, nullptr}};
   luaL_newlib(L, om); lua_setfield(L, -2, "__index");
   lua_pushcfunction(L, obj_eq); lua_setfield(L, -2, "__eq");
   lua_pushcfunction(L, obj_str); lua_setfield(L, -2, "__tostring");
@@ -2551,7 +2630,7 @@ static void OpenApi(lua_State* L) {
   lua_pop(L, 1);
   luaL_Reg forge[] = {{"log", f_log}, {"hook", f_hook}, {"after", f_after}, {"command", f_command}, {"tick", f_tick},
                       {"all", f_all}, {"find", f_find}, {"call", f_call}, {"callx", f_callx}, {"crashtest", f_crashtest}, {"timer", f_timer}, {"every", f_every}, {"cancel", f_cancel},
-                      {"time", f_time}, {"store", f_store}, {"recall", f_recall}, {"describe", f_describe}, {"cursor", f_cursor}, {nullptr, nullptr}};
+                      {"time", f_time}, {"store", f_store}, {"recall", f_recall}, {"describe", f_describe}, {"netdriver", f_netdriver}, {"cursor", f_cursor}, {nullptr, nullptr}};
   luaL_newlib(L, forge);
   lua_setglobal(L, "forge");
   OpenSettings(L);
@@ -2570,6 +2649,8 @@ static void* LuaAlloc(void*, void* ptr, size_t old, size_t now) {
   return p;
 }
 static DWORD callDeadline = 0;
+static DWORD bridgeDeadline = 0;
+static bool bridgeRunning = false;   // a test-bridge script is on the Lua stack (its deadline must survive nested hook calls)
 static void BudgetHook(lua_State* L, lua_Debug*) {
   if (callDeadline && GetTickCount() > callDeadline) { callDeadline = 0; luaL_error(L, "the mod ran too long (stopped)"); }
 }
@@ -2673,6 +2754,9 @@ static void LoadMods() { // game thread
 // use currentMod (set by the caller).
 static bool CallLua(int ref, int args, const char* what, const std::string* owner, const std::string* statName) { // function is pushed under its args by the caller
   const std::string who = statName ? *statName : owner ? *owner : currentMod;
+  // A hook can run inside another Lua call (a script calls a game function, the game runs a hooked function) and clears the deadline when it ends.
+  // While a test-bridge script is running its own deadline is put back instead (below), otherwise a runaway loop around such a call froze the game.
+  // Mod commands keep the old behaviour on purpose: some, like the self-test, legitimately run longer than 0.1 s once a hook ran inside them.
   callDeadline = GetTickCount() + 100; // a hook or command gets 0.1 s
   strncpy(luaMod, owner ? owner->c_str() : currentMod.c_str(), sizeof luaMod - 1); luaMod[sizeof luaMod - 1] = 0;
   strncpy(luaWhat, what, sizeof luaWhat - 1); luaWhat[sizeof luaWhat - 1] = 0;
@@ -2684,7 +2768,7 @@ static bool CallLua(int ref, int args, const char* what, const std::string* owne
   double took = (QpcSeconds() - t0) * 1000.0;
   statOwner = prevOwner;
   InterlockedDecrement(&luaActive);
-  callDeadline = 0;
+  callDeadline = bridgeRunning ? bridgeDeadline : 0;
   { double self = took - childMs; if (self < 0) self = 0; childMs = savedChild + took;
     ModStat& st = modStats[who]; st.frame += self; st.calls++; }
   if (failed) {
@@ -2782,8 +2866,10 @@ static void RunBridge() {
     bridgeOut = &result;
     currentMod = "bridge";
     int top = lua_gettop(Lua);
-    callDeadline = GetTickCount() + 1000;
+    bridgeDeadline = callDeadline = GetTickCount() + 1000;
+    bridgeRunning = true;
     int failed = luaL_loadbufferx(Lua, code.c_str(), code.size(), "@bridge", "t") || lua_pcall(Lua, 0, LUA_MULTRET, 0);
+    bridgeRunning = false;
     callDeadline = 0;
     if (failed) {
       const char* m = lua_tostring(Lua, -1);
@@ -3674,7 +3760,10 @@ static DWORD WINAPI Start(LPVOID) {
     Sleep(500);
     // classes keep loading with each level: refresh the snapshot now and then
     int count = R<int32_t>(L::GObjects + L::ArrNum);
-    if (count != (int)refl->objs.size() && GetTickCount() - lastBuild > 10000) {
+    // new FNames appear after the objects (a level creates the names of its Kismet events when it initialises, for example): an FName index past the
+    // snapshot reads as an empty text, so a name-only change also rebuilds, at most every 30 seconds
+    int namesNow = R<int32_t>(L::GNames + L::ArrNum);
+    if (((count != (int)refl->objs.size() && GetTickCount() - lastBuild > 10000) || (namesNow != refl->nameCount && GetTickCount() - lastBuild > 30000))) {
       if (BuildReflection()) InterlockedExchange(&wantedChanged, 1);
       lastBuild = GetTickCount();
     }

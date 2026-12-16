@@ -132,7 +132,7 @@ function exportButtons(ref, name) {
       btn('Copy share code', () => run(async () => { const r = await api('/api/buildlib/export?' + ref); await copy(r.code, 'Code'); }), 'primary'),
       btn('Download JSON', () => run(async () => { const r = await api('/api/buildlib/export?' + ref); download(name, JSON.stringify(r.build, null, 1)); })),
       btn('Show code', () => run(async () => { const r = await api('/api/buildlib/export?' + ref); box.value = r.code; box.hidden = false; box.select(); }))),
-    (box = el('textarea', { className: 'code', readOnly: true, hidden: true })));
+    (box = el('textarea', { className: 'code', readOnly: true, hidden: true, ariaLabel: 'Share code' })));
 }
 let box;
 function saveToLib(src, name) {

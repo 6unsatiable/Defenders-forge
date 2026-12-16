@@ -4,21 +4,22 @@ This guide is for a copy of Dungeon Defenders that does not run through Steam, s
 Players connect by **address** (an IP and a port). The tool's **Play** page (top bar) makes that easy: invite codes, a mod compatibility
 check, one-click join, a host helper and an optional lobby list you host yourself.
 
-**Honest status.** The page, the invite codes, the mod check, the lobby server and the bridge command are tested offline (loopback only).
-A real two-player connection was **never tested**: a second game window cannot run next to the first on the development PC, and listen-server
-hosting was not found to open a port when tried from a console. See "What is NOT tested" at the end.
+**Honest status (updated 2026-12-15, evening).** Multiplayer **works** on this copy, verified with two real game windows on one PC over loopback: one game hosts from its own menu
+(or with `forgehost start`), the other joins `127.0.0.1:7777` and plays (32-bit host, 64-bit client), also through the tool's Easy connect tunnel. What was wrong: the engine always uses the Steam net driver, which a copy without Steam does not have,
+so hosting opened no port and a join gave "Error initializing network layer." The new loader call `forge.netdriver("ip")` (applied by `forgejoin.lua`, setting `netdriver`, default `ip`) switches the engine to its normal UDP driver; the game then listens on **UDP 7777**.
+The second window that "hung at the splash" was a Direct3D "device lost" loop: it needs to be brought to the front (section 8b). **Not tested:** a real network (only loopback), more than two players, the real Steam client, a password, playing through whole waves. You need the loader of 2026-12-15 evening or newer (`loader\prebuilt`) and the `forgejoin` mod.
 
 ## 1. Quick start
 
 **Host**
-1. Start the game and open a level through the game's own *Start Game* menu (this is the way that is known to host).
+1. Start the game and host through the game's own menu: Play Online, Open, choose your hero, Start!, **Private Match**, Yes (the Tavern is a "listen" game with NetMode 2; the game now listens on **UDP 7777**, section 8b). Or, from the main menu, type `forgehost start` in the console (F1): the same Tavern without the menu clicks.
 2. Make your address reachable (section 3).
 3. Play page, *Host* tab: type your public address (or pick a local one for LAN/VPN), the port (7777), press **Make invite code**, send the code to your friends.
 
 **Join**
 1. Play page, *Join* tab: paste the invite code (or type `203.0.113.5:7777`) and press **Check**.
 2. Read the verdict. *Compatible* means same game build and same mods. Missing mods can be installed from Workshop packages on your PC (**Install missing mods**).
-3. Press **Join**. With the game running and the test bridge on, the tool sends one fixed console command (`open <address>`). Otherwise it shows the exact steps and a ready-to-paste console command: open the game console and type `open 203.0.113.5:7777`.
+3. Press **Join**. With the game running and the test bridge on, the tool sends one fixed script that calls `ForgeJoin.join` (travel to the address with `PlayerController.ClientTravel`). Otherwise it shows the exact steps and a ready-to-paste console command: open the game console (F1 with the Forge mods) and type `forgejoin 203.0.113.5:7777`. The game's own console command `open <address>` does nothing in this game, so it is not used. You arrive in the host's Tavern as a client (`ForgeNet.mode()` 3); the host picks the mission there. From the main menu the same works (the menu has a player controller). The game's own in-game route is Play Online > Custom Match (the Network Multiplayer list with Join Game), which lists Steam sessions, not addresses.
 
 ## 2. Invite codes
 
@@ -30,17 +31,17 @@ code with 25 mods is about 800 characters.
 
 ## 3. Making yourself reachable
 
-The game's default port is **7777**. UE3 uses UDP for game traffic and TCP for some handshakes, so open both.
+The game's port is **7777, UDP only** (measured with `netstat -ano` while hosting: `UDP 0.0.0.0:7777`, no TCP socket). Forward **UDP** 7777; TCP is not needed. The game binds every interface (0.0.0.0).
 
 * **Same network (LAN)**: use a local address from the *Local addresses* list (for example `192.168.1.20`). Allow the game through the Windows firewall when it asks.
-* **Over the internet (port forwarding)**: in your router forward UDP and TCP 7777 to your PC's local address, allow `DunDefGame.exe` in the Windows firewall, and give friends your public address (search "what is my IP" yourself in your browser; the tool does not look it up on a third-party site). Many ISPs use carrier-grade NAT, in which case forwarding is impossible; use a VPN overlay.
+* **Over the internet (port forwarding)**: in your router forward UDP 7777 to your PC's local address, allow `DunDefGame.exe` in the Windows firewall, and give friends your public address (search "what is my IP" yourself in your browser; the tool does not look it up on a third-party site). Many ISPs use carrier-grade NAT, in which case forwarding is impossible; use a VPN overlay.
 * **VPN overlay (easiest, no router work)**: ZeroTier, Radmin VPN or Tailscale give every player a private address that works as if you were on one LAN. Everybody installs the same overlay, joins the same network, and you use the overlay address as the host address. No port forwarding is needed.
 
 ## 3b. Easy connect (no port forwarding, no accounts, nothing to download)
 
 Easy connect is a UDP tunnel between two copies of this tool. It runs inside the tool in the background while a session is open and stops when you close it or the tool.
-It is **off** until you switch it on in *Settings, Easy connect* (the page shows exactly what it sends first). The tool assumes the game talks UDP on its game port
-(default 7777, the same assumption as the rest of this guide); **that has not been checked against the real game yet** (see "What is NOT tested").
+It is **off** until you switch it on in *Settings, Easy connect* (the page shows exactly what it sends first). The game talks UDP on its game port
+(7777). **Checked against the real game on 2026-12-15 (loopback, local STUN responder, no network): the hosting game (32-bit) listened on UDP 7777, the tool's host tunnel forwarded to it, and the 64-bit game joined the joiner's proxy port, entered the host's Tavern as a client and the host counted two players (about 60 KB in and 43 KB out in 40 s).** Real routers, NATs and the relay were not tested with the game.
 
 **What it sends, and to whom**
 * One small standard STUN request (RFC 5389) from your PC to the STUN servers in Settings. They see your public IP address and port, nothing else. The default list is `stun.l.google.com:19302`, `stun.cloudflare.com:3478` and `stun1.l.google.com:19302` (Google and Cloudflare); you can replace it or empty it.
@@ -149,16 +150,36 @@ default port, mods left out of the set, reset to defaults. Stored in `data\play.
 * Text from invites, lobbies and the game's `mp.json` is size limited, cleaned and shown as plain text.
 * The lobby server stores no usernames, no machine names and no mod source.
 
+## 8b. What the real game does (measured on the development PC, two game windows, loopback only)
+
+**Why it did not work before (root cause).** The engine picks its network driver for *listen* and for *connect* from one global flag. In this game the flag is always "use `OnlineSubsystemSteamWorks.SteamWorksNetDriver`" (it is set at start-up for every run that is not the editor).
+That driver uses Steam's own sockets. A copy with the offline Steam layer has none, so hosting bound no port and a join answered "Error initializing network layer." Nothing was wrong with the ini files (`NetworkDevice=IpDrv.TcpNetDriver` is there and `IpDrv.upk` is present).
+The loader's `forge.netdriver("ip")` clears the flag, and then the engine loads `IpDrv.TcpNetDriver` from `Engine.Engine.NetworkDevice`: ordinary UE3 UDP on the URL port (default 7777). `forgejoin.lua` does this at load (setting `netdriver`: `ip` default, `steam` restores the old behaviour). Details and disassembly notes: `research/multiplayer/NOTES.md`.
+
+| Question | Answer |
+|---|---|
+| How to host with the game's own menu | Play Online > **Open** (not Ranked) > hero > Start! > **Private Match** > Yes. Tavern (`LobbyLevel_Normal`) loads, `NetMode` 2, **UDP 0.0.0.0:7777 is bound** (netstat). Go! (or the table in the Tavern) starts the mission, still NetMode 2. Needs real mouse clicks (the title screen's Press START ignores injected keys). |
+| Host without the menu | `forgehost start [Map]` in the console = `PlayerController.ClientTravel("<Map>?listen")`, default `LobbyLevel_Normal`: hosted Tavern with your saved hero, UDP 7777, even straight after the title screen. |
+| Which ports does the game bind while hosting | **UDP 7777 on 0.0.0.0, nothing else** (no TCP). The port closes when the host leaves. Forward UDP 7777. |
+| What the joiner does | `forgejoin <ip>[:port]` (= `ClientTravel("ip:port", 0, false, nil)`): a client socket on a random UDP port, then it lands in the host's current level (`NetMode` 3). The console command `open ip:port` still does nothing (the game filters it). |
+| Two game windows on one PC | Work (32-bit host, 64-bit client, same install, same save files). The hang at the splash that was seen before is the Direct3D 9 **device lost** state: the second window never got the foreground, the game retries `D3DERR_DEVICELOST` (0x88760868) in a sleep loop forever. Bring the new window to the front (click it or Alt+Tab to it) and it continues at once. No mutex, file lock or Steam layer is involved. |
+| Leave and re-join | The client can leave (`ClientTravel("MenuLevel")`) and join again, also in the middle of a mission. When the host leaves, the client sees the game's dialog "Connection Lost". |
+| Hosting repeatable | Four hostings in one session worked (the earlier "Game Creation Failed" happened with the Steam driver). Not a stress test. |
+| Does the Steam driver switch break anything | Nothing that was noticed (menus, hero loading, missions and the multiplayer flow ran normally). Achievements, leaderboards and other Steam features were not checked, and nothing was tested with a real Steam client. |
+| What replicates (seen) | Two players, two pawns on both sides, host-spawned enemies on the client, mission load for both, mod "host only" commands refused on the client and working on the host, `hostpanel` pushing mod settings to the client. **Not** replicated: the host's `CurrentGameDifficulty` change in the Tavern (`host diff 2` stayed 1 on the client). |
+| The game's own lists | Custom Match / Network Multiplayer lists Steam sessions (a stale entry of your own Private Match shows up); it cannot join by address. Use `forgejoin`. |
+
+Bugs this found in the mods (fixed): `ForgeNet.isLocalPawn` and the `hostpanel` roster compared object **paths**, but in a real game all players' pawns and controllers have the same path, so every pawn counted as "yours"; they now use object identity and the new `obj:id()`.
+
 ## 8. What is NOT tested
 
-* A real connection between two game instances (host and client) with this tool: never run.
-* `open <ip>:<port>` as a console command for joining: believed to be the standard UE3 route and the existing notes found `PlayerController.ClientTravel` honours URL options, but a real join was not seen. A wrong address or a closed port may leave the game on a connection screen.
-* Hosting by console (`open Map?listen`): earlier tests with `ServerTravel(...?listen)` gave NetMode 2 but no listening port on this build; use the game's own *Start Game* menu.
-* Port forwarding, firewall prompts and VPN overlays on your machines.
-* **Easy connect over real networks.** All tests are on loopback with a simulated NAT middlebox: real routers, real STUN servers (the default list was not contacted), real carrier-grade NAT, real firewalls and the Windows firewall prompt were never exercised. The relay was tested only on loopback.
-* **That the game uses UDP on the game port (7777) and works when it connects to `127.0.0.1:<local port>` through the tunnel.** Unverified: it will be checked with `netstat` while hosting. If the game also needs a TCP connection, the tunnel does not carry it (UDP only for now).
+* A real network: everything above ran on loopback on one PC. Routers, NATs, the Windows firewall prompt, packet loss and latency were never exercised. More than two players. A 64-bit host with a 32-bit client (the tested pair was 32-bit host, 64-bit client).
+* The real Steam client: with it the engine's default (`steam` driver) probably works as designed; this project only tested the offline Steam layer (`netdriver=ip`). Whether Steam features (achievements, leaderboards) behave differently with the driver switch is unknown.
+* Playing a whole mission with two players, loot and experience sharing, the end-of-level screens, saving a hero from a client.
+* Passwords (`?Password=`), the minimum join level and other host options of the mission table, the game's own join list (it lists Steam sessions).
+* Easy connect over real networks: all tests are on loopback with a simulated NAT middlebox (plus one run with the real game on loopback, section 3b). Real routers, real STUN servers (the default list was not contacted), carrier-grade NAT and the relay with the game were not exercised.
 * playit.gg and Radmin VPN: described from web searches only.
-* The in-game Lua side (`forgejoin`, `forgehost`, `mp.json`): defined in `MODDING.md` but written later by another part of the project. Until it exists, Join sends `open <address>` directly and the Host tab shows "no data from the game".
 * Browsers other than the built-in one; the "Install missing mods" button against a real package set.
+* `mp.json` needs `Bridge=1`; with `Bridge=0` the Host tab shows "no data from the game". The helper needs the loader of 2026-12-15 evening or newer (`forge.netdriver`, `obj:id()`); rebuild or copy `loader\prebuilt\dinput8*.dll`.
 
 Offline tests: `node tests/lobby-tests.js <work dir outside the game>` (about 220 checks, loopback servers on free ports only) and `node tests/tunnel-tests.js [work dir]` (about 180 checks for Easy connect: frames, replay, STUN, simulated NATs, lobby signalling and relay, manual codes; loopback only, nothing leaves the PC).

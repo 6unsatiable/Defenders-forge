@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "generated": "2026-12-15T21:30:05.939Z",
+ "generated": "2026-12-16T02:25:16.689Z",
  "mods": [
   {
    "name": "godmode",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefPlayer.TakeDamage",
     "DunDefPlayer_Summoner.TakeDamage"
@@ -18,7 +18,7 @@
   {
    "name": "glowunlock",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefPlayer.SetMyCustomColors",
     "QuitToMainMenu",
@@ -30,7 +30,7 @@
   {
    "name": "skipmovies",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "PlayMovie"
    ],
@@ -40,7 +40,7 @@
   {
    "name": "hud",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefViewportClient.PostRender",
     "DunDefPlayerController.ControlEmulatorPlayer4"
@@ -51,8 +51,10 @@
   {
    "name": "cheats",
    "package": "forge-starter",
-   "version": "1.6",
-   "hooks": [],
+   "version": "1.8",
+   "hooks": [
+    "DunDefPlayer.UpdateStats"
+   ],
    "commands": [
     "spawn",
     "give",
@@ -63,7 +65,7 @@
   {
    "name": "customitems",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [
     "item"
@@ -73,15 +75,17 @@
   {
    "name": "heroprofiles",
    "package": "forge-starter",
-   "version": "1.6",
-   "hooks": [],
+   "version": "1.8",
+   "hooks": [
+    "DunDefGameReplicationInfo.PostBeginPlay"
+   ],
    "commands": [],
    "description": "Hero profiles: give a hero a custom look and stats whenever they spawn in a level. Edit `profiles`. Key = the hero's name in your save (e.g. \"Aliz\"). \"*\" applies to every hero. pawn  = properties set on the player character   (DrawScale siz"
   },
   {
    "name": "maps",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "Main.SetFinalWaveNumber",
     "DunDefGameReplicationInfo.PostBeginPlay",
@@ -97,7 +101,7 @@
   {
    "name": "forgenet",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [],
    "description": "Multiplayer helpers for mods:  ForgeNet.mode()  ForgeNet.isHost()  ForgeNet.isClient()  ForgeNet.localPC() ForgeNet.players()  ForgeNet.isLocalPawn(pawn)  ForgeNet.hostOnly(name)  (logs and returns false on a client) NetMode: 0 standalone, "
@@ -105,7 +109,7 @@
   {
    "name": "forgemult",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.PostBeginPlay"
    ],
@@ -115,7 +119,7 @@
   {
    "name": "forgemenu",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "Console.InputKey",
     "DunDefViewportClient.PostRender"
@@ -126,7 +130,7 @@
   {
    "name": "chaos",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.BeganCombatPhase",
     "DunDefGameReplicationInfo.EndedCombatPhase",
@@ -140,7 +144,7 @@
   {
    "name": "loot",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.EndedCombatPhase"
    ],
@@ -157,7 +161,7 @@
   {
    "name": "bossevents",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.BeganCombatPhase",
     "DunDefGameReplicationInfo.EndedCombatPhase",
@@ -173,7 +177,7 @@
   {
    "name": "dashboard",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefEnemy.TakeDamage",
     "DunDefEnemy.Died",
@@ -187,9 +191,10 @@
   {
    "name": "damagemeter",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefEnemy.TakeDamage",
+    "DunDefEnemy.PostBeginPlay",
     "DunDefEnemy.Died",
     "DunDefGameReplicationInfo.BeganCombatPhase",
     "DunDefGameReplicationInfo.EndedCombatPhase",
@@ -204,7 +209,7 @@
   {
    "name": "combathud",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "Main.SpawnedEnemy",
     "DunDefEnemy.PostBeginPlay",
@@ -220,7 +225,7 @@
   {
    "name": "forgekeys",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "Console.InputKey"
    ],
@@ -230,7 +235,7 @@
   {
    "name": "runmods",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.BeganCombatPhase",
     "DunDefGameReplicationInfo.AwardWaveCompletion",
@@ -251,7 +256,7 @@
   {
    "name": "lootfilter",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.EndedCombatPhase",
     "Main.WaveSpawnerCreateEnemy",
@@ -268,7 +273,7 @@
   {
    "name": "layout",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [
     "layout"
@@ -278,7 +283,7 @@
   {
    "name": "hostpanel",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "PlayerController.ClientMessage",
     "PlayerController.TeamMessage",
@@ -297,7 +302,7 @@
   {
    "name": "achievements",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefViewportClient.PostRender"
    ],
@@ -309,7 +314,7 @@
   {
    "name": "blueprint",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [
     "blueprint"
@@ -319,7 +324,7 @@
   {
    "name": "challenges",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [
     "challenge",
@@ -330,7 +335,7 @@
   {
    "name": "commondefs",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [],
    "description": "ForgeDefs (file commondefs.lua, named so it loads before customenemies and customheroes): reads and writes small data files (Lua table literals) in ForgeMods\\bosses and ForgeMods\\heroes, without ever running them. The sandbox has no load(),"
@@ -338,7 +343,7 @@
   {
    "name": "crashguard",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [
     "crashguard"
@@ -348,7 +353,7 @@
   {
    "name": "customenemies",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "Main.WaveSpawnerCreateEnemy",
     "DunDefEnemy.PostBeginPlay",
@@ -367,7 +372,7 @@
   {
    "name": "customheroes",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefPlayer.TakeDamage",
     "DunDefGameReplicationInfo.PostBeginPlay"
@@ -380,7 +385,7 @@
   {
    "name": "effoverlay",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefEnemy.TakeDamage",
     "DunDefTower.DoUpgrade",
@@ -397,7 +402,7 @@
   {
    "name": "forgeprogress",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.PostBeginPlay",
     "DunDefGameReplicationInfo.BeganCombatPhase",
@@ -417,7 +422,7 @@
   {
    "name": "friends",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.PostBeginPlay"
    ],
@@ -429,7 +434,7 @@
   {
    "name": "heroswap",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [
     "heroswap"
@@ -439,7 +444,7 @@
   {
    "name": "itemsorter",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.EndedCombatPhase"
    ],
@@ -452,7 +457,7 @@
   {
    "name": "minimap",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefEnemy.PostBeginPlay",
     "DunDefTower.PostBeginPlay",
@@ -469,7 +474,7 @@
   {
    "name": "perfprobe",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [
     "perf"
@@ -479,9 +484,10 @@
   {
    "name": "perks",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefTower.PostBeginPlay",
+    "DunDefTower.UpdateCachedHeroModifieres",
     "DunDefPlayer.UpdateStats",
     "DunDefEnemy.TakeDamage",
     "DunDefPlayer.TakeDamage",
@@ -495,7 +501,7 @@
   {
    "name": "pvpscore",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefTower.PostBeginPlay",
     "DunDefPlayer.Died",
@@ -512,7 +518,7 @@
   {
    "name": "replay",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.PostBeginPlay",
     "DunDefGameReplicationInfo.BeganCombatPhase",
@@ -532,7 +538,7 @@
   {
    "name": "resume",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.PostBeginPlay"
    ],
@@ -544,7 +550,7 @@
   {
    "name": "roguelike",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefViewportClient.PostRender"
    ],
@@ -556,7 +562,7 @@
   {
    "name": "selftest",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [],
    "commands": [
     "selftest"
@@ -566,7 +572,7 @@
   {
    "name": "shoppinglist",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefDroppedEquipment.PostBeginPlay",
     "DunDefGameReplicationInfo.EndedCombatPhase"
@@ -579,7 +585,7 @@
   {
    "name": "spectate",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "DunDefGameReplicationInfo.PostBeginPlay",
     "DunDefViewportClient.PostRender"
@@ -592,7 +598,7 @@
   {
    "name": "waves",
    "package": "forge-starter",
-   "version": "1.6",
+   "version": "1.8",
    "hooks": [
     "Main.ModifyEnemyWaveEntries",
     "DunDefGameReplicationInfo.BeganCombatPhase",
@@ -605,6 +611,19 @@
     "waves"
    ],
    "description": "Wave scripts: plays the JSON files that the tool's Wave editor saves into ForgeMods\\waves\\<name>.json (format: MODDING.md, \"Wave scripts\"). Console:  waves | waves list | waves load <name> | waves stop | waves check <name> | waves plan <nam"
+  },
+  {
+   "name": "forgejoin",
+   "package": "forge-starter",
+   "version": "1.8",
+   "hooks": [
+    "DunDefGameReplicationInfo.PostBeginPlay"
+   ],
+   "commands": [
+    "forgehost",
+    "forgejoin"
+   ],
+   "description": "Multiplayer join helper: the in-game side of the tool's Play page (MODDING.md, \"Multiplayer join helper\"). forgejoin <ip:port> [force]   leave for another game (validated address; uses PlayerController.ClientTravel, see below) forgehost    "
   }
  ]
 }

@@ -107,7 +107,7 @@ async function loadStats() {
       table('Mods', ['Mod', 'Events', 'Errors'], s.mods.map(m => [m.name, m.events, m.errors])));
   } catch (e) { $('#stats').replaceChildren(el('div', { className: 'note', textContent: e.message })); }
 }
-function refresh(stats = true) { drawTimeline(); playheadInfo(); renderEvents(); if (stats) { clearTimeout(statTimer); statTimer = setTimeout(loadStats, 120); } }
+function refresh(stats = true) { if (!rep) return; drawTimeline(); playheadInfo(); renderEvents(); if (stats) { clearTimeout(statTimer); statTimer = setTimeout(loadStats, 120); } }
 function changed() { syncRange(); refresh(); }
 
 async function openReplay(id) {
@@ -151,13 +151,13 @@ $('#q').oninput = () => { filt.q = $('#q').value.trim().toLowerCase().slice(0, 6
 const rangeIn = () => { if (!validateRange()) return; const f = $('#from').value, t = $('#to').value; filt.from = f === '' ? 0 : Number(f); filt.to = t === '' ? null : Number(t); refresh(); };
 $('#from').oninput = rangeIn; $('#to').oninput = rangeIn;
 $('#clear').onclick = () => { filt = { types: new Set(Object.keys(COLORS)), player: '', q: '', from: 0, to: null }; store.set('types', [...filt.types]); $('#q').value = ''; $('#player').value = ''; validateRange(); chips(); changed(); $('#fnote').textContent = 'Filters reset.'; };
-$('#scrub').oninput = () => { playhead = Number($('#scrub').value); drawTimeline(); playheadInfo(); renderEvents(); };
+$('#scrub').oninput = () => { if (!rep) return; playhead = Number($('#scrub').value); drawTimeline(); playheadInfo(); renderEvents(); };
 (function drag() {   // drag on the timeline to select a window; a click moves the playhead
   const c = $('#tl'); let a = null, moved = false;
   const at = ev => { const r = c.getBoundingClientRect(); return Math.max(0, Math.min(rep.duration, ((ev.clientX - r.left) / r.width * c.width - 8) / (c.width - 16) * Math.max(1, rep.duration))); };
   c.onpointerdown = ev => { if (!rep) return; a = at(ev); moved = false; c.setPointerCapture(ev.pointerId); };
-  c.onpointermove = ev => { if (a === null) return; const b = at(ev); if (Math.abs(b - a) > rep.duration * 0.005) { moved = true; filt.from = Math.min(a, b); filt.to = Math.max(a, b); syncRange(); validateRange(); drawTimeline(); renderEvents(); } };
-  c.onpointerup = ev => { if (a === null) return; if (!moved) { playhead = at(ev); $('#scrub').value = playhead; drawTimeline(); playheadInfo(); renderEvents(); } else refresh(); a = null; };
+  c.onpointermove = ev => { if (a === null || !rep) return; const b = at(ev); if (Math.abs(b - a) > rep.duration * 0.005) { moved = true; filt.from = Math.min(a, b); filt.to = Math.max(a, b); syncRange(); validateRange(); drawTimeline(); renderEvents(); } };
+  c.onpointerup = ev => { if (a === null || !rep) return; if (!moved) { playhead = at(ev); $('#scrub').value = playhead; drawTimeline(); playheadInfo(); renderEvents(); } else refresh(); a = null; };
 })();
 $('#del').onclick = async () => {
   if (!rep || !confirm(`Delete the replay “${rep.id}”? The file is removed and cannot be restored.`)) return;

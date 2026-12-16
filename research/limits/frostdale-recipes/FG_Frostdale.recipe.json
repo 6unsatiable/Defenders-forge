@@ -1,0 +1,10 @@
+{
+  "name": "FG_Frostdale (variant A: Delivery game type, identical to how DD_Christmas declares it)",
+  "source": "Frostdale",
+  "output": "FG_Frostdale",
+  "package": { "rename": true, "guid": "auto" },
+  "expectSource": { "exports": 10575, "worldInfoGameTypes": [null] },
+  "rules": [
+    { "op": "setObjectArray", "object": "@WorldInfo", "prop": "GameTypesSupportedOnThisMap", "values": ["DunDefSpecial.GameInfo_Delivery"] }
+  ]
+}

@@ -367,7 +367,7 @@ const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.ad
   let inv = await post('/api/play/invite', { host: '203.0.113.5', port: 7777, map: 'DD_Lev_02', mode: 'Survival', build: '32' });
   check('invite: code and text', /^DDJ1-/.test(inv.code) && inv.text.includes(inv.code) && inv.address === '203.0.113.5:7777', inv);
   let dec = await post('/api/play/decode', { code: inv.text, build: '32' });
-  check('decode: same mod set is ok', dec.compat.verdict === 'ok' && dec.invite.map === 'DD_Lev_02' && dec.address === '203.0.113.5:7777' && dec.command === 'open 203.0.113.5:7777', dec);
+  check('decode: same mod set is ok', dec.compat.verdict === 'ok' && dec.invite.map === 'DD_Lev_02' && dec.address === '203.0.113.5:7777' && dec.command === 'forgejoin 203.0.113.5:7777', dec);
   fs.writeFileSync(path.join(MODS, 'extra.lua'), 'print(4)');
   dec = await post('/api/play/decode', { code: inv.code, build: '32' });
   check('decode: an extra local mod is a warning', dec.compat.verdict === 'warn' && dec.compat.extra[0].name === 'extra', dec.compat);
@@ -394,17 +394,17 @@ const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.ad
   let j = await post('/api/play/join', { host: '203.0.113.5', port: 7777, build: '32', name: 'Friend' });
   check('join: queued through the bridge', j.done === true && j.ok === true && seen.length === 1 && seen[0] === I.joinScript('203.0.113.5', 7777), j);
   check('join: only the fixed script is ever sent', seen.every(s => s.split('\n').slice(1).join('\n') === I.joinScript('a.b', 1).split('\n').slice(1).join('\n')));
-  answer = () => 'ERROR: no console object yet';
+  answer = () => 'ERROR: no player controller yet';
   j = await post('/api/play/join', { host: '203.0.113.5', port: 7777, build: '32' });
-  check('join: an in-game error comes back with the manual command', j.done === true && j.ok === false && j.command === 'open 203.0.113.5:7777' && j.steps.length >= 3, j);
+  check('join: an in-game error comes back with the manual command', j.done === true && j.ok === false && j.command === 'forgejoin 203.0.113.5:7777' && j.steps.length >= 3, j);
   check('join: hostile address refused, nothing sent', await rejects(post('/api/play/join', { host: '1.2.3.4"; os.execute("x")', port: 7777 }), /valid address/) && await rejects(post('/api/play/join', { host: '1.2.3.4', port: '7777 x' }), /valid address/) && seen.length === 2);
   running = false;
   j = await post('/api/play/join', { host: 'example.com', port: 7777, build: '32' });
-  check('join: game not running gives steps and a command', j.done === false && j.reason === 'not-running' && j.command === 'open example.com:7777' && j.steps.length >= 3 && seen.length === 2, j);
+  check('join: game not running gives steps and a command', j.done === false && j.reason === 'not-running' && j.command === 'forgejoin example.com:7777' && j.steps.length >= 3 && seen.length === 2, j);
   running = true;
   fs.writeFileSync(INI, '[Forge]\r\nBridge=0\r\n');
   j = await post('/api/play/join', { host: '[2001:db8::1]', port: 7777, build: '32' });
-  check('join: bridge off gives the command (ipv6 bracketed)', j.done === false && j.reason === 'bridge-off' && j.command === 'open [2001:db8::1]:7777', j);
+  check('join: bridge off gives the command (ipv6 bracketed)', j.done === false && j.reason === 'bridge-off' && j.command === 'forgejoin [2001:db8::1]:7777', j);
   fs.writeFileSync(INI, '[Forge]\r\nBridge=1\r\n');
   const stopLoader = () => clearInterval(loader);
   stopLoader();
@@ -451,7 +451,7 @@ const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.ad
 
   // lobbies: publish, list, compat, whoami, delete
   const hf = await post('/api/play/host', { fields: { name: 'Friday run', port: 7777, map: 'DD_Lev_02', mode: 'Survival', difficulty: 'Hard', maxPlayers: 4, publicHost: '127.0.0.1', password: true } });
-  check('host form saved with commands', hf.host.map === 'DD_Lev_02' && hf.commands[0].command === 'open DD_Lev_02?listen?Password=<password>' && hf.commands.some(c => c.command === 'forgehost'), hf);
+  check('host form saved with commands', hf.host.map === 'DD_Lev_02' && hf.commands[0].command === 'forgehost start DD_Lev_02' && /password/i.test(hf.commands[0].note) && /UDP 7777/.test(hf.commands[0].note) && hf.commands.some(c => c.command === 'forgehost'), hf);
   check('host form refuses junk', await rejects(post('/api/play/host', { fields: { map: 'x; y' } }), /map/) && await rejects(post('/api/play/host', { fields: { publicHost: 'a b' } }), /public/));
   const hitsBefore = hits;
   let ps = await post('/api/play/publish', { action: 'once', build: '32' });

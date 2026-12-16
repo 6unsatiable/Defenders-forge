@@ -152,7 +152,7 @@ async function main() {
   // ---- pages and http basics ----
   begin('http');
   check('mods page and script served', (await get('/mods.html')).status === 200 && (await get('/mods-page.js')).status === 200);
-  check('index and save pages link to Mods', /mods\.html/.test((await get('/')).data.toString()) && /mods\.html/.test((await get('/save.html')).data.toString()));
+  check('index and save pages link to Mods', /nav\.js/.test((await get('/')).data.toString()) && /nav\.js/.test((await get('/save.html')).data.toString()) && /'\/mods\.html'/.test((await get('/nav.js')).data.toString()));
   check('POST without JSON content type refused', (await req('POST', '/api/mods/toggle', 'x', { 'Content-Type': 'text/plain' })).status === 403);
   check('POST from foreign origin refused', (await req('POST', '/api/mods/install', {}, { origin: 'http://evil.example' })).status === 403);
   check('foreign Host refused', await new Promise(res => http.get({ host: '127.0.0.1', port: PORT, path: '/api/mods', headers: { host: 'evil.example:' + PORT } }, r => { r.resume(); res(r.statusCode === 403); }).on('error', () => res(false))));

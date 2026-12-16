@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Level editor</title>
+<link rel="stylesheet" href="style.css">
+<style>
+header{flex-wrap:wrap;row-gap:6px}.brand{white-space:nowrap}
+main.le{grid-template-columns:268px minmax(0,1fr) 400px}
+main.le>aside,main.le>section{min-height:0;min-width:0}
+#leTools{border-right:1px solid var(--line);padding:10px 12px;gap:8px;overflow-y:auto}
+#leTools h3,#leInsp h3{font:700 12px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:8px 0 2px}
+.le-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.le-tool{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;font-size:11px;border-radius:8px;line-height:1.15}
+.le-tool b{font-size:15px;font-weight:600}
+.le-tool kbd{font:10px Consolas,monospace;color:var(--dim)}
+.le-tool.on{color:var(--gold);border-color:var(--gold2);background:#2a2214}
+.le-opt{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:6px 8px;align-items:center;font-size:12px}
+.le-opt input,.le-opt select{width:100%}
+.le-opt label{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.le-opt .full{grid-column:1/3}
+.le-hint{color:var(--dim);font-size:11px;line-height:1.4}
+.le-list{display:flex;flex-direction:column;gap:3px;max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:3px;background:#10121a}
+.le-item{display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:12px;border:1px solid transparent}
+.le-item:hover{background:var(--panel2)}
+.le-item.sel{background:#262114;border-color:#6a5126}
+.le-item small{color:var(--dim);margin-left:auto;white-space:nowrap}
+.le-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.le-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.le-row button{padding:3px 10px;font-size:12px}
+#leStage{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;background:#0a0b0f}
+#leWrap{position:relative;flex:1;min-height:200px;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
+.le-float{position:absolute;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#leTop{top:8px;left:8px;right:8px;pointer-events:none}
+#leTop>*{pointer-events:auto}
+.le-float button,.le-float label{background:#0d0f16dd;font-size:12px;padding:3px 9px;border-radius:7px}
+.le-float label{border:1px solid var(--line);display:inline-flex;gap:5px;align-items:center;cursor:pointer;color:var(--dim)}
+.le-float button.on{color:var(--gold);border-color:var(--gold2)}
+#leBar{display:flex;gap:16px;padding:4px 12px;border-top:1px solid var(--line);background:var(--panel);font:11px Consolas,monospace;color:var(--dim);flex-wrap:wrap}
+#leBar b{color:var(--text);font-weight:600}
+#leBar .bad{color:var(--red)}#leBar .good{color:var(--green)}
+#leInsp{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.le-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0}
+.le-tabs button{padding:3px 10px;font-size:12px;border-radius:99px;color:var(--dim)}
+.le-tabs button.on{color:var(--gold);border-color:var(--gold2);background:#2a2214}
+.le-tabs button .n{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:99px;font-size:10px;background:#3a2020;color:var(--red)}
+.le-tabs button .n.w{background:#3a3020;color:var(--gold)}
+#leTab{flex:1;overflow-y:auto;padding:8px 12px 30px}
+.le-f{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}
+.le-f label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.le-f input[type=text],.le-f input[type=number],.le-f select,.le-f textarea{width:100%}
+.le-f textarea{min-height:60px;resize:vertical;font:12px Consolas,monospace}
+.le-f .h{grid-column:2;color:var(--dim);font-size:11px;margin-top:-4px}
+.le-f.pair{grid-template-columns:minmax(0,40%) minmax(0,1fr) minmax(0,1fr)}
+.le-f.bad input,.le-f.bad select{border-color:var(--red)}
+.le-box{border:1px solid var(--line);border-radius:9px;padding:8px 12px;margin:8px 0;background:#171a23;font-size:12px}
+.le-box.err{border-color:#6e2b2b}.le-box.wrn{border-color:#6a5126}.le-box.ok{border-color:#285c39}
+.le-box .e{color:var(--red)}.le-box .w{color:var(--gold)}
+.le-issue{padding:3px 0;cursor:pointer;border-bottom:1px solid #20242f}.le-issue:hover{background:#1c202b}
+.le-note{color:var(--dim);font-size:11px;margin:4px 0;line-height:1.45}
+.le-bar{height:8px;border-radius:5px;background:#10121a;border:1px solid var(--line);overflow:hidden;margin:4px 0}
+.le-bar i{display:block;height:100%;background:var(--green)}
+.le-code{font:12px Consolas,monospace;background:#0b0c11;border:1px solid var(--line);border-radius:7px;padding:6px 8px;word-break:break-all;user-select:all}
+textarea.le-json{width:100%;min-height:320px;font:12px Consolas,monospace;resize:vertical;white-space:pre}
+pre.le-log{font:11px Consolas,monospace;background:#0b0c11;border:1px solid var(--line);border-radius:7px;padding:6px 8px;max-height:200px;overflow:auto;white-space:pre-wrap}
+dialog.le-dlg{background:var(--panel);color:var(--text);border:1px solid var(--gold2);border-radius:10px;padding:16px 18px;max-width:480px}
+dialog.le-dlg::backdrop{background:#000a}
+dialog.le-dlg p{margin:8px 0;line-height:1.5}
+dialog.le-dlg .le-row{margin-top:12px;justify-content:flex-end}
+.le-badge{display:inline-block;font-size:10px;padding:0 6px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin-left:4px}
+.le-badge.ok{color:var(--green);border-color:#285c39}.le-badge.bad{color:var(--red);border-color:#6e2b2b}
+@media (max-width:1150px){
+  body{overflow:auto}
+  main.le{display:flex;flex-direction:column;overflow:visible}
+  #leTools{border-right:0;border-bottom:1px solid var(--line);max-height:300px}
+  #leWrap{min-height:420px}
+  #leInsp{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  #leTab{overflow:visible}
+}
+</style>
+<script src="/nav.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Level editor</b><small id="sub">Paint a map, check it, build it</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+  <button id="undo" class="ghost" title="Undo (Ctrl+Z)" disabled>Undo</button>
+  <button id="redo" class="ghost" title="Redo (Ctrl+Y)" disabled>Redo</button>
+  <button id="saveLevel" title="Save the level to the editor library (data\leveledit\levels)">Save level</button>
+  <button id="buildBtn" class="primary" title="Generate the map package into data\maps-out (the game folder is not touched)">Build map</button>
+</header>
+<main class="le">
+  <aside id="leTools">
+    <h3>Tools</h3>
+    <div class="le-tools" id="toolGrid" role="toolbar" aria-label="Tools"></div>
+    <h3 id="optTitle">Tool options</h3>
+    <div class="le-opt" id="toolOpts"></div>
+    <div class="le-hint" id="toolHint"></div>
+    <h3>Prop kit</h3>
+    <div class="le-row"><input id="kitSearch" type="text" placeholder="Search props…" style="flex:1;min-width:0"><select id="kitCat" title="Category"></select></div>
+    <div class="le-list" id="kitList" aria-label="Props"></div>
+    <div class="le-hint" id="kitNote"></div>
+    <h3>Levels</h3>
+    <div class="le-row"><select id="sampleSel" style="flex:1;min-width:0" title="Sample levels"></select><button id="loadSample">Open sample</button></div>
+    <div class="le-list" id="libList" aria-label="Saved levels"></div>
+    <div class="le-row"><button id="newLevel">New level</button><button id="dupLevel" title="Save a copy under a new name">Save as…</button></div>
+  </aside>
+  <section id="leStage">
+    <div id="leWrap">
+      <canvas id="cv" tabindex="0" aria-label="Level map, top down. North is up."></canvas>
+      <div class="le-float" id="leTop">
+        <button id="zoomOut" title="Zoom out (-)">−</button><button id="zoomIn" title="Zoom in (+)">+</button><button id="zoomFit" title="Fit the level (0)">Fit</button>
+        <label title="Grid lines"><input type="checkbox" id="vGrid" checked> Grid</label>
+        <label title="Orange: the path every spawn point takes to the crystal"><input type="checkbox" id="vPaths" checked> Paths</label>
+        <label title="Hatched red: floor that no spawn can reach"><input type="checkbox" id="vIslands" checked> Islands</label>
+        <label title="Show the floor the way the lighting setting will look in the game"><input type="checkbox" id="vLight" checked> Lighting</label>
+        <label title="Coordinates and sizes of props"><input type="checkbox" id="vLabels" checked> Labels</label>
+        <span style="flex:1"></span>
+        <span class="le-note" id="floatNote" style="background:#0d0f16dd;padding:3px 8px;border-radius:7px;margin:0"></span>
+      </div>
+    </div>
+    <div id="leBar"><span>x <b id="bX">–</b> y <b id="bY">–</b></span><span>cell <b id="bC">–</b></span><span>zoom <b id="bZ">–</b></span><span id="bCells">–</span><span id="bValid">–</span></div>
+  </section>
+  <aside id="leInsp">
+    <div class="le-tabs" id="leTabs" role="tablist"></div>
+    <div id="leTab"></div>
+  </aside>
+</main>
+<dialog class="le-dlg" id="dlg"><h3 id="dlgTitle" style="color:var(--gold);font:700 15px Georgia,serif"></h3><div id="dlgBody"></div><div class="le-row"><button id="dlgNo">Cancel</button><button id="dlgYes" class="primary">OK</button></div></dialog>
+<div id="toast"></div>
+<script src="leveledit-core.js"></script>
+<script src="leveledit-page.js"></script>
+</body>
+</html>

@@ -409,7 +409,7 @@ async function easyJoin(cur) {
 $('#jrEasyGo').addEventListener('click', () => easyJoin(current));
 $('#tjStop').addEventListener('click', async () => { const r = await attempt(() => api('/api/play/tunnel/join', { action: 'stop' })); if (r) { T = r; renderTunnel(true); } });
 $('#tjCopyReply').addEventListener('click', () => copy($('#tjReply').value, 'Reply code'));
-$('#tjCopyAddr').addEventListener('click', () => T && T.status.join && copy('open 127.0.0.1:' + T.status.join.localPort, 'Console command'));
+$('#tjCopyAddr').addEventListener('click', () => T && T.status.join && copy('forgejoin 127.0.0.1:' + T.status.join.localPort, 'Console command'));
 
 $('#thGoSettings').addEventListener('click', e => { e.preventDefault(); showTab('settings'); $('#tunnelSettings').scrollIntoView({ behavior: 'smooth' }); });
 $('#thStart').addEventListener('click', async () => {

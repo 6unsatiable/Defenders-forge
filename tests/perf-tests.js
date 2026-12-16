@@ -89,7 +89,7 @@ check('no innerHTML in the page', !/innerHTML|insertAdjacentHTML|document\.write
 const ids = [...js.matchAll(/\$\('#([A-Za-z0-9_]+)'\)/g)].map(m => m[1]).filter(i => !/^(f_|e_)/.test(i));
 check('every id used by the script exists in the page', ids.every(i => html.includes(`id="${i}"`)), ids.filter(i => !html.includes(`id="${i}"`)));
 check('demo is labelled in the page', /DEMO/.test(html) && /DEMO/.test(js));
-check('nav links to the sibling pages', /href="\/replay\.html"/.test(html) && /href="\/dashboard\.html"/.test(html));
+check('nav links to the sibling pages', /nav\.js/.test(html) && /'\/replay\.html'/.test(fs.readFileSync(path.join(ROOT, 'web', 'nav.js'), 'utf8')) && /'\/dashboard\.html'/.test(fs.readFileSync(path.join(ROOT, 'web', 'nav.js'), 'utf8')));
 check('every threshold in the page spec has a limit', [...js.matchAll(/^\s+\['([A-Za-z]+)', '/gm)].every(m => m[1] in LIMITS));
 
 console.log(`\n${passed} passed, ${failed} failed`);

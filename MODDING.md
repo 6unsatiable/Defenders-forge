@@ -375,7 +375,10 @@ game keeps its own save (`Binaries\Win64\DunDefHeroes.dun`).
     safe way to give this level a game mode. Not fixed; the mod logs that once. `ClientTravel("MenuLevel")` is the way back out of a level
     with no GRI (the `map` command needs a GRI).
   `as=TAG` borrows a mission's settings but changes none of this.
-* Not possible with the current game files: brand-new level geometry (there is no editor or cooker, all maps are cooked).
+* New level geometry: there is no editor or cooker, but the offline generator `server/mapgen` (`node tools/mapgen-cli.js build level.json`) writes a complete map package from a JSON description
+  (floor/wall blocks, spawns, crystal, nav mesh, lights; `docs/maps-schema.md`). **Tested in the real game (32 and 64-bit, 2026-12-15, `research/newmaps/05-ingame-results.md`):** the file loads with `map <stem> 0 as=CAMPFF`,
+  the hero stands on the generated floor, enemies spawn at the generated points, walk to the crystal and the wave ends. Limits: copy the `.upk` into `UDKGame\CookedPCConsole` BEFORE the game starts (a file added while it runs is not found), towers can be built anywhere (no
+  allowance volumes), no menu mission entry yet. Do not call `forge.find` with a path that does not exist (it crashed the loader once).
   A new *mission entry* on a stock map can be added by editing `Startup_INT.upk` (offline helper in the project's research
   folder `maps/addEntries.js`); it is not wired into the tool yet.
 * Wave start for testing: `forge.call(pc, "ServerWantToSkipBuildPhase", true)`.
@@ -402,7 +405,7 @@ whether it is an update or an older version. Packages can be uninstalled again; 
 
 `mod.json`: `{ "format":1, "id":"my-pack", "name":"My Pack", "version":"1.0", "author":"", "description":"",
 "mods":["a","b"], "depends":["other-pack-id"], "conflicts":["bad-pack-id"], "loader":1 }`.
-`ModTool\packages\forge-starter-1.6.forgemod` holds all 45 mods (installs into the 32 and 64-bit builds).
+`ModTool\packages\forge-starter-1.8.forgemod` holds all 46 mods (installs into the 32 and 64-bit builds).
 
 
 ## In-game menu, item box editing and multiplayer helpers
@@ -425,24 +428,16 @@ whether it is an update or an older version. Packages can be uninstalled again; 
   `isLocalPawn(pawn)`, `hostOnly(name)`. God mode only protects your own hero. Host-only (refused with a log line on a client):
   `spawn`, `drop`, `map`/`mission`, `chaos on|now|<n>`, `boss on|now`, and the per-wave chaos and boss events.
 
-### Multiplayer: what was found (third game round)
+### Multiplayer: what was found (updated 2026-12-15, evening: it works)
 
-* **Two game windows cannot run together on this PC.** The second DunDefGame.exe (tried 32-bit then 64-bit, and 64-bit then 32-bit, with
-  `-ALLOWMULTIPLEINSTANCES` too, and with the Forge loader removed) stops at the splash screen with "not responding", with no error
-  message, until the first one is closed; then it carries on at once. The two processes share no named mutex of their own (the only
-  named objects they differ in are per-process ones), so the lock sits in the cracked Steam layer (tenoke) or the engine's shared files. That is
-  the DRM/launcher side, which this project does not touch, so real host + join with two instances was stopped there and not worked around.
-  The cause was not narrowed further.
-* **Host side, one instance.** `WorldInfo.ServerTravel("DD_Lev_02?listen", true, false)` from a level with no game mode gave NetMode 2 (listen)
-  with a hero, but no net driver and no listening UDP port (`GetAddressURL` returns ":7777", netstat shows nothing on 7777), because the game
-  hosts through its online-subsystem sessions (Steam layer), not a plain IP socket. The same travel from a normal mission drops `?listen` and
-  stays NetMode 0. So `open 127.0.0.1` / `?listen` is not a usable LAN route here; hosting is the game's own Start Game menu.
-* **What is verified instead.** `tests/lua/forgenet_test.lua` (run by `node tests/forgenet-tests.js`, needs a plain Lua 5.4: `loader/build/test/lua.exe`,
-  built from the loader's Lua sources, or `LUA_EXE`) loads the real mods against a fake forge API and checks modes 0-3, two players on a host
-  (the remote one listed first), per-player god mode, and that every host-only command does nothing as a client and still works as the host
-  (44 checks, both builds). In the real game (32-bit) the same refusals were checked with `WorldInfo.NetMode` forced to 3 for one frame:
-  `spawn`, `chaos now` and `boss now` were refused and spawned/started nothing; at mode 0 they ran. A real client was never connected, so
-  what a real client sees of chaos/boss multipliers (they are host-side `Main` values) is not tested.
+* **Real two-player play works** on loopback with two game windows (32-bit host, 64-bit client), see "What the real game does" in the Multiplayer join helper section and `docs/multiplayer.md` 8b.
+  The cause of the earlier "no net driver / no port" was the engine's always-on Steam net driver flag; the loader call `forge.netdriver("ip")` (set by `forgejoin.lua`) turns it off.
+* **Two windows:** a second game window started while the first has the focus sits at the splash because Direct3D 9 keeps its device "lost" until its window is the foreground window (the game retries in a sleep loop). Bring it to the front and it continues. (The earlier theory of a lock in the Steam layer was wrong.)
+* **Host side.** The game's own menu path (Play Online > Open > Private Match) or `forgehost start` give `NetMode` 2 and UDP 7777. `WorldInfo.ServerTravel("...?listen")` from a level that has a game mode drops `?listen` and stays NetMode 0; `ClientTravel("<Map>?listen", 0, false, nil)` from a menu level hosts.
+* **Mod logic in a real game.** `tests/lua/forgenet_test.lua` (run by `node tests/forgenet-tests.js`, needs a plain Lua 5.4: `loader/build/test/lua.exe`, or `LUA_EXE`) loads the real mods against a fake forge API and checks modes 0-3, two players on a host, per-player god mode,
+  host-only commands as client and host. The real game then showed things the fake API could not: all pawns and controllers have the **same path**, so `path()` cannot identify a player. `ForgeNet.isLocalPawn` and the `hostpanel` roster use object identity (`==`) and `obj:id()` now.
+  Seen with two real players: `spawn` on the client refused and nothing spawned, on the host an enemy that the client also had; `chaos now` refused on the client, working on the host; the host's `hostpanel` pushed mod settings to the client.
+  `CurrentGameDifficulty` changed by `host diff` did **not** reach the client in the Tavern. Chaos / boss multipliers are host-side `Main` values; their effect on the client's view over a whole wave was not observed.
 
 ### Host panel (`hostpanel.lua`)
 
@@ -728,6 +723,10 @@ removes its bridge files and checks that Startup_INT.upk is unchanged. It refuse
 * The wave spawner writes `CustomEnemyTag` on every enemy after `PostBeginPlay`: a tag set from the spawn hook is gone a moment later (seen as `tag=0` on the enemies of a scripted wave). Set it again after about 0.25 s (customenemies.lua does it with the health change). Enemies of the same class have the same object path text, so a path cannot tell two enemies apart; a unique tag can.
 * `TakeDamage` forced on an enemy does nothing once the game is over (`GRI.bIsGameOver`) or while the game is paused (`WorldInfo.Pauser` is set whenever the window loses the foreground); a test that sees no damage should check those first.
 * Set an item's fields *before* picking it up (`Server_Activate`): after the pick-up the game settles the values again.
+* **Every object of a class has the same path text** (`DunDefGoblin'DD_Lev_02.TheWorld.PersistentLevel.DunDefGoblin'` for every goblin, every dropped item, every player's pawn and controller). `obj:path()` therefore cannot tell two objects apart: a table keyed by path holds one goblin per type, one drop for all items, one player for all players. Use `obj:id()` (the address) as the key, compare objects with `==`, and when the key outlives the object (a dead enemy's address can be reused by the next spawn) clear the entry at the new object's `PostBeginPlay` or compare something else about it too (`lootfilter.lua` keeps the item object's id next to the drop's). `damagemeter`, `combathud`, `lootfilter` and `heroprofiles` had this bug (found 2026-12-15, see docs/feature-matrix.md). Cached objects (`first("Class")`) outlive their level: clear them on `DunDefGameReplicationInfo.PostBeginPlay` and check that the cached controller still has a pawn, `path()` alone still answers for an object of the previous level.
+* **QA group 2 (same trap, more places):** `perks` kept bases per defense by path (defense health flickered between the bonus and stock with two defenses), `customheroes` did not re-apply the size after a respawn, and `spectate`, `friends`, `replay`, `effoverlay` compared controllers by path. All use `obj:id()` now. Two more rules from that round: the game rewrites a defense's `MaxHealth` about every 3 s (the hero stat update) and every 5 s (`DunDefTower.UpdateCachedHeroModifieres`), so a bonus needs a hook after that call, and **`GroundSpeed` is recomputed within a quarter of a second**: change `AdditionalSpeedMultiplier` (then `UpdateSpeed`) for the hero, `ExtraMovementSpeedMultiplier` for an enemy. Items made through `Loot.drop` are marked (`Loot.making` while they are created) so achievements and the pity timer do not count them.
+* A test-bridge script has 1 s of Lua time (a mod command or hook 0.1 s). A hook that runs inside a script's `forge.call` used to clear the script's deadline when it ended, so an endless loop around a game call froze the game; the bridge's deadline is now put back (a mod command keeps the old behaviour). Never write a `while` loop that waits for the game to change from inside a bridge script: nothing in the game runs while the script runs.
+* FNames created after the loader's snapshot (a level creates the names of its own Kismet events when it initialises) used to read as empty text (`SeqEvent_RemoteEvent.EventName` was `""`); they are now read from the live name table, and the snapshot is rebuilt when the name table grows.
 
 ## Crash reports
 
@@ -750,7 +749,7 @@ every pointer, count and nesting level, and limits one call to 200,000 converted
 * `glowunlock.lua`: lets hero colours go above 2.0 (the game otherwise sends you back to the menu).
 * `skipmovies.lua`: cancels story movies; edit `keep` to allow some.
 * `hud.lua`: on-screen panel with hero health and mana (settings: show, size, position, background); F5 refills mana.
-* `cheats.lua`: console commands `spawn <Enemy>`, `give <template path>`, `mana <n>`.
+* `cheats.lua`: console commands `spawn <Enemy>`, `give <template path>`, `mana <n>` (kept until `mana off`).
 * `customitems.lua`: your own items from a catalog; `item <key>` gives one.
 * `heroprofiles.lua`: per-hero size, speed and colours at spawn.
 * `maps.lua`: `maps`, `map` and custom missions (`mission <id>`).
@@ -819,7 +818,7 @@ Limits: file under 512 KB, 200 mods, names up to 40 characters. `GET /api/perf?b
 `t` is seconds since the run started. Types: `wave_start` (`wave`, `enemies`), `wave_end`, `kill` (`player`, `enemy`, `damage`), `death` (a player died: `player`, `cause`), `drop` (`player`, `item`, `rarity` one of junk, common, uncommon, rare, epic, legendary), `mod` (`mod`, `msg`), `error` (`mod`, `msg`). Unknown types and fields are ignored. Limits: file under 8 MB, 20000 events, 8 players, strings up to 60 characters (`msg` 200).
 **`replay.lua`** records one file per level: `wave_start` / `wave_end`, `kill` (player = the hero whose controller was the instigator, "Defenses" for towers and pets with no owner; the optional `damage` is the killing blow, setting `kill_damage`), `death` (hero deaths, cause = the killer's class), `drop` (from `DunDefDroppedEquipment.PostBeginPlay`, name and rarity read half a second later; `player` is not recorded), `mod` (chaos / boss event / wave banners that go through `ForgeMenu.flash`, wave scripts, and anything a mod sends with `Replay.event("mod", name, text)`) and `error` (errors raised by mod code, from `forge.perf.errors`). The file is rewritten at every wave end, game over / victory, new level and (setting) every 60 s, so a crash loses at most that; files older than the newest `keep` (30) are deleted. Replays only start inside a level with a hero: calling game functions while the menu loads can crash the game (see below). Console: `replay`, `replay save`, `replay new`, `replay list`, `replay on|off`; menu page **Replay**; settings `enabled`, `kills`, `kill_damage`, `deaths`, `drops`, `mods`, `errors`, `max_events`, `save_every`, `min_duration`, `keep`.
 
-**`forge.fs`**, the files a mod may touch (the sandbox has no file access of its own): `forge.fs.write(area, name, text)`, `forge.fs.read(area, name)`, `forge.fs.list(area)`, `forge.fs.remove(area, name)` (replays, bosses and heroes only). Areas: `replays` (read, write, list, delete; names 1 to 64 characters of `A-Za-z0-9_-`, `.json` is added, up to 8 MB), `waves` (read and list only; lower-case names up to 40 characters, up to 2 MB), `bosses` and `heroes` (read, write, list, delete; data files `<name>.lua`, lower-case names up to 40 characters, up to 256 KB; the mods parse them as data with `commondefs.lua`, nothing in them is ever run) and `bridge` (write only, only the names `perf` and `selftest`, up to 512 KB, only while `Bridge=1`). Writes are atomic (temporary file, then replace). No other path can be named. Other loader additions used by these mods: `forge.perf.snapshot([reset])`, `forge.perf.errors([sinceSeq])`, `forge.mods()` (state of every mod file: loaded / failed / off / guard), `forge.guard.status() / .restore(name) / .disable(name)`; see the API reference.
+**`forge.fs`**, the files a mod may touch (the sandbox has no file access of its own): `forge.fs.write(area, name, text)`, `forge.fs.read(area, name)`, `forge.fs.list(area)`, `forge.fs.remove(area, name)` (replays, bosses and heroes only). Areas: `replays` (read, write, list, delete; names 1 to 64 characters of `A-Za-z0-9_-`, `.json` is added, up to 8 MB), `waves` (read and list only; lower-case names up to 40 characters, up to 2 MB), `bosses` and `heroes` (read, write, list, delete; data files `<name>.lua`, lower-case names up to 40 characters, up to 256 KB; the mods parse them as data with `commondefs.lua`, nothing in them is ever run) and `bridge` (write the names `perf`, `selftest` and `mp`, read only the name `modset`, up to 512 KB, only while `Bridge=1`; no listing, no delete). Writes are atomic (temporary file, then replace). No other path can be named. Other loader additions used by these mods: `forge.perf.snapshot([reset])`, `forge.perf.errors([sinceSeq])`, `forge.mods()` (state of every mod file: loaded / failed / off / guard), `forge.guard.status() / .restore(name) / .disable(name)`; see the API reference.
 
 Routes: `GET /api/replays` (list), `/api/replay?id=` (one), `/api/replay/stats` and `/api/replay/summary` (time window, type, player and text filters; the summary is a Markdown bug-report text), `POST /api/replay/delete {build, id}` (refused while the game runs; only `replays\<id>.json` is touched).
 
@@ -871,16 +870,60 @@ Not done or not verified: `buildSeconds` is only written to `GRI.ForceMaxBuildTi
 
 Routes: `GET /api/wavedit/state`, `/api/wavedit/script?name=`, `/api/wavedit/langs`; `POST /api/wavedit/validate | import` (no writes), `save {script, overwrite?, deploy?, builds?}`, `delete {name, removeDeployed?}`, `deploy | undeploy {name, builds?}`, `config {config}`, `config/reset`, `langs/apply | restore {languages?}`, `langs/verify`. Every route that writes refuses while the game runs. Tests: `tests/wavedit-tests.js`.
 
+## Runtime level scripts and the Level editor (tool page **Level editor**, `server/ext/leveledit.js`, `web/leveledit-core.js`, `docs/level-editor.md`)
+Two ways to change a level: **generate a new map package** (the Level editor paints a level JSON, `server/mapgen` builds `DD_<id>.upk`, see `docs/maps-schema.md` and `docs/level-editor.md`), or **patch an existing map when it loads** with a *runtime level script*, defined here.
+Status: the format, the editor tab (Level editor, tab **Runtime**) and the checks are built and tested offline (`tests/leveledit-tests.js`); **the Lua runner (`levels.lua`) is not written yet** (a game worker will do it), so a deployed script does nothing in the game until then. Nothing below the "Runner contract" heading has been verified in the game.
+
+**Where files live.** The editor keeps scripts in `data\leveledit\runtime\<name>.json` and copies them (on request, never while the game runs, an old version is backed up first) to `Binaries\Win32|Win64\ForgeMods\levels\<name>.json`, the folder the runner reads. A build without a `ForgeMods` folder is skipped.
+
+**Format** (`format` = `"forge-level"`, `version` = 1; unknown keys are dropped by the tool; a script with problems is never saved):
+```json
+{ "format": "forge-level", "version": 1,
+  "name": "cover_blocks",              "title": "Cover blocks",  "description": "up to 400 characters",
+  "map": { "file": "DD_Lev_02", "tag": "" },            // the level this script belongs to: file stem (optional .udk) and/or mission tag, at least one
+  "spawn": [ { "id": "c1", "mesh": "cube", "pos": [0, 0, "floor"], "yaw": 0, "scale": [1, 0.25, 0.5],
+               "material": "wood", "collide": true, "at": "load" } ],
+  "remove": [ { "class": "StaticMeshActor", "mesh": "Pipe_Lamp", "name": "", "id": "", "near": [0, 0, 0], "radius": 300, "max": 3,
+                "mode": "destroy", "at": { "wave": 2, "phase": "build" } } ] }
+```
+* `name`: 1 to 40 characters `a-z 0-9 _ -` (the file name). `title` up to 80, `description` up to 400. At most 500 `spawn` and 500 `remove` entries.
+* `spawn[]`: a static mesh actor to add. `mesh` is `cube` (alias `block`, `DunDefMisc.CollisionCube`, 256 uu cube with convex collision, scales per axis) or a StaticMesh object path `Package.Group.Mesh` that the level (or a resident package) already has loaded. `pos` is `[x, y]` or `[x, y, z]`; `z` may be a number or `"floor"` (the default: the runner finds the floor under the point). `yaw` degrees, `scale` a number 0.01 to 100 or `[sx, sy, sz]`, `material` one of `floor wall wood plain unlit` (the generator's palette, `server/mapgen/mapgen.js`) or a `Package.Group.Material` path, `collide` (default true). `id` (optional, unique) lets a `remove` entry or a later script refer to it. Coordinates are within +-100000.
+* `remove[]`: actors of the loaded level to take away. At least one of `class`, `mesh` (substring of the mesh name), `name` (substring of the actor name) or `id` (a `spawn` entry of this script). `near` `[x, y(, z)]` and `radius` (1 to 20000, default 100) limit it to a sphere; without `near` every match goes (up to `max`, 1 to 500, default 1). `mode`: `destroy` (default) or `hide` (invisible and no collision, the actor stays).
+* `at`: when the entry runs. `"load"` (default: once the level is up and the hero spawned) or `{ "wave": 1-200, "phase": "build" | "combat" }` (when that wave's build or combat phase starts; entries run once per level load).
+
+**Runner contract** (what `levels.lua` must do; written ahead of the runner, to be proven in the game):
+1. Wait for a loaded wave level with a game info (like `waves.lua`), host only (`ForgeNet.isHost()`); skip scripts whose `map.file` / `map.tag` do not match the current level (the setting `only_map` can switch this off).
+2. For every `spawn` entry spawn a `StaticMeshActor` (the game's `Spawn` function, as `cheats.lua` / `customenemies.lua` do for pawns), set its mesh and material through its `StaticMeshComponent`, scale (`DrawScale3D` for the array form), rotation, and collision (`SetCollisionType`), place it at `pos` (floor trace for `"floor"`). Log every entry that fails with its `id` and index and go on.
+3. For every `remove` entry find the matching actors (`forge.all(class)`), apply the radius, `max` and `mode`. Do not call `forge.find` with a path that may not exist (it crashed the loader once).
+4. Run the entry at its `at` time, once. Never touch more than the entries say; the runner keeps a list of what it spawned so `levels unload` can destroy it.
+5. Known unknowns for the game worker: whether a runtime-spawned `StaticMeshActor` keeps collision and shows in a map without lighting channels, whether the mesh of a prop that is not loaded in the level can be reached at all (the kit meshes listed by the editor are carried by the *map package*; for a stock map use only meshes that appear in it, or `cube`), and that spawned props are not on the navigation mesh (enemies do not route around them, they only block heroes).
+
+**Editor routes** (all writes refuse while the game runs where they touch the game folder): `POST /api/leveledit/runtime/validate {script}`, `runtime/save {script, overwrite?, deploy?, builds?}`, `runtime/delete {name, removeDeployed?}`, `runtime/deploy | undeploy {name, builds?}`, `GET /api/leveledit/runtime?name=`. See `docs/level-editor.md` for the generated-map routes and the install guard.
+
 ## Multiplayer join helper (Play page: `server/ext/lobby.js`, `web/play.html`, `tools/lobby-server.js`)
 
-User guide: `docs/multiplayer.md`. This section is the **contract** between the tool and the in-game Lua side. The tool side is built and tested offline; the Lua side
-(`forgejoin` / `forgehost`, the `ForgeJoin` table and `mp.json`) is **not written yet** and has never run in the game. Real two-player play was never tested.
+User guide: `docs/multiplayer.md`. This section is the **contract** between the tool and the in-game Lua side. Both sides exist now: the tool side (offline tests) and `forgejoin.lua`
+(the `ForgeJoin` table, `forgejoin` / `forgehost`, `mp.json`, a "Multiplayer" Forge menu page, 6 settings), run in the 32 and 64-bit game on 2026-12-15 (see "What the real game does" below).
+**Real two-player play was tested on 2026-12-15 (evening): it works on loopback** (a 32-bit game hosts, a 64-bit game joins `127.0.0.1:7777`, also through the Easy connect tunnel). It needs the loader's `forge.netdriver` (the engine always used the Steam net driver, which a copy without Steam does not have);
+`forgejoin.lua` switches the engine to its UDP driver (setting `netdriver`, default `ip`). A real network (routers, firewalls), more than two players and the real Steam client were not tested.
+
+### What the real game does (measured 2026-12-15, 32-bit host and 64-bit client, `netstat -ano` on the game's pid)
+* **Root cause of the first findings.** The engine selects the net driver class for listen and connect from one global flag (32-bit VA 0x011063cc, 64-bit RVA 0x13bd0d0): set = `OnlineSubsystemSteamWorks.SteamWorksNetDriver` (Steam's sockets), clear = `Engine.Engine.NetworkDevice` (`IpDrv.TcpNetDriver`, UDP). The game sets it at every start. With an offline Steam layer the Steam driver has no sockets: no port when hosting, "Error initializing network layer." when joining.
+  `forge.netdriver()` returns `"steam"` / `"ip"` / nil (flag not found), `forge.netdriver("ip")` clears it, `forge.netdriver("steam")` restores the default; the flag is found by its code pattern (the compare next to the string `engine-ini:Engine.Engine.NetworkDevice`), nothing else is written. `obj:id()` returns an object's address (two live objects can have the same `path()`).
+* **Hosting through the game's own menu** (Play Online > Open (not Ranked) > hero > Start! > Private Match > Yes, real mouse clicks; injected keys do not press the title screen's "Press START"): `LobbyLevel_Normal` (the Tavern), `WorldInfo.NetMode` 2, `GetAddressURL()` `:7777`, **`UDP 0.0.0.0:7777` bound**, no TCP. Go! loads the mission (NetMode still 2). The port closes when the host leaves.
+  `forgehost start [Map]` does it without the menu (`ClientTravel("<Map>?listen")`, default the Tavern), also straight from the main menu.
+* **Joining**: `PlayerController.ClientTravel("127.0.0.1:7777", 0, false, nil)` (what `forgejoin` / the Play page's Join do): a client UDP socket, then the client is in the host's current level with `NetMode` 3 (Tavern or mission), 2 player controllers / pawns visible on the host, 2 pawns on the client. Leaving and joining again mid-mission works; when the host leaves the client gets "Connection Lost".
+  The console `open 127.0.0.1:7777` does nothing (`DunDefNativeViewportClient.FilteredConsoleCommands`).
+* The older **Network Multiplayer** screen (Custom Match; Internet / LAN lists, Host Game / Join Game) and Quick Match go through Steam sessions: Host Game worked as a session registration (a stale entry of your own game is listed), LAN search finds nothing. They cannot join by address; use `forgejoin`.
+* `GameEngine.NamedNetDrivers` stays empty and `GameNetDriver` is not a name in this build (no `NetDriverDefinitions` mechanism in this engine version): not a problem, the net driver lives in the native world object. `CreateNamedNetDriver` is not used.
+* Two windows: see "Multiplayer: what was found" above (Direct3D device lost until the window is in front).
+* Easy connect: the tool's tunnel (host forwarding to 127.0.0.1:7777, joiner proxy on 127.0.0.1) carried a real 64-bit client into the 32-bit host's Tavern.
 
 ### Files in `ForgeMods\bridge\`
 | File | Written by | Read by |
 |---|---|---|
-| `modset.json` | the tool (whenever the Play page state is requested, only when the content changed) | the Lua side (`forge.recall` cannot read it, so the bridge or a data file copy is used by whoever implements it) |
-| `mp.json` | the Lua side, about once a second while in a level and on every change | the tool (Host tab, publishing). Size limit 64 KB; a file older than 30 s counts as stale |
+| `modset.json` | the tool (whenever the Play page state is requested, only when the content changed) | `forgejoin.lua` through `forge.fs.read('bridge', 'modset')` (only while `Bridge=1`; read at most every 10 s; **needs the loader of 2026-12-15 or newer**) |
+| `mp.json` | `forgejoin.lua` through `forge.fs.write('bridge', 'mp', text)` (only while `Bridge=1`), every 3 s (setting `interval`) | the tool (Host tab, publishing). Size limit 64 KB; a file older than 30 s counts as stale |
 | `join-<12 hex>.lua` / `.out` | the tool, through the normal test bridge (needs `Bridge=1`) | the loader |
 
 ### `modset.json` (tool to game)
@@ -901,28 +944,34 @@ Lua cannot read files and cannot compute this, so it only **reports** the tool's
 `mode` is `host`, `client` or `none` (`ForgeNet.mode()` 2 or 1 = host, 3 = client, 0 = none). `updated` is Unix seconds (`os.time` is not available in the sandbox: use the value of `modset.json`'s `generated` plus elapsed
 `forge` time, or omit it and the tool uses the file's modification time). Map names must match `[A-Za-z0-9_]{1,48}`; unknown or malformed fields are dropped by the tool. Player names are deliberately not part of the file.
 
-### Commands the Lua side should provide
-* `forgejoin <ip:port>`: validates the argument (IPv4, `[IPv6]:port` or host name characters, port 1..65535), then issues `ConsoleCommand("open <ip:port>")` (or `PlayerController.ClientTravel` if that proves more reliable).
-  It must also be callable as `ForgeJoin.join(host, port)` returning a short result text (`"ERROR: ..."` for a refusal). The tool's bridge script is fixed and built only from a validated host and port:
+### Commands the Lua side provides (`forgejoin.lua`)
+* `forgejoin <ip:port> [force]`, `forgejoin last`: validates the argument (IPv4, `[IPv6]:port` or host name characters, port 1..65535, port defaults to the setting `port`), then calls `PlayerController.ClientTravel("<ip:port>", 0, false, nil)`
+  (not the console `open`, which the game ignores). It refuses while you host other players unless `force` is given (setting `protect_host`). The result is also logged. The same function is `ForgeJoin.join(host, port [, force])`, returning a short result text (`"ERROR: ..."` for a refusal).
+  The tool's bridge script is fixed and built only from a validated host and port; without `ForgeJoin` it does the same `ClientTravel` itself:
   ```lua
   local h, p, t = "203.0.113.5", 7777, "203.0.113.5:7777"
   if ForgeJoin and ForgeJoin.join then return ForgeJoin.join(h, p) end
-  local c = forge.all("Console")[1]
-  if not c then return "ERROR: no console object yet (is a level loaded?)" end
-  forge.call(c, "ConsoleCommand", "open " .. t)
-  return "sent: open " .. t
+  local pc = forge.all("DunDefPlayerController")[1] or forge.all("PlayerController")[1]
+  if not pc then return "ERROR: no player controller yet (is the main menu or a level loaded?)" end
+  forge.call(pc, "ClientTravel", t, 0, false, nil)
+  return "sent: ClientTravel " .. t
   ```
-  So the Play page's Join works even before `ForgeJoin` exists (it falls back to the direct `open`), but that fallback is untested in the game.
-* `forgehost`: prints the current `mp.json` content (mode, map, players, set hash) to the log and console; no arguments.
+  Joining from the main menu works (the menu level has a `DunDefPlayerController`) with the ip net driver; with the Steam driver and no real Steam the game answers "Error initializing network layer." (see above). The manual console command the Play page shows is `forgejoin <address>`.
+* `forgehost`: logs and prints the status: mode, NetMode, map, difficulty, players / max, port, **net driver** (`ip` = UDP, `steam` = opens no port without a real Steam client), mod-set hash and mod count (or why `modset.json` could not be read), whether `mp.json` is written, the last join.
+  `forgehost start [Map] [force]` hosts without the menu (`ClientTravel("<Map>?listen")`, default `LobbyLevel_Normal`); refused with the Steam driver, with an invalid map name, or while hosting other players unless `force`. Lua: `ForgeJoin.host(map, force)`.
+* Lua API: `ForgeJoin.join / parse / validate / status / report / snapshot / writeNow / modset / json / parseJson`. `mp.json` carries the contract fields plus `netMode`, `netDriver` (`ip` / `steam`) and `netDrivers` (always 0 in this build, kept for old readers; the tool drops unknown fields). `updated` is left out on purpose (the tool then uses the file's modification time;
+  there is no wall clock in the sandbox). Player names are never written. Settings (`forge.settings`, mod `forgejoin`): `enabled`, `write_mp`, `interval` (1 to 15 s), `port`, `protect_host`, `history`, `netdriver` (`ip` default / `steam`). Forge menu: More > Multiplayer.
+* Cost: a snapshot reads WorldInfo, the game replication info, the engine and the mod-set file; handles are cached (a `forge.all` scan costs about 6 ms), measured average 0.0001 ms per call, no per-frame code.
+* Tests: `tests/lua/forgejoin_test.lua` (93 checks, run by `node tests/forgenet-tests.js` on both builds; address validation, JSON, modset, snapshot for modes 0 to 3, mp.json, join refusals and force, commands, menu page).
 
 ### Tool routes (`server/ext/lobby.js`)
 `GET /api/play`, `/api/play/lobbies`, `/api/play/commands`; `POST /api/play/settings | host | invite | decode | join | ping | publish | whoami | favourite | history | modset/write`.
-Joins accept only `{host, port, build}` after strict validation, are limited to 8 per 10 seconds and need the game running with `Bridge=1`; without them the answer carries the manual steps and `open <address>`.
+Joins accept only `{host, port, build}` after strict validation, are limited to 8 per 10 seconds and need the game running with `Bridge=1`; without them the answer carries the manual steps and `forgejoin <address>`. The Host tab's command list offers `forgehost start <map>`.
 Nothing is sent to any server unless a lobby URL was configured; publishing is a button press (or auto-publish, off by default). Offline tests: `node tests/lobby-tests.js <work dir>`.
 
 ### Easy connect tunnel (`server/ext/tunnel.js`, Play page Host / Join / Settings, `tools/lobby-server.js` `/tunnel/*` and `--relay`)
-Not part of the Lua contract: the game is only told `open 127.0.0.1:<local port>` through the same fixed join script as before (host `127.0.0.1`, port of the joiner's loopback proxy; the page passes `noHistory:true` so the proxy address is not remembered).
+Not part of the Lua contract: the game is only told to travel to `127.0.0.1:<local port>` (`ClientTravel`) through the same fixed join script as before (host `127.0.0.1`, port of the joiner's loopback proxy; the page passes `noHistory:true` so the proxy address is not remembered).
 What the Lua side should know: while a host session runs, friends reach the game through `127.0.0.1:<game port>` from a per-friend loopback port, so the game sees each friend as a separate `127.0.0.1:<port>` client, not as the friend's real address.
-Do not use client addresses for bans or limits. **Assumption, unverified:** the game's transport is UDP on the game port (default 7777); the tunnel carries UDP only. Routes: `GET /api/play/tunnel`; `POST /api/play/tunnel/settings | test | host | reply | join`.
+Do not use client addresses for bans or limits. **Confirmed on 2026-12-15:** the game's transport is UDP on the game port (7777, `netstat -ano` while hosting) and the tunnel carried a real 64-bit client into a real 32-bit host's Tavern on loopback (local STUN responder; the real network, real NATs and the relay were not used with the game). TCP is not used.
 Invite codes gain an optional field `t` = `{k: 26 char base32 key, e: ["ip:port"], l: lobby URL, r: 1}` (older tools ignore it; codes without it decode as before). Lobby listings gain `easy` and (only if the host opts in) `tk`.
 Wire format, key derivation and limits: `docs/multiplayer.md` section 3b and the header of `server/ext/tunnel.js`. Offline tests: `node tests/tunnel-tests.js [work dir]` (loopback only, simulated NATs).

@@ -444,7 +444,7 @@ forge.settings.declare("fn", { a = { default = 1, label = (function() return "x"
       check('export route', g.status === 200 && g.data.values.godmode.enabled === false);
       for (const page of ['index', 'mods', 'save', 'workshop', 'dashboard', 'devtools', 'docs', 'history', 'builds', 'missions']) {
         const h = await req('GET', `/${page}.html`);
-        check(`nav link to Settings on ${page}.html`, h.status === 200 && /href="\/settings\.html"/.test(h.data));
+        check(`nav link to Settings on ${page}.html`, h.status === 200 && /nav\.js/.test(h.data) && /'\/settings\.html'/.test((await req('GET', '/nav.js')).data));
       }
     } catch (e) { check('http section ran', false, e.message); }
     finally { if (server) { server.removeAllListeners('exit'); server.kill(); } }

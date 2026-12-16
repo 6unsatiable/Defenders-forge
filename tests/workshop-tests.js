@@ -384,7 +384,7 @@ const A = (mods, o) => analyze(mods.map(([name, source, enabled]) => ({ name, so
     const ids = [...js.matchAll(/\$\('#([\w-]+)'\)/g)].map(m => m[1]);
     const missing = [...new Set(ids)].filter(i => !new RegExp('id="' + i + '"').test(html));
     ok(!missing.length, 'every #id the script uses exists in the html: ' + missing.join());
-    ok(/href="\/workshop\.html"/.test(fs.readFileSync(path.join(wd, 'index.html'), 'utf8')), 'index.html links to the workshop');
+    ok(/nav\.js/.test(fs.readFileSync(path.join(wd, 'index.html'), 'utf8')) && /'\/workshop\.html'/.test(fs.readFileSync(path.join(wd, 'nav.js'), 'utf8')), 'index.html links to the workshop');
   }
 
   console.log(`workshop tests: ${pass} passed, ${failn} failed`);

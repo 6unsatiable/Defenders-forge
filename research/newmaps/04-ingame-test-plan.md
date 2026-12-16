@@ -1,6 +1,6 @@
 # 04 - In-game test plan for generated maps (for the game worker)
 
-Status: **written, not executed** (the game was not launched while building `server/mapgen`). Everything offline is already green
+Status: **executed 2026-12-15, results in `05-ingame-results.md`** (ladder G0-G6 passed; one generator fix). Original note: written before the game was launched. Everything offline is already green
 (`node tests/mapgen-tests.js <work dir>`, 112+ checks). These tests answer the questions that cannot be answered offline.
 Rules for every step: back up before touching game files, test on 32-bit first (`Play with Live Editing.bat` / the normal loader), then 64-bit,
 read the newest log in `Logs\` after every load (first `Error`/`Warning` line that names the package or an object path), keep notes of the exact
@@ -9,16 +9,16 @@ command, the observed result and a screenshot. Remove all test files when done.
 ## 0. Build the test maps (no game needed)
 
 ```
-cd "D:\Cracked\Dungeon Defenders\ModTool"
-node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out D:\ddmaps\gen --stage 0   --file-stem FG_S0
-node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out D:\ddmaps\gen --stage 1   --file-stem FG_S1
-node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out D:\ddmaps\gen --stage 2   --file-stem FG_S2
-node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out D:\ddmaps\gen --stage 3   --file-stem FG_S3
-node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out D:\ddmaps\gen             --file-stem FG_S4     (full map)
-node tools/mapgen-cli.js build server/mapgen/samples/two-lane.json   --out D:\ddmaps\gen
-node tools/mapgen-cli.js build server/mapgen/samples/spiral.json     --out D:\ddmaps\gen
+cd "<game folder>\ModTool"
+node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out <work dir>\gen --stage 0   --file-stem FG_S0
+node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out <work dir>\gen --stage 1   --file-stem FG_S1
+node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out <work dir>\gen --stage 2   --file-stem FG_S2
+node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out <work dir>\gen --stage 3   --file-stem FG_S3
+node tools/mapgen-cli.js build server/mapgen/samples/tiny-arena.json --out <work dir>\gen             --file-stem FG_S4     (full map)
+node tools/mapgen-cli.js build server/mapgen/samples/two-lane.json   --out <work dir>\gen
+node tools/mapgen-cli.js build server/mapgen/samples/spiral.json     --out <work dir>\gen
 ```
-Each prints `validator: OK`. Pass `--skeleton-dir D:\ddmaps` to use the scratch copy of DD_Entryway_03 instead of the game file. Output: `D:\ddmaps\gen\<stem>.upk`
+Each prints `validator: OK`. Pass `--skeleton-dir <scratch dir>` to use the scratch copy of DD_Entryway_03 instead of the game file. Output: `<work dir>\gen\<stem>.upk`
 (32 MB uncompressed) and `<stem>.report.json`. The stage builds are the **bisection ladder**: each stage adds one class of change, so the first failing stage names the culprit.
 
 | stage | what changed against the stock donor `DD_Entryway_03` | question it answers |
@@ -33,7 +33,7 @@ Each prints `validator: OK`. Pass `--skeleton-dir D:\ddmaps` to use the scratch 
 
 Copy the file into the game's cooked folder (the same folder as the stock maps) and remove it afterwards. Nothing else is modified.
 ```
-copy D:\ddmaps\gen\FG_S0.upk "D:\Cracked\Dungeon Defenders\UDKGame\CookedPCConsole\FG_S0.upk"
+copy <work dir>\gen\FG_S0.upk "<game folder>\UDKGame\CookedPCConsole\FG_S0.upk"
 ```
 Then start the game with the loader, open the console (the tool's Lua console / `forge` command line) and load with the `maps.lua` command:
 ```

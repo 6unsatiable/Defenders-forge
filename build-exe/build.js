@@ -17,6 +17,8 @@ const add = (rel, abs) => files.set(rel.replace(/\\/g, '/'), abs);
 const addDir = (dir, rel, filter) => { if (!fs.existsSync(dir)) return; for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) addDir(p, rel + '/' + e.name, filter); else if (!filter || filter(e.name)) add(rel + '/' + e.name, p); } };
 addDir(path.join(ROOT, 'server'), 'server', n => /\.(js|json|ps1)$/.test(n));
 addDir(path.join(ROOT, 'web'), 'web');
+addDir(path.join(ROOT, 'docs'), 'docs', n => /\.(md|js|lua)$/.test(n) && n !== 'build-docs.js.bak');   // the Docs page reads these (not the generated static site)
+for (const d of ['site', 'site-index']) for (const k of [...files.keys()]) if (k.startsWith('docs/' + d + '/')) files.delete(k);
 for (const f of ['README.txt', 'MODDING.md']) if (fs.existsSync(path.join(ROOT, f))) add(f, path.join(ROOT, f));
 addDir(path.join(ROOT, 'packages'), 'packages', n => n.endsWith('.forgemod'));
 for (const d of ['dinput8.dll', 'dinput8_x64.dll']) { const p = [path.join(ROOT, 'loader', 'build', d), path.join(ROOT, 'loader', 'prebuilt', d)].find(x => fs.existsSync(x)); if (p) add('loader/' + d, p); }

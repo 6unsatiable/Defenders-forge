@@ -10,10 +10,12 @@ local function near(a, b, eps) return type(a) == "number" and type(b) == "number
 
 -- ---------------------------------------------------------------- fake game objects
 local Obj = {}; Obj.__index = Obj
-local function new(class, path, props, funcs) return setmetatable({ cname = class, _path = path, props = props or {}, funcs = funcs or {}, dead = false }, Obj) end
+local nextId = 1000   -- like the game: every object has its own address, but objects of one class share one path()
+local function new(class, path, props, funcs) nextId = nextId + 8; return setmetatable({ cname = class, _path = path, _id = nextId, props = props or {}, funcs = funcs or {}, dead = false }, Obj) end
 function Obj:get(k) if self.dead then error("destroyed") end local v = self.props[k]; if v == nil then error('no property "' .. k .. '" here') end return v end
 function Obj:set(k, v) if self.dead then error("destroyed") end self.props[k] = v end
 function Obj:path() if self.dead then error("destroyed") end return self._path end
+function Obj:id() if self.dead then error("destroyed") end return self._id end
 function Obj:name() return self._path:match("[^.]+$") end
 function Obj:list(k) return self.props[k] or {} end
 function Obj:isA(c) return self.cname == c or (self.isa and self.isa[c]) or false end

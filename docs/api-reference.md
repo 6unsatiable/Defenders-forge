@@ -25,6 +25,7 @@ Global functions. Register hooks, commands and per-frame code when the file load
 | `forge.store("key", value)` | Keep a number, text, boolean or table of them between games (up to 256 KB), in ForgeMods\data. |
 | `forge.recall("key", default)` | Read what forge.store kept; returns default (or nil) if nothing was stored. |
 | `forge.describe(objOrClassName)` | A table of text lines (up to 4000) describing the properties ("prop Class.Name: Type") and functions ("fn Class.Name(...)") of a class and its parents. For finding names while reverse engineering: loop over it and forge.log each line. |
+| `forge.netdriver(["ip"|"steam"])` | Which network driver the engine uses for listen and connect. Returns "steam" (the game default: Steam's own sockets, which open no port without a real Steam client), "ip" (Engine.Engine.NetworkDevice = IpDrv.TcpNetDriver, UDP, port 7777) or nil if the engine flag was not found. With an argument it switches (the flag is found by its code pattern; nothing else is written). The forgejoin mod sets it from its netdriver setting. |
 | `forge.cursor()` | The mouse pointer relative to the game window: a table {x, y, w, h, focused, visible}, or nil if the window is not found. |
 
 ## Game objects
@@ -41,7 +42,8 @@ Returned by `forge.all`, `forge.find`, `call:self()` and property reads that hol
 | `obj:isA("Class")` | True if the object is of that class or a subclass. |
 | `obj:name()` | The object's short name. |
 | `obj:class()` | The name of the object's class. |
-| `obj:path()` | The full path, usable with forge.find. |
+| `obj:path()` | The full path, usable with forge.find. Two live objects can have the same path (every player controller and pawn in a multiplayer game): compare objects with ==, or use obj:id(). |
+| `obj:id()` | The object's address as an integer: unique while the object lives (use it as a table key for players). |
 
 ## Hook calls
 
@@ -93,8 +95,8 @@ Sub-tables of `forge` that the loader provides; the infrastructure mods `perfpro
 
 | Call | What it does |
 |---|---|
-| `forge.fs.write(area, name, text)` | Write ForgeMods\<area>\<name>.json atomically. Areas: "replays" (name 1 to 64 characters of A-Z a-z 0-9 _ -, up to 8 MB), "bosses" and "heroes" (data files <name>.lua, lower case names up to 40 characters, up to 256 KB; the mods parse them as data, they are never run) and "bridge" (only the names perf and selftest, up to 512 KB, only while Bridge=1). Returns true, or nil and the reason. |
-| `forge.fs.read(area, name)` | The text of a file in "waves" (lower case names, up to 40 characters, 2 MB), "replays", "bosses" or "heroes"; nil if it does not exist. |
+| `forge.fs.write(area, name, text)` | Write ForgeMods\<area>\<name>.json atomically. Areas: "replays" (name 1 to 64 characters of A-Z a-z 0-9 _ -, up to 8 MB), "bosses" and "heroes" (data files <name>.lua, lower case names up to 40 characters, up to 256 KB; the mods parse them as data, they are never run) and "bridge" (write only the names perf, selftest and mp, up to 512 KB, only while Bridge=1). Returns true, or nil and the reason. |
+| `forge.fs.read(area, name)` | The text of a file in "waves" (lower case names, up to 40 characters, 2 MB), "replays", "bosses" or "heroes"; nil if it does not exist. "bridge" can only read the name modset (the file the tool writes for the multiplayer helper), only while Bridge=1. |
 | `forge.fs.list(area)` | The .json files of "waves" or "replays", or the .lua files of "bosses" or "heroes", as { {name, size, time}, ... }, newest first. |
 | `forge.fs.remove(area, name)` | Delete one recorded replay ("replays") or one data file ("bosses", "heroes"). Nothing else can be deleted. |
 

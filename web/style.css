@@ -180,3 +180,14 @@ dialog p{margin:6px 0}
 #sync .verdict.same { border-color: #285c39; color: var(--green); }
 #sync .verdict.differ { border-color: #6a5126; color: var(--gold); }
 #sync .actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; justify-content: flex-start; }
+
+/* narrow screens (phones): the three-column editors stack and the page scrolls */
+@media(max-width:760px){
+  body{overflow:auto;height:auto;min-height:100%}
+  main,main.two,main.mods,main.missions{display:flex;flex-direction:column;min-height:0;flex:none}
+  main>aside,main>section{min-width:0;border-right:none;border-bottom:1px solid var(--line)}
+  #list{max-height:50vh;flex:none}
+  #viewport{min-height:260px}
+  #card{max-height:none;flex-wrap:wrap}
+  main aside{max-height:none}
+}

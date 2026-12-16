@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Defender's Forge map generator CLI. No dependencies, never writes into the game folder unless --install is given.
-//   node tools/mapgen-cli.js build <level.json> --out <dir> [--skeleton-dir <dir>] [--skeleton-file <file.upk>] [--guid <32 hex>] [--stage 0-4] [--file-stem <exact name>] [--no-validate]
+//   node tools/mapgen-cli.js build <level.json> --out <dir> [--skeleton-dir <dir>] [--skeleton-file <file.upk>] [--guid <32 hex>] [--stage 0-4] [--file-stem <exact name>] [--no-validate] [--assets-dir <data/assets-projects>]
 //   node tools/mapgen-cli.js validate <map.upk> [--skeleton-dir <dir>] [--skeleton DD_Entryway_03]
 //   node tools/mapgen-cli.js check <level.json>          schema + walkable-area checks only (no skeleton needed)
 //   node tools/mapgen-cli.js preview <level.json>        ASCII picture of the walkable grid
@@ -27,7 +27,7 @@ const toolFolder = path.resolve(__dirname, '..');          // ModTool lives insi
 const real = p => { let q = path.resolve(p), tail = ''; while (!fs.existsSync(q) && path.dirname(q) !== q) { tail = path.join(path.basename(q), tail); q = path.dirname(q); } try { q = fs.realpathSync(q); } catch { /* keep */ } return path.join(q, tail); };
 const inside = (p, d) => { p = real(p); d = real(d); const a = path.resolve(p).toLowerCase(), b = path.resolve(d).toLowerCase(); return a === b || a.startsWith(b + path.sep); };
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { fail(`cannot read ${f}: ${e.message}`, 2); } };
-const skOpts = () => ({ skeletonDir: opt('--skeleton-dir'), skeletonFile: opt('--skeleton-file') });
+const skOpts = () => ({ skeletonDir: opt('--skeleton-dir'), skeletonFile: opt('--skeleton-file'), assetsDir: opt('--assets-dir') });
 
 if (!cmd || ['-h', '--help', 'help'].includes(cmd)) usage();
 

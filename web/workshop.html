@@ -40,6 +40,7 @@ dialog p{margin:6px 0}.issuelist{margin:6px 0 6px 18px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1e29;border:1px solid var(--line);border-radius:8px;padding:8px 16px;opacity:0;pointer-events:none;transition:.2s;max-width:80vw}
 #toast.show{opacity:1}#toast.bad{border-color:var(--red);color:var(--red)}
 </style>
+<script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
@@ -49,11 +50,6 @@ dialog p{margin:6px 0}.issuelist{margin:6px 0 6px 18px}
     <button data-build="32">32-bit</button><button data-build="64">64-bit</button>
   </span>
   <span id="status" class="pill">Loading…</span>
-  <a href="/" class="link">← Mod tool</a>
-  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
-  <a href="/settings.html" class="link" title="Every mod's options, profiles, import and export">Settings</a>
-  <a href="/play.html" class="link" title="Join friends by address or invite code, host, lobbies">Play</a>
-  <a href="/missions.html" class="link" title="Add your own selectable missions on existing maps">Missions</a>
 </header>
 <main class="ws">
   <div class="tabs" id="tabs">

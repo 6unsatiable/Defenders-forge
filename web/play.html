@@ -64,16 +64,12 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
 .badge{display:inline-block;border:1px solid #2b4a6e;color:#9fc3f0;border-radius:99px;padding:0 8px;font-size:11px;margin-left:6px}
 @media(max-width:700px){main.pl{padding:10px 10px 40px}.fld{grid-template-columns:1fr}.fld .help{grid-column:1}header .brand small{display:none}.tabs button{padding:8px 12px}}
 </style>
+<script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
   <div class="brand"><span class="gem"></span><div><b>Play together</b><small>Join friends by address or invite code, host, browse lobbies</small></div></div>
   <div class="spacer"></div>
-  <a href="/" class="link">← Mod tool</a>
-  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
-  <a href="/workshop.html" class="link" title="Package index, mod compatibility check, safe mode">Workshop</a>
-  <a href="/dashboard.html" class="link" title="Live numbers and controls">Dashboard</a>
-  <a href="/docs.html" class="link" title="Guides, Lua API reference and cookbook">Docs</a>
 </header>
 <main class="pl" id="root">
   <div class="bar">
@@ -124,7 +120,7 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
       <div id="tjManual" class="hide">
         <h3>No lobby: send this reply code to the host</h3>
         <div class="tag">The host pastes it into the Host tab (Easy connect card). Keep this page open until you are connected.</div>
-        <textarea class="code" id="tjReply" readonly></textarea>
+        <textarea class="code" id="tjReply" aria-label="Reply to send back" readonly></textarea>
         <div class="row"><button id="tjCopyReply">Copy reply code</button></div>
       </div>
       <div class="row"><button class="ghost" id="tjStop">Disconnect</button><button id="tjCopyAddr" class="ghost" title="Address the game connects to">Copy console command</button></div>
@@ -159,7 +155,7 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
           <div class="row" style="margin:0"><input type="text" id="hPublic" placeholder="your public IP or host name" style="flex:1;min-width:150px" spellcheck="false"><button class="sm" id="hAsk" title="Asks the lobby server you configured which address it sees. Never a third-party site.">Ask my lobby server</button></div>
           <div class="help">What friends type to reach you. The tool never looks this up on the internet by itself: find it in your router, from a VPN overlay (ZeroTier, Radmin, Tailscale) or ask your own lobby server.</div></div>
         <div class="fld"><label for="hLan">Local addresses</label><select id="hLan"><option value="">(pick one to copy it into the field)</option></select><div class="help">Use a local address for friends on the same network or VPN.</div></div>
-        <div class="fld"><label for="hPort">Port</label><input type="number" id="hPort" min="1" max="65535"><div class="help">7777 is the game's default. Forward it (UDP and TCP) on your router.</div></div>
+        <div class="fld"><label for="hPort">Port</label><input type="number" id="hPort" min="1" max="65535"><div class="help">7777 is the game's default. The game uses <b>UDP</b> only (checked with netstat while hosting): forward UDP 7777 on your router.</div></div>
         <div class="fld"><label for="hMap">Map</label><input type="text" id="hMap" maxlength="48" placeholder="DD_Lev_02" spellcheck="false"></div>
         <div class="fld"><label for="hMode">Mode</label><input type="text" id="hMode" maxlength="24" placeholder="Survival"></div>
         <div class="fld"><label for="hDiff">Difficulty</label><input type="text" id="hDiff" maxlength="16" placeholder="Hard"></div>

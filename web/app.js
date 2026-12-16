@@ -434,7 +434,7 @@ function control(obj, p, path) {
     s.value = p.value;
     box.append(s);
   } else if (p.kind === 'name') {
-    box.append(el('input', { type: 'text', value: p.value, onchange: e => send(e.target.value) }));
+    box.append(el('input', { type: 'text', value: p.value, title: p.name || 'Name', ariaLabel: p.name || 'Name', onchange: e => send(e.target.value) }));
   } else if (p.kind === 'object') {
     const cls = p.cls || guessClass(p.name);
     const input = el('input', { type: 'text', value: p.value, title: p.value || 'None', placeholder: cls ? 'Search ' + cls + '…' : 'Object path' });

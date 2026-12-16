@@ -661,7 +661,7 @@ const listenHttp = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(sr
     const q = await playClient(jl, 'via route');
     check('route: game data flows through the module pair', q.answer === 'ECHO:via route', (() => { const j = mgr.status().join, h = mgr.status().host; return { a: q.answer, jd: j.dropped, jOut: j.pktsOut, jIn: j.pktsIn, hd: h.dropped, hIn: h.pktsIn, hOut: h.pktsOut, peers: h.peers.length, jl, jlNow: j.localPort }; })());
     const jr = await lobbyApi.post('/api/play/join', { host: '127.0.0.1', port: jl, build: '32', noHistory: true });
-    check('Join helper accepts the local proxy address and keeps it out of the history', jr.command === 'open 127.0.0.1:' + jl && (await lobbyApi.get('/api/play', new URLSearchParams('build=32'))).history.every(h => h.port !== jl));
+    check('Join helper accepts the local proxy address and keeps it out of the history', jr.command === 'forgejoin 127.0.0.1:' + jl && (await lobbyApi.get('/api/play', new URLSearchParams('build=32'))).history.every(h => h.port !== jl));
     check('state reports the tunnel', (await lobbyApi.get('/api/play', new URLSearchParams('build=32'))).tunnel.hostActive === true);
     check('route: join without a tunnel code is refused', await rejects(tunApi.post('/api/play/tunnel/join', { action: 'start', code: noTun.code }), /no Easy connect/) && await rejects(tunApi.post('/api/play/tunnel/join', { action: 'start', key: 'bad' }), /not valid/) && await rejects(tunApi.post('/api/play/tunnel/join', { action: 'nope' }), /Unknown/));
     v = await tunApi.post('/api/play/tunnel/join', { action: 'start', key: dec.invite.tunnel.k });

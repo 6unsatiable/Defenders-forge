@@ -96,7 +96,14 @@ local pl = ForgeNet.players()
 check("host with 2 players: players() lists both with names and pawns", #pl == 2 and pl[1].name == "Friend" and pl[2].name == "Me" and pl[2].pawn == me)
 check("isLocalPawn: own pawn true, other player's false", ForgeNet.isLocalPawn(me) and not ForgeNet.isLocalPawn(friend))
 check("isLocalPawn(nil) false", ForgeNet.isLocalPawn(nil) == false)
-check("pawn identity is by path, a different object with the same path counts", ForgeNet.isLocalPawn(pawnOf("L.Me")))
+check("pawn identity is by path, a different object with the same path counts (old loader without obj:id)", ForgeNet.isLocalPawn(pawnOf("L.Me")))
+do -- real game: every pawn and controller has the SAME path; obj:id() (address) tells them apart, == is object identity
+  local function withId(o, id) o.id = function() return id end return o end
+  local mine, other = withId(pawnOf("L.TheWorld.PersistentLevel.DunDefPlayer"), 1001), withId(pawnOf("L.TheWorld.PersistentLevel.DunDefPlayer"), 2002)
+  modeCase(2, { { name = "Friend", ["local"] = false, pawn = other }, { name = "Me", ["local"] = true, pawn = mine } })
+  check("same path, different ids: own pawn true, the other player's pawn false", ForgeNet.isLocalPawn(mine) and not ForgeNet.isLocalPawn(other))
+  check("same id on a second handle counts as the same object", ForgeNet.isLocalPawn(withId(pawnOf("L.TheWorld.PersistentLevel.DunDefPlayer"), 1001)))
+end
 modeCase(3, { { name = "Me", ["local"] = true, pawn = me } })
 check("client: hostOnly refuses and logs", ForgeNet.hostOnly("Thing") == false and hasLog("only works when you are the host"))
 world.wi.props.NetMode = "x"

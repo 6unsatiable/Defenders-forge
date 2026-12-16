@@ -190,8 +190,11 @@ function validateInner(buf, opts) {
   }
   // ---- 8. NetIndex bookkeeping for new exports ----
   const nets = [];
+  // exports of embedded asset projects (Assets page: Package / Texture2D / MaterialInstanceConstant / StaticMesh / RB_BodySetup, NetIndex -1 or in the object head) are not actors
+  const ASSET_CLASSES = new Set(['Package', 'Texture2D', 'MaterialInstanceConstant', 'StaticMesh', 'RB_BodySetup']);
   for (let k = origCount + 1; k <= NE; k++) {
     const e = pkg.exports[k - 1], d = pkg.data(k);
+    if (ASSET_CLASSES.has(pkg.className(k))) continue;
     let net;
     if (e.flags & 0x0200000000000000n) net = d.readInt32LE(26); else net = d.readInt32LE(4);
     nets.push(net);

@@ -1,9 +1,9 @@
 # Map generator: JSON level schema
 
 `server/mapgen` turns a small JSON description into a **new Dungeon Defenders map package** (`DD_<id>.upk`, UE3 v679, uncompressed).
-It is a prototype: everything below is verified **offline** (the output re-parses, references resolve, offsets are consistent, the
-navigation graph connects every spawn to the crystal). Whether the game *loads and plays* the file is not yet known; see
-`research/newmaps/04-ingame-test-plan.md` for the queued tests and the "proven / hypothesised" table at the end of this page.
+It is a prototype. Offline the output re-parses, references resolve and the navigation graph connects every spawn to the crystal. **In the real game (2026-12-15, 32 and 64-bit) the
+sample maps load, the hero stands on the generated floor, enemies spawn at the generated points, walk to the crystal and a wave ends**; see
+`research/newmaps/05-ingame-results.md` (lab notebook) and the "proven / hypothesised" table at the end of this page. Test plan: `research/newmaps/04-ingame-test-plan.md`.
 
 ```
 node tools/mapgen-cli.js check   <level.json>                       schema + walkable-area checks (no game files needed)
@@ -99,18 +99,24 @@ Footprints larger than about 14000 units are rejected (one pylon only).
 
 Skeleton file, package name/GUID, what was dropped, kept, parked, how many Kismet actors were found, nav statistics, new actor counts, Kismet values changed, and the validator result.
 
-## Proven offline vs hypothesised
+## Proven vs hypothesised
+
+Offline rows come from the validator and tests; "game" rows were measured in the real game on 2026-12-15 (notebook: `research/newmaps/05-ingame-results.md`).
 
 | Area | Status |
 |---|---|
-| Package container: re-parse with our two parsers (`server/upk.js` and `mapgen/pkgmodel.js`), header counts, table offsets, no overlaps, all name/class/outer/archetype refs resolve, imports closed, NetIndex unique, NetObjectCount = max + 2 | proven (validator, 112 checks) |
-| Untouched skeleton exports byte-identical and at the same offsets (3555 of 3673) | proven |
-| Level export rewritten and re-parsed by an independent tool (`research/newmaps/tools/outline.js`) | proven |
-| Navigation meshes parse, re-serialize byte-identically, structural checks (indices, edges listed by both polys, normals), one connected component; every spawn Note and PlayerStart lies on a polygon connected to the crystal | proven (our own graph; the engine's reading of it is not) |
-| Navmesh format fidelity (derived fields, `f1 = length + 64`, polygon trailer, obstacle walls) | research 2: proven on stock meshes; **our conforming grid is hypothesised to be accepted** |
-| Tables moved to the end of the file; new names/imports/exports; export data appended | the *appended export data + updated table entry* part is what the working Startup_INT patch already does; table relocation and table growth are **untested in game** |
-| New `.upk` in CookedPCConsole is found by `map DD_<id>` | hypothesised (maps.lua already loads unlisted stock maps this way) |
-| Greybox look: CollisionCube with stock stone material, dynamic light, shadows | hypothesised (no stock fully-dynamic level exists) |
-| Collision: CollisionCube scaled non-uniformly cooks at run time | stock maps do exactly this (3255 uses); with `StaticMeshActor` instead of a collection actor: hypothesised |
-| Waves, victory, spawners driven by the donor Kismet | hypothesised; same logic as the skeleton, but Kismet-referenced doors/cameras are parked/moved |
-| Tower building (the skeleton's `TowerAllowance`/`TowerPrevention` volumes are dropped) | hypothesised |
+| Package container: re-parse with our two parsers (`server/upk.js` and `mapgen/pkgmodel.js`), header counts, table offsets, no overlaps, all name/class/outer/archetype refs resolve, imports closed, NetIndex unique, NetObjectCount = max + 2 | proven offline (validator, 140 checks) |
+| Untouched skeleton exports byte-identical and at the same offsets (3555 of 3673) | proven offline |
+| Level export rewritten and re-parsed by an independent tool (`research/newmaps/tools/outline.js`) | proven offline; **the game accepts it** (stage 1 loads, game) |
+| Tables moved to the end of the file; new names/imports/exports; export data appended | **proven in game** (stages 0-4 load, 32 and 64-bit; no fallback F1-F3 needed) |
+| New `.upk` in CookedPCConsole is found by `map <stem>` | **proven in game**, with one rule: the file must exist when the game starts. A file added while the game runs is not found (LoadLevel silently returns to the main menu). Overwriting an already known file name works |
+| Navigation meshes (our conforming grid, one quad per cell) | **proven in game**: enemies walked from the spawn points to the crystal on all three samples (tiny arena, two lanes, spiral). The engine-side oracles of the test plan were not needed and not run |
+| Collision: CollisionCube (`StaticMeshActor`, scaled non-uniformly) as floor, 4 walls and a pillar | **proven in game**: hero stands (z 81), walls block on all four sides (stop about 76 units before the wall face), a pillar blocks, the void beyond the edge drops the hero |
+| Look: CollisionCube + stock stone/wall materials + two `DirectionalLightToggleable` | **proven in game after a fix**: lit, textured floor and walls (32 and 64-bit). Before the fix the floor was black because the lights carried `LightingChannels` with every channel false (now written explicitly) |
+| `lighting: unlit` (SM_Opaque_Unlit) | proven in game: flat pale-green floor and walls, guaranteed visible |
+| `lighting: baked` | stage 2/3 builds (no light actors) were black, as expected |
+| Waves, spawners, wave end driven by the donor Kismet | **proven in game**: wave 1 spawned 9 Goblins at the generated spawn points, they attacked the crystal (an idle hero lost the crystal in 16 s: Game Over screen), forced kills ended the wave, the wave counter advanced. The victory flag was set after the final wave, but with `waves=N` forgeprogress.lua forces `DoLevelVictory`, so the donor's own victory path is not separately proven |
+| Props: stock kit meshes (lamp, pipe light, stairs, trim) | loads without a crash; not looked at (camera). The cube pillar is proven |
+| Tower building | **works but is unrestricted**: with the donor's `TowerAllowance`/`TowerPrevention` volumes dropped, a defense can be built anywhere (a Holy Cannon was built in the void at (1500,0,0)). Fallback F5 (keep the volumes over the floor) is not implemented |
+| Flying enemies, mini-map picture (donor texture), doors/cameras that Kismet referenced (parked 40000 up), forge and chest use | not verified (forge exists at (576,384,40), one chest on the floor, four parked) |
+| Custom mission menu entry for a generated map | not tried (needs a Startup_INT edit) |

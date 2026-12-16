@@ -109,7 +109,7 @@ const F = o => parseFilter(Q(o));
   check('every id used by the script exists in the page', ids.every(i => html.includes(`id="${i}"`)), ids.filter(i => !html.includes(`id="${i}"`)));
   check('demo is labelled in the page', /DEMO/.test(html) && /DEMO/.test(js));
   check('colours and labels cover every event type', TYPES.every(t => js.includes(t + ':')));
-  check('nav links to the sibling pages', /href="\/perf\.html"/.test(html) && /href="\/dashboard\.html"/.test(html));
+  check('nav links to the sibling pages', /nav\.js/.test(html) && /'\/perf\.html'/.test(fs.readFileSync(path.join(ROOT, 'web', 'nav.js'), 'utf8')) && /'\/dashboard\.html'/.test(fs.readFileSync(path.join(ROOT, 'web', 'nav.js'), 'utf8')));
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

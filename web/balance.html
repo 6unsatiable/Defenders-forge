@@ -56,6 +56,7 @@ dialog p{margin:6px 0}.presets{display:flex;gap:8px;justify-content:flex-end;mar
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:700px){main.bal{padding:10px}.fld,.fld.wide{grid-template-columns:minmax(0,1fr) 100px 24px}.tool input[type=search]{width:100%}}
 </style>
+<script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
@@ -63,11 +64,6 @@ dialog p{margin:6px 0}.presets{display:flex;gap:8px;justify-content:flex-end;mar
   <div class="spacer"></div>
   <span id="selPill" class="pill" title="Items you ticked in the list">0 selected</span>
   <span id="status" class="pill">Loading…</span>
-  <a href="/" class="link">← Mod tool</a>
-  <a href="/mods.html" class="link" title="Install, switch and edit in-game Lua mods">Mods</a>
-  <a href="/workshop.html" class="link" title="Package index, mod compatibility check, safe mode">Workshop</a>
-  <a href="/play.html" class="link" title="Join friends by address or invite code, host, lobbies">Play</a>
-  <a href="/modindex.html" class="link" title="Mod index and tool updates">Mod index</a>
 </header>
 <main class="bal">
   <div class="tabs" id="tabs">
@@ -120,7 +116,7 @@ dialog p{margin:6px 0}.presets{display:flex;gap:8px;justify-content:flex-end;mar
         <label id="tValBox">Value <input id="tVal" type="number" step="any"></label>
         <span id="tFieldsBox" class="chipbar"><label><input type="checkbox" id="tDamage" checked> damage bonus</label><label><input type="checkbox" id="tAlt"> alternate damage</label><label><input type="checkbox" id="tElem"> elemental damage</label><label><input type="checkbox" id="tStats"> positive stats</label></span>
         <span id="tOneBox" class="chipbar" hidden>
-          <select id="tField"></select><select id="tIndex"></select>
+          <select id="tField" aria-label="Field to tune"></select><select id="tIndex" aria-label="Slot"></select>
           <select id="tOp"><option value="set">set to</option><option value="scale">change by %</option></select></span>
       </div>
       <p class="note" id="tHelp"></p>

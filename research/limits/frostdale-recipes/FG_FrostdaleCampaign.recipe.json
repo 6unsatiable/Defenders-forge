@@ -1,0 +1,15 @@
+{
+  "name": "FG_FrostdaleCampaign (variant B: plain wave game, copies how the stock campaign map DD_SilentNight_Campaign is set up)",
+  "source": "Frostdale",
+  "output": "FG_FrostdaleCampaign",
+  "package": { "rename": true, "guid": "auto" },
+  "expectSource": { "exports": 10575, "worldInfoGameTypes": [null] },
+  "rules": [
+    { "op": "deleteProp", "object": "@WorldInfo", "prop": "GameTypesSupportedOnThisMap" },
+    { "op": "deleteProp", "object": "@MyMapInfo", "prop": "GameInfoClasses" },
+    { "op": "setIntArray", "object": "@MyMapInfo", "prop": "DropPointsPerWave", "values": [] },
+    { "op": "setIntArray", "object": "@MyMapInfo", "prop": "DUPerWave", "values": [] },
+    { "op": "deleteProp", "object": "@MyMapInfo", "prop": "DifficultyTimeLimits" },
+    { "op": "deleteProp", "object": "@MyMapInfo", "prop": "NumPlayerTimeMultiplier" }
+  ]
+}

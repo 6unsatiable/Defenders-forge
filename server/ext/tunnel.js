@@ -278,7 +278,7 @@ const DEFAULTS = {
 const SETTING_INFO = {
   enabled: 'Easy connect: host or join without port forwarding. Off until you switch it on (a disclosure is shown first).',
   stunServers: 'STUN servers (host:port, up to 5, one per line). They only see your public IP address and port. Two different ones are needed to judge your router.',
-  gamePort: 'UDP port the game listens on while you host (Dungeon Defenders: 7777). The tunnel forwards friends to 127.0.0.1 on this port.',
+  gamePort: 'UDP port the game listens on while you host (7777). Verified against the real game on 2026-12-15: while hosting, with the join helper net driver setting on ip (the default), the game binds UDP 0.0.0.0:7777, and a second game joined through this tunnel and played. The tunnel forwards friends to 127.0.0.1 on this port.',
   localPort: 'Port on 127.0.0.1 where the tunnel listens while you join; the game connects to it. 0 picks a free one.',
   maxPeers: 'How many friends may be connected to your game through the tunnel at once (1 to 16).',
   relayAllowed: 'Use the lobby server\'s relay when a direct connection cannot be made (higher latency).',

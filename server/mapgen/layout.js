@@ -118,6 +118,16 @@ function normalizeInner(input) {
     if (!c && !isNum(p.z)) warnings.push(`${src}: pos is not over a walkable cell; using floorZ`);
     L.propList.push({ mesh: p.mesh, x: p.pos[0], y: p.pos[1], z: isNum(p.z) ? p.z : c ? c.z : L.floorZ, yaw: isNum(p.yaw) ? p.yaw : 0, scale: isNum(p.scale) ? p.scale : 1, material: p.material, collide: p.collide !== false });
   });
+  // ---- imported assets (Assets page projects, docs/custom-assets.md): "assets": ["Proj"], and props / materials named FG_Assets_<Proj>.<Object> pull their project in ----
+  L.assets = [];
+  const wantAssets = new Set();
+  if (input.assets !== undefined) {
+    if (!Array.isArray(input.assets) || input.assets.some(a => typeof a !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(a))) err('assets: a list of asset project names (a letter first, then letters, digits or _)');
+    else input.assets.forEach(a => wantAssets.add(a));
+  }
+  const assetRef = /^FG_Assets_([A-Za-z][A-Za-z0-9_]{0,31})\.[A-Za-z][A-Za-z0-9_]*$/;
+  for (const p of L.propList) for (const v of [p.mesh, p.material]) { const m = typeof v === 'string' && assetRef.exec(v); if (m) wantAssets.add(m[1]); }
+  L.assets = [...wantAssets];
   // ---- bounds ----
   let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
   for (const k of cells.keys()) { const [i, j] = k.split(',').map(Number); minx = Math.min(minx, i * S); maxx = Math.max(maxx, (i + 1) * S); miny = Math.min(miny, j * S); maxy = Math.max(maxy, (j + 1) * S); }

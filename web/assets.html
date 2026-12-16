@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defender's Forge — Assets</title>
+<link rel="stylesheet" href="style.css">
+<style>
+header{flex-wrap:wrap;row-gap:6px}.brand{white-space:nowrap}
+main.as{grid-template-columns:290px minmax(0,1fr) 380px}
+main.as>aside,main.as>section{min-height:0;min-width:0}
+#asLeft{border-right:1px solid var(--line);padding:10px 12px;gap:8px;overflow-y:auto}
+#asRight{border-left:1px solid var(--line);padding:10px 12px;gap:8px;overflow-y:auto}
+h3.sec{font:700 12px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:10px 0 2px}
+.row2{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row2 input[type=text]{flex:1;min-width:90px}
+.note{color:var(--dim);font-size:11.5px;line-height:1.4}
+.lst{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:8px;padding:3px;background:#10121a;max-height:210px;overflow-y:auto}
+.it{display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:12px;border:1px solid transparent}
+.it:hover{background:var(--panel2)}.it.sel{background:#262114;border-color:#6a5126}
+.it small{color:var(--dim);margin-left:auto;white-space:nowrap}.it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:14px 10px;text-align:center;color:var(--dim);font-size:12px;cursor:pointer}
+#drop.over{border-color:var(--gold);color:var(--gold);background:#2a2214}
+#stage{display:flex;flex-direction:column;background:#0a0b0f;position:relative}
+#tabs{display:flex;gap:5px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+#tabs button.on{color:var(--gold);border-color:var(--gold2);background:#2a2214}
+#view{flex:1;min-height:200px;position:relative;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;image-rendering:auto}
+#tcv{position:absolute;inset:0;width:100%;height:100%;display:none;background:repeating-conic-gradient(#1a1c25 0 25%,#12141b 0 50%) 0 0/16px 16px;image-rendering:pixelated}
+#info{padding:6px 12px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;min-height:30px}
+.f{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:6px 8px;align-items:center;font-size:12px}
+.f label{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f input[type=text],.f input[type=number],.f select{width:100%}
+.f .full{grid-column:1/3}
+.f input[type=checkbox]{justify-self:start}
+.f .row2 input{width:auto;flex:1 1 0;min-width:0}
+.msg{font-size:12px;border-radius:8px;padding:6px 9px;border:1px solid var(--line);line-height:1.4;white-space:pre-wrap}
+.msg.err{color:var(--red);border-color:#6e2b2b;background:#2a1517}.msg.warn{color:var(--gold);border-color:#6a5126;background:#231d10}.msg.ok{color:var(--green);border-color:#285c39;background:#10201a}
+pre.snip{background:#0e1016;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:11px Consolas,monospace;overflow:auto;max-height:120px;white-space:pre-wrap;word-break:break-all}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1b1e29;border:1px solid var(--line);border-radius:8px;padding:8px 16px;opacity:0;pointer-events:none;transition:.2s;max-width:80vw;z-index:9;white-space:pre-wrap}
+#toast.show{opacity:1}#toast.bad{border-color:var(--red);color:var(--red)}
+#veil{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;font:700 22px Georgia,serif;color:var(--gold);z-index:8;pointer-events:none}
+@media(max-width:1100px){main.as{grid-template-columns:230px minmax(0,1fr) 300px}}
+</style>
+<script src="/nav.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gem"></span><div><b>Assets</b><small>Import your own meshes (OBJ) and textures (PNG), build an asset package, use it in levels</small></div></div>
+  <div class="spacer"></div>
+  <span id="status" class="pill">Loading…</span>
+</header>
+<main class="as">
+  <aside id="asLeft">
+    <h3 class="sec">Project</h3>
+    <div class="row2"><select id="projSel" style="flex:1;min-width:0" aria-label="Asset project"></select></div>
+    <div class="row2"><input type="text" id="newName" placeholder="New project name" maxlength="32" aria-label="New project name"><button id="newBtn">Create</button></div>
+    <div id="drop" tabindex="0" role="button" aria-label="Add OBJ or PNG files">Drop .obj and .png files here<br><small>or click to choose (up to <span id="lim">3</span> MB each)</small></div>
+    <input type="file" id="pick" accept=".obj,.png" multiple hidden>
+    <h3 class="sec">Textures</h3><div class="lst" id="lTex"></div>
+    <h3 class="sec">Materials</h3><div class="lst" id="lMat"></div>
+    <div class="row2"><button id="addMat">+ Material</button></div>
+    <h3 class="sec">Meshes</h3><div class="lst" id="lMesh"></div>
+    <h3 class="sec">Source files</h3><div class="lst" id="lFiles"></div>
+    <div class="row2"><button id="delProj" class="ghost">Delete project…</button></div>
+  </aside>
+  <section id="stage">
+    <div id="tabs">
+      <button id="tabMesh" class="on">Mesh</button><button id="tabTex">Texture</button>
+      <span class="note" id="meshOpts" style="margin-left:10px">
+        <label><input type="checkbox" id="oTex" checked> textured</label>
+        <label><input type="checkbox" id="oWire"> wireframe</label>
+        <label><input type="checkbox" id="oBack" checked> mark back faces</label>
+        <label><input type="checkbox" id="oBox"> bounds</label>
+        <button id="reset" class="ghost">Reset view</button>
+      </span>
+      <span class="note" id="texOpts" style="margin-left:10px;display:none">
+        <select id="chan" aria-label="Channel"><option value="rgba">RGB + alpha</option><option value="rgb">RGB</option><option value="a">Alpha</option><option value="r">Red</option><option value="g">Green</option><option value="b">Blue</option></select>
+        <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option></select>
+      </span>
+    </div>
+    <div id="view"><canvas id="cv" tabindex="0" aria-label="Mesh preview (drag to rotate, wheel to zoom)"></canvas><canvas id="tcv" aria-label="Texture preview"></canvas></div>
+    <div id="info">Add an OBJ or PNG to start.</div>
+  </section>
+  <aside id="asRight">
+    <h3 class="sec" id="inspTitle">Options</h3>
+    <div id="insp" class="f"></div>
+    <h3 class="sec">Checks</h3>
+    <div id="checks" class="note">Nothing to check yet.</div>
+    <h3 class="sec">Build</h3>
+    <div class="row2"><button class="primary" id="buildBtn">Build package</button><label class="note"><input type="checkbox" id="seedOn"> repeatable (seed)</label></div>
+    <div id="buildOut" class="note"></div>
+    <div class="lst" id="lBuilds" style="max-height:170px"></div>
+    <h3 class="sec">Use in a level</h3>
+    <div class="note">Add the project to a level (<code>"assets"</code>) and place its meshes as props. The level editor lists them under "custom" props.</div>
+    <pre class="snip" id="snip">Select a mesh.</pre>
+    <h3 class="sec">Install into the game</h3>
+    <div id="install" class="note"></div>
+  </aside>
+</main>
+<div id="veil">Working…</div>
+<div id="toast"></div>
+<script src="assets-render.js"></script>
+<script src="assets-page.js"></script>
+</body>
+</html>

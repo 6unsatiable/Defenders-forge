@@ -12,11 +12,12 @@ const apilib = require('./apilib');
 
 const DOCS = __dirname;
 const ORDER = ['index', 'install', 'getting-started', 'guide-editor', 'guide-save', 'guide-mods', 'guide-missions', 'guide-live',
-  'lua-api', 'api-reference', 'cookbook', 'troubleshooting'];
+  'lua-api', 'api-reference', 'cookbook', 'multiplayer', 'feature-matrix', 'troubleshooting'];
 const GROUPS = [
   ['Start', ['index', 'install', 'getting-started']],
   ['User guide', ['guide-editor', 'guide-save', 'guide-mods', 'guide-missions', 'guide-live']],
   ['Modding', ['lua-api', 'api-reference', 'cookbook']],
+  ['Reference', ['multiplayer', 'feature-matrix']],
   ['Help', ['troubleshooting']],
 ];
 

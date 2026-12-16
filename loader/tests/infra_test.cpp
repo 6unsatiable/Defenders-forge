@@ -46,11 +46,19 @@ int main() {
   CHECK(Run(L, "return forge.fs.write('mods','x','x')").rfind("ERR:", 0) == 0);                  // unknown area
   CHECK(Run(L, "return forge.fs.write('waves','x','x')").rfind("ERR:", 0) == 0);                 // read-only area
   CHECK(Run(L, "return forge.fs.read('bridge','perf')").rfind("ERR:", 0) == 0);                  // write-only area
-  CHECK(Run(L, "return forge.fs.write('bridge','other','x')").rfind("ERR:", 0) == 0);            // only perf / selftest
+  CHECK(Run(L, "return forge.fs.write('bridge','other','x')").rfind("ERR:", 0) == 0);            // only perf / selftest / mp
+  CHECK(Run(L, "return forge.fs.list('bridge')").rfind("ERR:", 0) == 0);                          // no listing of the bridge folder
+  CHECK(Run(L, "return forge.fs.read('bridge','join-abc')").rfind("ERR:", 0) == 0);              // only modset can be read
+  CHECK(Run(L, "local ok, why = forge.fs.read('bridge','modset') return tostring(ok) .. ' ' .. why") == "nil the bridge folder is only read while Bridge=1");
   CHECK(Run(L, "local ok, why = forge.fs.write('bridge','perf','{}') return tostring(ok) .. ' ' .. why") == "nil the bridge folder is only written while Bridge=1");
   Put(iniPath, "[Forge]\nBridge=1\n");
   CHECK(Run(L, "return tostring(forge.fs.write('bridge','perf','{\"v\":1}'))") == "true");
   CHECK(GetFileAttributesW((std::wstring(bridgeDir) + L"\\perf.json").c_str()) != INVALID_FILE_ATTRIBUTES);
+  CHECK(Run(L, "return tostring(forge.fs.write('bridge','mp','{\"schema\":1}'))") == "true");
+  CHECK(GetFileAttributesW((std::wstring(bridgeDir) + L"\\mp.json").c_str()) != INVALID_FILE_ATTRIBUTES);
+  CHECK(Run(L, "return tostring(forge.fs.read('bridge','modset'))") == "nil");                     // not written yet
+  Put(std::wstring(bridgeDir) + L"\\modset.json", "{\"schema\":1}");
+  CHECK(Run(L, "return forge.fs.read('bridge','modset')") == "{\"schema\":1}");
   CHECK(Run(L, "return tostring(forge.fs.write('replays','big', string.rep('x', 9*1024*1024)))") == "nil");   // over the cap
   Put(std::wstring(fm) + L"\\waves\\ogre_rush.json", "{\"name\":\"ogre_rush\"}");
   CHECK(Run(L, "return forge.fs.read('waves','ogre_rush')") == "{\"name\":\"ogre_rush\"}");

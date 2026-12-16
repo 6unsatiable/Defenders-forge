@@ -21,6 +21,8 @@ Defender's Forge is a mod tool for **Dungeon Defenders** (the first game). It ha
 | Change things while the game runs | [Live editing and game rules](guide-live.md) |
 | Write my first mod | [Writing Lua mods](lua-api.md) and the [Cookbook](cookbook.md) |
 | Look up a function | [API reference](api-reference.md) |
+| See what every feature does and how it was checked | [Feature matrix](feature-matrix.md) |
+| Play multiplayer with mods (host, join, what works) | [Multiplayer](multiplayer.md) |
 | Fix a problem | [Troubleshooting](troubleshooting.md) |
 | Use the Workshop, Builds, Dashboard, Dev tools and History pages | `MODDING.md` sections of the same names (in the tool folder) |
 

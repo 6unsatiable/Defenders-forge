@@ -1,0 +1,10 @@
+const {load}=require('../../newmaps/scripts/pk');
+const m=load('Startup_INT');const {pkg}=m;
+const h={},byTop={};let n=0,fail=0;const lod={};
+const rows=[];
+pkg.exports.forEach((e,k)=>{if(pkg.className(k+1)!=='SkeletalMesh')return;const x=pkg.parseExport(k+1);if(!x){fail++;return}const b=x.tail;try{let o=28;const nm=b.readInt32LE(o);if(nm<0||nm>64)throw 0;o+=4+4*nm+24;const nb=b.readInt32LE(o);if(nb<1||nb>400)throw 0;o+=4+nb*52;const depth=b.readInt32LE(o),lods=b.readInt32LE(o+4);const bucket=nb===1?'1':nb<=3?'2-3':nb<=10?'4-10':nb<=40?'11-40':nb<=80?'41-80':'81+';h[bucket]=(h[bucket]||0)+1;lod[lods]=(lod[lods]||0)+1;rows.push({p:pkg.path(k+1),nb,lods,size:e.size,nm});n++;}catch(err){fail++}});
+console.log({n,fail,bonesBuckets:h,lodCounts:lod});
+const f=(re)=>rows.filter(r=>re.test(r.p)).slice(0,6).map(r=>r.p+' bones='+r.nb+' lods='+r.lods+' size='+r.size).join('\n');
+console.log('weapons\n'+f(/Weapon|sword|staff|bow/i));
+console.log('heroes\n'+f(/hero\.Mesh|_SK_New/i));
+console.log('mats per mesh', JSON.stringify(rows.reduce((a,r)=>{a[r.nm]=(a[r.nm]||0)+1;return a},{})));

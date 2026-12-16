@@ -244,7 +244,7 @@ function decodeInvite(code) {
 
 // ------------------------------------------------------------------ the script sent through the test bridge
 // Built from a validated host and port ONLY. The Lua side may define ForgeJoin (see MODDING.md, Multiplayer join helper); without it the
-// console command "open host:port" is issued directly.
+// PlayerController.ClientTravel("host:port") is issued directly (the console command "open" is filtered by the game and does nothing).
 function joinScript(host, port) {
   const h = validHost(host), p = validPort(port);
   if (!h || !p) throw fail('Invalid address.');
@@ -252,10 +252,10 @@ function joinScript(host, port) {
   return [
     `local h, p, t = ${JSON.stringify(h)}, ${p}, ${JSON.stringify(target)}`,
     'if ForgeJoin and ForgeJoin.join then return ForgeJoin.join(h, p) end',
-    'local c = forge.all("Console")[1]',
-    'if not c then return "ERROR: no console object yet (is a level loaded?)" end',
-    'forge.call(c, "ConsoleCommand", "open " .. t)',
-    'return "sent: open " .. t',
+    'local pc = forge.all("DunDefPlayerController")[1] or forge.all("PlayerController")[1]',
+    'if not pc then return "ERROR: no player controller yet (is the main menu or a level loaded?)" end',
+    'forge.call(pc, "ClientTravel", t, 0, false, nil)',
+    'return "sent: ClientTravel " .. t',
   ].join('\n');
 }
 
@@ -600,10 +600,10 @@ module.exports = function create(ctx) {
     if (!host || !port) throw fail('Give a valid address and port.');
     if (!joinLimit()) throw fail('Too many join attempts; wait a few seconds.');
     const b = norm(body.build), target = hostPort(host, port);
-    const manual = { command: 'open ' + target, steps: [
+    const manual = { command: 'forgejoin ' + target, steps: [
       'Start Dungeon Defenders (the ' + b + '-bit game) and wait for the main menu or a level.',
       'Press the console key (usually the key under Esc, ~ or `) to open the console.',
-      'Type:  open ' + target + '  and press Enter.',
+      'Type:  forgejoin ' + target + '  and press Enter (needs the Forge mods; the game\'s own console command "open" does nothing).',
       'If nothing happens, check the Windows firewall and that the host forwarded port ' + port + ' (see the multiplayer guide).',
     ] };
     if (body.noHistory !== true) remember('history', host, port, { name: body.name, result: 'join requested' });
@@ -657,9 +657,9 @@ module.exports = function create(ctx) {
     const map = h.map && MAPNAME.test(h.map) ? h.map : '<MapName>';
     const opt = h.password ? '?listen?Password=<password>' : '?listen';
     return [
-      { label: 'Host a map (listen server)', command: (h.listenOpt === 'servertravel' ? 'servertravel ' : 'open ') + map + opt, note: 'Unverified on this game: earlier tests found no listening port with this route. The game\'s own Start Game menu is the proven way to host.' },
-      { label: 'Join yourself (loopback test)', command: 'open 127.0.0.1:' + h.port },
-      { label: 'Status of the join helper', command: 'forgehost', note: 'Answered by the Lua join helper once it is installed (see MODDING.md).' },
+      { label: 'Host a map (listen server)', command: 'forgehost start ' + map, note: 'Needs the loader of 2026-12-15 evening or newer and the join helper (forgejoin) with its net driver setting on ip (the default): the game then listens on UDP ' + h.port + '. Or use the game\'s own menu: Play Online > Open > hero > Start! > Private Match > Yes. The console command "open" is filtered by the game and does nothing.' + (h.password ? ' A password is not set by forgehost start (not tested in the game); the invite code only records that you want one.' : '') },
+      { label: 'Join yourself (loopback test)', command: 'forgejoin 127.0.0.1:' + h.port, note: 'Only useful from a second game window (a 32-bit and a 64-bit game can run side by side, see docs/multiplayer.md). From the same game it would leave your own game.' },
+      { label: 'Status of the join helper', command: 'forgehost', note: 'Answered by the Lua join helper (forgejoin.lua): mode, map, players, net driver (ip = UDP, works without Steam), mod-set hash.' },
     ];
   }
 
@@ -692,7 +692,7 @@ module.exports = function create(ctx) {
         const includeMods = body.includeMods !== undefined ? body.includeMods !== false : h.includeMods;
         const code = encodeInvite({ host, port, map: body.map || h.map, mode: body.mode || h.mode, difficulty: body.difficulty || h.difficulty, name: S().displayName || h.name, build: ms.build, hash: ms.hash, mods: includeMods ? ms.mods.map(m => ({ name: m.name, version: m.version, hash: m.hash.slice(0, 8) })) : [], password: body.password !== undefined ? !!body.password : h.password, tunnel: tun || undefined });
         const text = ['Join my Dungeon Defenders game!', 'Address: ' + hostPort(host, port), 'Mods: ' + ms.mods.length + ' (set ' + ms.hash.slice(0, 12) + ')', ...(tun ? ['Easy connect: no port forwarding needed (switch it on in the Play page settings, then press Join).'] : []), 'Invite code (paste it into the Play page, Join tab):', code].join('\n');
-        return { code, text, length: code.length, address: hostPort(host, port), tunnel: !!tun, commands: ['open ' + hostPort(host, port)] };
+        return { code, text, length: code.length, address: hostPort(host, port), tunnel: !!tun, commands: ['forgejoin ' + hostPort(host, port)] };
       }
       case '/api/play/decode': {
         const b = norm(body.build), ms = localModset(b);
@@ -705,7 +705,7 @@ module.exports = function create(ctx) {
           remote = { host: a.host, port: a.port, name: '', map: '', mode: '', difficulty: '', password: false, build: '', hash: '', mods: [], fromInvite: false, tunnel: null };
         }
         const compat = compare(remote, ms, S().ignoreMods);
-        return { invite: remote, address: hostPort(remote.host, remote.port), command: 'open ' + hostPort(remote.host, remote.port), compat, favourite: s.favourites.some(f => f.host === remote.host && f.port === remote.port) };
+        return { invite: remote, address: hostPort(remote.host, remote.port), command: 'forgejoin ' + hostPort(remote.host, remote.port), compat, favourite: s.favourites.some(f => f.host === remote.host && f.port === remote.port) };
       }
       case '/api/play/join': return join(body);
       case '/api/play/ping': return ping(body);

@@ -13,10 +13,13 @@ const { normalize, floorRects } = require('./layout');
 const { parseLevel, buildLevel } = require('./level');
 const nav = require('./navmesh');
 const { scanKismet } = require('./kscan');
+const pack = require('../assetgen/pack');
 
 const DEG = 65536 / 360;
 const ACTOR_FLAGS = 0x0207000100000000n, COMP_FLAGS = 0x0007000100000000n;
 const GAME_DIR = process.env.DD_GAME_DIR || path.resolve(__dirname, '../../..');
+// Asset projects made with the Assets page (data/assets-projects/<name>/project.json + src/); a level lists them in "assets" and places their meshes as props
+const defaultAssetsDir = () => process.env.DD_ASSETS_DIR || path.resolve(__dirname, '../../data/assets-projects');
 
 const PALETTE = {
   floor: 'JordansGameplay_Assets.Materials.Magic_ForgeStone_Mat',
@@ -332,6 +335,8 @@ function build(levelJson, opts = {}) {
   const dyn = L.lighting === 'dynamic' || L.lighting === 'both';
   const matCache = new Map();
   const matRef = key => {
+    const own = typeof key === 'string' && /^FG_Assets_/.test(key) ? pkg.findPath(key) : 0;   // a material made by an embedded asset project (MIC export of this map)
+    if (own > 0) return own;
     const mp = unlit ? PALETTE.unlit : (PALETTE[key] || key);
     if (!matCache.has(mp)) matCache.set(mp, matImport(pkg, mp));
     return matCache.get(mp);
@@ -383,6 +388,23 @@ function build(levelJson, opts = {}) {
     addMeshActor(cube, cx, cy, w.z - T + (H + T) / 2, sx / 256, sy / 256, (H + T) / 256, 0, 'wall', true);
     g.count('wallBlocks');
   }
+  // imported assets: embed every listed project (textures, materials, meshes) into this map package; props then find them by object path
+  const assetFixes = [];
+  if (stage >= 3 && L.assets.length) {
+    const dir = opts.assetsDir || defaultAssetsDir();
+    g.report.assets = [];
+    for (const name of L.assets) {
+      let proj;
+      try { proj = pack.loadProject(dir, name); } catch (e) { throw new Error(`assets: ${e.message}. Build it on the Assets page first, or remove "${name}" from the level's "assets".`); }
+      const chk = pack.checkProject(proj.project, proj.readFile);
+      if (chk.errors.length) throw new Error(`assets: project "${name}" has problems: ${chk.errors.slice(0, 3).join('; ')}`);
+      let emb;
+      try { emb = pack.embedProject(pkg, proj.project, proj.readFile, { seed: opts.guid || L.file }); } catch (e) { throw new Error(`assets: project "${name}" could not be embedded: ${e.message}`); }
+      assetFixes.push(emb.fix);
+      g.report.assets.push({ project: name, package: emb.stem, objects: emb.items.map(i => i.path), warnings: chk.warnings });
+      for (const w of chk.warnings) g.report.warnings.push(`asset ${name}: ${w}`);
+    }
+  }
   for (const p of stage >= 3 ? L.propList : []) {
     let ref;
     try { ref = resolveMesh(pkg, p.mesh, p.importResident); } catch (e) { throw new Error('props: ' + e.message); }
@@ -397,13 +419,15 @@ function build(levelJson, opts = {}) {
     const dlcCls = pkg.ensureChain([{ name: 'Engine', pkg: 'Core', cls: 'Package' }, { name: 'DirectionalLightComponent', pkg: 'Core', cls: 'Class' }]);
     const dlcArch = pkg.ensureChain([{ name: 'Engine', pkg: 'Core', cls: 'Package' }, { name: 'Default__DirectionalLightToggleable', pkg: 'Engine', cls: 'DirectionalLightToggleable' }, { name: 'DirectionalLightComponent0', pkg: 'Engine', cls: 'DirectionalLightComponent' }]);
     const sunSrc = findByClass(pkg, 'DirectionalLightComponent')[0];
-    const sunProps = sunSrc ? pkg.parseObj(sunSrc).props.filter(q => !['LightGuid', 'LightmapGuid', 'Brightness', 'LightColor'].includes(q.name)) : [];
+    const sunProps = sunSrc ? pkg.parseObj(sunSrc).props.filter(q => !['LightGuid', 'LightmapGuid', 'Brightness', 'LightColor', 'LightingChannels'].includes(q.name)) : [];
     const lights = [{ b: 1.3, c: [255, 244, 224], pitch: -55, yaw: 35 }, { b: 0.55, c: [190, 205, 255], pitch: -35, yaw: 215 }];
     lights.forEach((ld, k) => {
       const comps = [...sunProps.map(q => ({ ...q })),
         pkg.mkProp('LightGuid', 'StructProperty', g.det('lightguid'), 'Guid'), pkg.mkProp('LightmapGuid', 'StructProperty', g.det('lightmapguid'), 'Guid'),
         pkg.mkProp('Brightness', 'FloatProperty', f32b(ld.b)), pkg.mkProp('LightColor', 'StructProperty', Buffer.from([ld.c[2], ld.c[1], ld.c[0], 255]), 'Color'),
-        pkg.mkProp('bPrecomputedLightingIsValid', 'BoolProperty', Buffer.from([0]))];
+        pkg.mkProp('bPrecomputedLightingIsValid', 'BoolProperty', Buffer.from([0])),
+        // found in game (research 05): the donor sun carries LightingChannels with every channel false, so the light reached no static mesh
+        pkg.mkProp('LightingChannels', 'StructProperty', pkg.writeProps(['bInitialized', 'Static', 'Dynamic', 'CompositeDynamic'].map(n => pkg.mkProp(n, 'BoolProperty', Buffer.from([1])))), 'LightingChannelContainer')];
       const actor = g.addActorExport(dlCls, 'DirectionalLightToggleable', [], levelRef);
       const compRef = g.addCompExport(dlcCls, dlcArch, actor.ref, 'DirectionalLightComponent', comps, Buffer.alloc(8));
       pkg.setData(actor.ref, Buffer.concat([g.actorHead(dlCls, actor.net), pkg.writeProps([
@@ -422,6 +446,7 @@ function build(levelJson, opts = {}) {
 
   pkg.generations[0].netObjs = g.nextNet + 1;
   const out = pkg.serialize();
+  for (const fix of assetFixes) fix(out);   // absolute bulk data offsets of the embedded textures / meshes are only known once the exports have a position
   g.report.output = { bytes: out.length, exports: pkg.exports.length, names: pkg.names.length, imports: pkg.imports.length, netObjects: pkg.generations[0].netObjs, skeletonBytes: buf.length };
   g.report.levelInfo = { cells: L.cells.size, bounds: L.bounds, file: L.file };
   return { buffer: out, report: g.report, level: L, donorBuffer: buf, refs: { levelRef, worldRef, pylon, meshRefs, wiRef, chain, newActors, spawnNote: [...spawnNote], core: cs } };
