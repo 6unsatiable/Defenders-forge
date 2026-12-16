@@ -175,6 +175,10 @@ function lossOf(dst, src) {
 
 // ---------- the manager ----------
 
+/**
+ * Keeps the 32 and 64-bit saves in step: plan a merge (never losing an item or hero), verify it, write with a backup, undo, optional auto-sync flag.
+ * @param {{game: string, backups: string, flag: string, gameRunning?: () => boolean, catalog: Function, hooks?: object}} o
+ */
 module.exports = function createSync({ game, backups, flag, gameRunning = () => false, catalog, hooks = {} }) {
   const dirOf = b => path.join(game, 'Binaries', SIDES[b]);
   const mainOf = b => path.join(dirOf(b), DUN);

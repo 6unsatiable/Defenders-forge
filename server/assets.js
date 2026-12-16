@@ -57,10 +57,16 @@ function dxt(src, w, h, fmt) {
   return out;
 }
 
+/**
+ * Reads textures, icons, materials and meshes out of a package (and the texture packages next to it) for the editor's previews.
+ * Results are cached per object.
+ */
 class Assets {
+/** @param {import('./upk').Package} pkg @param {string} cookedDir folder holding the other cooked packages (textures) */
   constructor(pkg, cookedDir) {
     this.pkg = pkg; this.dir = cookedDir; this.cache = new Map();
   }
+/** Properties of an object including those inherited from its archetypes. @returns {Map<string, object>} keyed 'Name#index' */
   props(ref) {
     const map = new Map();
     const seen = new Set();
@@ -75,12 +81,14 @@ class Assets {
   }
   value(map, name) { const p = map.get(name + '#0'); return p ? decode(this.pkg, p) : null; }
 
+/** A Texture2D as PNG bytes (shrunk to maxSize), or null when it cannot be read. @returns {Buffer|null} */
   texture(ref, maxSize = 512) {
     const t = this.pixels(ref, maxSize);
     return t ? png(t.w, t.h, t.rgba) : null;
   }
 
   // Icon as the game composes it: base art plus the two colour layers.
+/** Item icon as PNG bytes. @param {number} material @param {number[][]} colors two RGB triples for the colour layers @returns {Buffer|null} */
   icon(material, colors) {
     const list = this.materialTextures(material);
     const base = list.find(t => t.param === 'EquipmentIcon');
@@ -298,6 +306,7 @@ class Assets {
     return null;
   }
 
+/** Static or skeletal mesh as JSON-able vertex / index data for the viewer, or null when unreadable. @param {number} ref @param {number[]} [overrides] material refs */
   mesh(ref, overrides = []) {
     const cls = this.pkg.className(ref);
     const key = 'M' + ref;

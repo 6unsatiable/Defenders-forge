@@ -1,0 +1,183 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "Champions Pit",
+ "id": "FG_Pit",
+ "objective": "Hold the dais! A great beast walks the pit.",
+ "waves": {
+  "final": 15,
+  "FirstWaveBuildTime": 90,
+  "EnemyNumMultiplier": 0.7,
+  "EnemyDifficultyIncreasePerWave": 0.3,
+  "GlobalTreasureChestNum": 6
+ },
+ "rooms": [
+  {
+   "center": [
+    0,
+    1216
+   ],
+   "size": [
+    3840,
+    1408
+   ]
+  },
+  {
+   "center": [
+    0,
+    -1216
+   ],
+   "size": [
+    3840,
+    1408
+   ]
+  },
+  {
+   "center": [
+    -1216,
+    0
+   ],
+   "size": [
+    1408,
+    1024
+   ]
+  },
+  {
+   "center": [
+    1216,
+    0
+   ],
+   "size": [
+    1408,
+    1024
+   ]
+  },
+  {
+   "center": [
+    0,
+    0
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "z": 32,
+   "material": "plain"
+  },
+  {
+   "center": [
+    0,
+    2432
+   ],
+   "size": [
+    768,
+    1024
+   ]
+  },
+  {
+   "center": [
+    0,
+    -2432
+   ],
+   "size": [
+    768,
+    1024
+   ]
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   -192,
+   64
+  ],
+  "yaw": 0
+ },
+ "crystal": {
+  "pos": [
+   64,
+   64
+  ]
+ },
+ "forge": {
+  "pos": [
+   320,
+   64
+  ]
+ },
+ "chest": {
+  "pos": [
+   -320,
+   320
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    64,
+    2688
+   ]
+  },
+  {
+   "pos": [
+    64,
+    -2688
+   ]
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    -1408,
+    1408
+   ],
+   "scale": 0.6,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    1408,
+    1408
+   ],
+   "scale": 0.6,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -1408,
+    -1408
+   ],
+   "scale": 0.6,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    1408,
+    -1408
+   ],
+   "scale": 0.6,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -704,
+    64
+   ],
+   "scale": 0.3,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    832,
+    64
+   ],
+   "scale": 0.3,
+   "material": "wood"
+  }
+ ]
+}

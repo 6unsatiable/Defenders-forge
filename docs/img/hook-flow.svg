@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-label="How a hook runs: the game runs a script function through the engine's ProcessInternal routine, which the loader has redirected to its thunk; the thunk looks the function up in the hook map, runs the matching Lua hooks inside the sandbox, and then either calls the original routine or skips it when a mod blocked the call.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8b455"/></marker></defs>
+<style>
+text{font-family:'Segoe UI',Helvetica,Arial,sans-serif;fill:#e8e6df;font-size:13px}
+.t{font-family:Georgia,'Times New Roman',serif;font-size:15px;fill:#e8b455;font-weight:700}
+.s{fill:#8d91a3;font-size:11.5px}
+.box{fill:#14161e;stroke:#c8862f;stroke-width:1.5}
+.box2{fill:#14161e;stroke:#3a4058;stroke-width:1.5}
+.blue{fill:#14161e;stroke:#62b0ff;stroke-width:1.5}
+.ln{fill:none;stroke:#e8b455;stroke-width:1.6}
+</style>
+<rect width="960" height="360" rx="12" fill="#0c0d12" stroke="#282c3a"/>
+<rect class="box2" x="24" y="40" width="170" height="90" rx="10"/><text class="t" x="109" y="68" text-anchor="middle">Game script</text><text class="s" x="109" y="90" text-anchor="middle">calls a UnrealScript</text><text class="s" x="109" y="106" text-anchor="middle">function, e.g. TakeDamage</text>
+<rect class="blue" x="240" y="40" width="170" height="90" rx="10"/><text class="t" x="325" y="68" text-anchor="middle">ProcessInternal</text><text class="s" x="325" y="90" text-anchor="middle">first 8 bytes replaced by</text><text class="s" x="325" y="106" text-anchor="middle">a jump to the loader</text>
+<rect class="box" x="456" y="40" width="170" height="90" rx="10"/><text class="t" x="541" y="68" text-anchor="middle">Thunk + hook map</text><text class="s" x="541" y="90" text-anchor="middle">is this function hooked?</text><text class="s" x="541" y="106" text-anchor="middle">no: straight to the original</text>
+<rect class="box" x="672" y="40" width="264" height="90" rx="10"/><text class="t" x="804" y="68" text-anchor="middle">Lua sandbox (one state)</text><text class="s" x="804" y="90" text-anchor="middle">forge.hook callbacks, 0.1 s CPU each,</text><text class="s" x="804" y="106" text-anchor="middle">96 MB heap, 20 errors switch a hook off</text>
+<path class="ln" d="M194 85H238" marker-end="url(#a)"/><path class="ln" d="M410 85H454" marker-end="url(#a)"/><path class="ln" d="M626 85H670" marker-end="url(#a)"/>
+<rect class="blue" x="240" y="200" width="170" height="90" rx="10"/><text class="t" x="325" y="228" text-anchor="middle">Trampoline</text><text class="s" x="325" y="250" text-anchor="middle">the saved 8 bytes, then a</text><text class="s" x="325" y="266" text-anchor="middle">jump back into the original</text>
+<rect class="box2" x="24" y="200" width="170" height="90" rx="10"/><text class="t" x="109" y="228" text-anchor="middle">Game continues</text><text class="s" x="109" y="250" text-anchor="middle">with the values a mod</text><text class="s" x="109" y="266" text-anchor="middle">set, or without the call</text>
+<path class="ln" d="M541 130V165H325V198" marker-end="url(#a)"/><text class="s" x="440" y="158" text-anchor="middle">before-hooks done, not blocked</text>
+<path class="ln" d="M804 130V240H412" marker-end="url(#a)"/><text class="s" x="610" y="232" text-anchor="middle">forge.after hooks run once the original returns</text>
+<path class="ln" d="M240 245H196" marker-end="url(#a)"/>
+<text class="s" x="480" y="330" text-anchor="middle">call:block() skips the original: the trampoline is never reached and the game continues as if the function had returned.</text>
+</svg>

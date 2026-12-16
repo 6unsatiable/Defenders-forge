@@ -59,6 +59,10 @@ class Bridge {
 const OBJ_BYTES = 0xa0;   // covers the UObject header in 32 and 64 bit
 const FIELD_BYTES = 0x140; // covers UStruct and UProperty fields
 
+/**
+ * Live editing of the running game through its memory bridge: finds objects by class and template and writes property values.
+ * apply(changes) takes [{object, path, value}] (or {restore: true}) and reports what was done and skipped.
+ */
 class Engine {
   constructor() { this.bridge = new Bridge(); this.ready = false; }
 
@@ -409,6 +413,7 @@ class Engine {
   }
 
   // Values we overwrote whose edit no longer exists.
+/** Values we overwrote whose edit no longer exists. @param {(object: string, path: Array) => boolean} stillEdited @returns {Array<{object: string, path: Array, restore: true}>} */
   orphans(stillEdited) {
     return [...(this.originals?.values() || [])].filter(o => !stillEdited(o.object, o.path))
       .map(o => ({ object: o.object, path: o.path, restore: true }));

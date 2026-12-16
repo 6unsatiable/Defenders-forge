@@ -1,5 +1,6 @@
 'use strict';
 const $ = s => document.querySelector(s);
+const T = (k, d, v) => Forge.t(k, d, v);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
@@ -13,7 +14,7 @@ function toast(msg, bad) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
 }
 function ask(message, title, label, danger) {
-  if (window.Forge && Forge.confirm) return Forge.confirm({ title: title || 'Are you sure?', message, confirmLabel: label || 'Continue', danger: !!danger });
+  if (window.Forge && Forge.confirm) return Forge.confirm({ title: title || T('ui.sure', 'Are you sure?'), message, confirmLabel: label || T('ui.continue', 'Continue'), danger: !!danger });
   return Promise.resolve(confirm(message));
 }
 function whenUI(cb) {
@@ -37,7 +38,7 @@ let sel = null; // { kind: 'stock'|'custom', tag }
 let form = null; // { mode: 'clone'|'edit', base, tag(original, for edit), values }
 let valTimer = 0;
 
-const modeName = gi => gi ? gi.replace(/^.*\./, '').replace(/^GameInfo_?/i, '') || gi : 'Normal';
+const modeName = gi => gi ? gi.replace(/^.*\./, '').replace(/^GameInfo_?/i, '') || gi : T('missions.rt.normal', 'Normal');
 const stockByTag = tag => data.stock.find(e => e.EntryIdentifierTag === tag);
 
 async function load(keep) {
@@ -47,17 +48,17 @@ async function load(keep) {
 }
 function renderStatus() {
   const m = data.missions, s = $('#status');
-  s.textContent = `${m.count} custom` + (m.pending ? ' · not applied yet' : m.count ? ' · applied' : '');
+  s.textContent = T('missions.rt.n_custom', '{n} custom', { n: m.count }) + (m.pending ? ' · ' + T('missions.rt.not_applied', 'not applied yet') : m.count ? ' · ' + T('missions.rt.applied', 'applied') : '');
   s.className = 'pill' + (m.pending ? ' dirty' : '');
-  $('#sub').textContent = `${data.stock.length} stock missions · language ${data.language}`;
+  $('#sub').textContent = T('missions.rt.sub', '{n} stock missions · language {lang}', { n: data.stock.length, lang: data.language });
 }
 let filtersDone = false;
 function renderFilters() {
   if (filtersDone) return;
   filtersDone = true;
-  $('#fMode').replaceChildren(el('option', { value: '', textContent: 'All modes' }), el('option', { value: '\u0001', textContent: 'Normal' }),
+  $('#fMode').replaceChildren(el('option', { value: '', textContent: T('missions.rt.all_modes', 'All modes') }), el('option', { value: '\u0001', textContent: T('missions.rt.normal', 'Normal') }),
     ...data.modes.map(m => el('option', { value: m, textContent: modeName(m) })));
-  $('#fMap').replaceChildren(el('option', { value: '', textContent: 'All maps' }),
+  $('#fMap').replaceChildren(el('option', { value: '', textContent: T('missions.rt.all_maps', 'All maps') }),
     ...data.stockFiles.map(f => el('option', { value: f, textContent: f.replace(/\.udk$/i, '') })));
 }
 function matches(e) {
@@ -73,14 +74,14 @@ function row(e, kind, bad) {
     onclick: () => { sel = { kind, tag }; kind === 'custom' ? openCustom(tag) : openStock(tag); renderList(); },
   }, kind === 'custom' ? el('span', { className: 'dot' }) : null,
   el('div', { className: 't' }, el('div', { textContent: e.LevelFriendlyName || tag }),
-    el('small', { textContent: `${tag} · ${(e.LevelFileName || '').replace(/\.udk$/i, '')} · ${modeName(e.GameInfoClassOverride)}${bad ? ' · PROBLEM' : ''}` })));
+    el('small', { textContent: `${tag} · ${(e.LevelFileName || '').replace(/\.udk$/i, '')} · ${modeName(e.GameInfoClassOverride)}${bad ? ' · ' + T('missions.rt.problem', 'PROBLEM') : ''}` })));
 }
 function renderList() {
   const nodes = [];
-  nodes.push(el('div', { className: 'group', textContent: `Your missions (${data.custom.length})` }));
-  if (!data.custom.length) nodes.push(el('div', { className: 'note', textContent: 'None yet. Pick a stock mission and press "Clone as new mission".' }));
+  nodes.push(el('div', { className: 'group', textContent: T('missions.rt.your_missions', 'Your missions ({n})', { n: data.custom.length }) }));
+  if (!data.custom.length) nodes.push(el('div', { className: 'note', textContent: T('missions.rt.none_yet', 'None yet. Pick a stock mission and press "Clone as new mission".') }));
   for (const c of data.custom) if (matches(c.set)) nodes.push(row({ ...stockByTag(c.base), ...c.set }, 'custom', c.errors.length));
-  nodes.push(el('div', { className: 'group', textContent: 'Stock missions' }));
+  nodes.push(el('div', { className: 'group', textContent: T('missions.rt.stock_missions', 'Stock missions') }));
   for (const e of data.stock) if (matches(e)) nodes.push(row(e, 'stock'));
   $('#mList').replaceChildren(...nodes);
 }
@@ -90,10 +91,10 @@ function revealEditor(sel) { if (window.matchMedia && matchMedia('(max-width: 76
 function openStock(tag) {
   const e = stockByTag(tag);
   const grid = Object.entries(data.fields).filter(([k]) => e[k] !== undefined && k !== 'LevelDescription')
-    .map(([k, f]) => el('span', { className: 'stat' }, f.label, el('b', { textContent: String(e[k]) === '' ? '(blank)' : String(e[k]) })));
+    .map(([k, f]) => el('span', { className: 'stat' }, f.label, el('b', { textContent: String(e[k]) === '' ? T('missions.rt.blank', '(blank)') : String(e[k]) })));
   $('#mEdit').replaceChildren(
     el('div', { className: 'mhead' }, el('h2', { textContent: e.LevelFriendlyName }), el('span', { className: 'tag', textContent: tag }),
-      el('button', { className: 'primary', textContent: 'Clone as new mission', onclick: () => startClone(tag) })),
+      el('button', { className: 'primary', textContent: T('missions.rt.clone', 'Clone as new mission'), onclick: () => startClone(tag) })),
     el('div', { className: 'note', textContent: e.LevelDescription || '' }),
     el('div', { className: 'stats' }, ...grid));
   revealEditor('#mEdit');
@@ -131,7 +132,7 @@ function control(k, f) {
   if (f.type === 'bool') return el('input', { type: 'checkbox', checked: !!v, onchange: e => set(e.target.checked) });
   if (f.type === 'int' || f.type === 'float') return el('input', { type: 'number', value: v, min: f.min, max: f.max, step: f.type === 'int' ? 1 : 'any', oninput: e => set(e.target.value === '' ? '' : +e.target.value) });
   if (k === 'GameInfoClassOverride') {
-    const s = el('select', { onchange: e => set(e.target.value) }, el('option', { value: '', textContent: 'Normal campaign (blank)' }),
+    const s = el('select', { onchange: e => set(e.target.value) }, el('option', { value: '', textContent: T('missions.rt.normal_campaign', 'Normal campaign (blank)') }),
       ...data.modes.map(m => el('option', { value: m, textContent: `${modeName(m)}  (${m})` })));
     s.value = v || '';
     return s;
@@ -144,6 +145,7 @@ function fieldClass(k) {
   const d = document.querySelector(`[data-k="${k}"]`);
   if (d) d.classList.toggle('changed', form.values[k] !== form.orig[k]);
 }
+const GROUP_NAME = () => ({ Identity: T('missions.rt.group_identity', 'Identity'), Map: T('missions.rt.group_map', 'Map'), Availability: T('missions.rt.group_availability', 'Availability'), Waves: T('missions.rt.group_waves', 'Waves'), Rewards: T('missions.rt.group_rewards', 'Rewards') });
 function renderForm() {
   const groups = {};
   for (const [k, f] of Object.entries(data.fields)) (groups[f.group] ||= []).push([k, f]);
@@ -153,7 +155,7 @@ function renderForm() {
     if (!groups[g]) continue;
     const det = el('details', { open: g !== 'Rewards' && g !== 'Availability' || false });
     det.open = g === 'Identity' || g === 'Map' || g === 'Waves';
-    det.append(el('summary', { textContent: g }));
+    det.append(el('summary', { textContent: GROUP_NAME()[g] || g }));
     const inner = el('div', { className: 'body' });
     for (const [k, f] of groups[g]) {
       if (form.values[k] === undefined && f.type !== 'str') continue; // field the base entry does not have: still addable below via base
@@ -168,20 +170,20 @@ function renderForm() {
   const base = stockByTag(form.base);
   $('#mEdit').replaceChildren(
     el('div', { className: 'mhead' },
-      el('h2', { textContent: form.mode === 'clone' ? 'New mission' : 'Edit mission' }),
-      el('span', { className: 'tag', textContent: `based on ${base.EntryIdentifierTag} · ${base.LevelFriendlyName}` })),
+      el('h2', { textContent: form.mode === 'clone' ? T('missions.rt.new_mission', 'New mission') : T('missions.rt.edit_mission', 'Edit mission') }),
+      el('span', { className: 'tag', textContent: T('missions.rt.based_on', 'based on {tag} · {name}', { tag: base.EntryIdentifierTag, name: base.LevelFriendlyName }) })),
     el('div', { id: 'issues' }),
     ...body, dl,
     el('div', { className: 'mhead', style: 'margin-top:12px' },
-      el('button', { id: 'saveM', className: 'primary', textContent: form.mode === 'clone' ? 'Add mission' : 'Save changes', onclick: saveForm }),
-      form.mode === 'edit' ? el('button', { textContent: 'Delete mission', onclick: deleteForm }) : null,
-      el('button', { className: 'ghost', textContent: 'Cancel', onclick: () => { form = null; sel = null; renderList(); renderEditor(); } })),
-    el('div', { id: 'applyNote', textContent: 'Adding or changing a mission only stores it in the tool. Press "Apply to game" (game closed) to write it into the game files. Cloned missions are added at the end of the mission list.' }));
+      el('button', { id: 'saveM', className: 'primary', textContent: form.mode === 'clone' ? T('missions.rt.add_mission', 'Add mission') : T('ui.save_changes', 'Save changes'), onclick: saveForm }),
+      form.mode === 'edit' ? el('button', { textContent: T('missions.rt.delete_mission', 'Delete mission'), onclick: deleteForm }) : null,
+      el('button', { className: 'ghost', textContent: T('ui.cancel', 'Cancel'), onclick: () => { form = null; sel = null; renderList(); renderEditor(); } })),
+    el('div', { id: 'applyNote', textContent: T('missions.rt.apply_note', 'Adding or changing a mission only stores it in the tool. Press "Apply to game" (game closed) to write it into the game files. Cloned missions are added at the end of the mission list.') }));
   for (const k of Object.keys(data.fields)) fieldClass(k);
 }
 function renderEditor() {
   if (form) return renderForm();
-  $('#mEdit').replaceChildren(emptyState({ icon: 'scroll', title: 'Pick a mission', text: 'Choose a stock mission on the left and press "Clone as new mission" to make your own version, or pick one of your own missions to edit it. Nothing reaches the game until you press Apply to game.' }));
+  $('#mEdit').replaceChildren(emptyState({ icon: 'scroll', title: T('missions.rt.pick_title', 'Pick a mission'), text: T('missions.rt.pick_text', 'Choose a stock mission on the left and press "Clone as new mission" to make your own version, or pick one of your own missions to edit it. Nothing reaches the game until you press Apply to game.') }));
 }
 function payload() {
   // send only fields that differ from the base entry, plus identity fields
@@ -213,16 +215,16 @@ async function saveForm() {
     const url = form.mode === 'clone' ? '/api/missions/add' : '/api/missions/update';
     await api(url, payload());
     const tag = form.values.EntryIdentifierTag;
-    toast(`Saved ${tag}. Press "Apply to game" to put it in the game.`);
+    toast(T('missions.rt.saved', 'Saved {tag}. Press "Apply to game" to put it in the game.', { tag }));
     form = null; sel = { kind: 'custom', tag };
     await load(true); openCustom(tag); renderList();
   } catch (e) { toast(e.message, true); }
 }
 async function deleteForm() {
-  if (!(await ask(`Delete the custom mission ${form.tag}? It stays in the game files until you press Apply to game.`, 'Delete this mission?', 'Delete mission', true))) return;
+  if (!(await ask(T('missions.rt.delete_msg', 'Delete the custom mission {tag}? It stays in the game files until you press Apply to game.', { tag: form.tag }), T('missions.rt.delete_title', 'Delete this mission?'), T('missions.rt.delete_mission', 'Delete mission'), true))) return;
   try {
     await api('/api/missions/delete', { tag: form.tag });
-    toast('Deleted. Press "Apply to game" to remove it from the game files.');
+    toast(T('missions.rt.deleted', 'Deleted. Press "Apply to game" to remove it from the game files.'));
     form = null; sel = null; await load();
   } catch (e) { toast(e.message, true); }
 }
@@ -234,19 +236,19 @@ async function run(btn, fn) {
 }
 $('#install').onclick = e => run(e.target, async () => {
   const n = data.custom.filter(c => c.errors.length).length;
-  if (n) throw new Error(`${n} custom mission(s) have problems. Fix or delete them first.`);
+  if (n) throw new Error(T('missions.rt.have_problems', '{n, plural, one {# custom mission has problems. Fix or delete it first.} other {# custom missions have problems. Fix or delete them first.}}', { n }));
   await api('/api/install', {});
-  toast('Applied to the game files. Start the game to see your missions.');
+  toast(T('missions.rt.applied_toast', 'Applied to the game files. Start the game to see your missions.'));
   await load(true);
 });
 $('#restore').onclick = e => run(e.target, async () => {
-  if (!(await ask('Put the original game files back? This also removes your custom missions from the game. They stay in the tool, so you can apply them again.', 'Restore the original game?', 'Restore original', true))) return;
+  if (!(await ask(T('missions.rt.restore_msg', 'Put the original game files back? This also removes your custom missions from the game. They stay in the tool, so you can apply them again.'), T('missions.rt.restore_title', 'Restore the original game?'), T('missions.rt.restore_label', 'Restore original'), true))) return;
   await api('/api/restore', {});
-  toast('Original game files restored.');
+  toast(T('missions.rt.restored', 'Original game files restored.'));
   await load(true);
 });
 $('#search').oninput = renderList; $('#fMode').onchange = renderList; $('#fMap').onchange = renderList;
-load().catch(e => { $('#status').textContent = 'Error'; $('#mList').replaceChildren(el('div', { className: 'note bad', textContent: 'Could not load missions: ' + e.message })); toast(e.message, true); });
+load().catch(e => { $('#status').textContent = T('ui.error', 'Error'); $('#mList').replaceChildren(el('div', { className: 'note bad', textContent: T('missions.rt.load_fail', 'Could not load missions: {msg}', { msg: e.message }) })); toast(e.message, true); });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && form) { e.preventDefault(); saveForm(); return; }
   if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('#search').focus(); } });
-whenUI(() => { if (window.Forge && Forge.registerShortcut) Forge.registerShortcut({ keys: ['/'], label: 'Search missions', group: 'This page' }); if (data && !form && !sel) renderEditor(); });
+whenUI(() => { if (window.Forge && Forge.registerShortcut) Forge.registerShortcut({ keys: ['/'], label: T('missions.rt.sc_search', 'Search missions'), group: T('ui.g.page', 'This page') }); if (data && !form && !sel) renderEditor(); });

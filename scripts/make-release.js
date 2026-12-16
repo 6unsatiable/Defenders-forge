@@ -29,6 +29,8 @@ const EPOCH = process.env.SOURCE_DATE_EPOCH ? new Date(+process.env.SOURCE_DATE_
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'data', 'forge-data']);
 const SKIP_REL = [/^docs\/site(\/|$)/, /^build-exe\/work(\/|$)/, /^loader\/build\/(?!baseline(\/|$)).+/];
 const SKIP_FILE = /\.(bak|tmp|orig)$|^(Thumbs\.db|\.DS_Store)$/i;
+// our own generated logo texture package (no game data) is the one allowed .upk
+const ALLOWED_GENERATED = /(^|\/)assets\/logo\/FG_ForgeLogo\.upk$/;
 const FORBIDDEN = [/\.(upk|udk|u|xxx|pem|key|pfx)$/i, /(^|\/)\.env/i, /(^|\/)UDKGame(\/|$)/i, /(^|\/)(Engine|Binaries)\//, /[A-Za-z]:\\Users/];
 
 function walk(dir, rel = '') {
@@ -122,7 +124,7 @@ function verifyZip(file, { source = false, prefix } = {}) {
     if (seen.has(e.name)) bad.push('duplicate entry: ' + e.name); seen.add(e.name);
     if (/(^|\/)\.\.(\/|$)|^\/|^[A-Za-z]:|\\/.test(e.name)) bad.push('unsafe path: ' + e.name);
     if (prefix && !e.name.startsWith(prefix + '/')) bad.push('outside prefix: ' + e.name);
-    if (source) for (const f of FORBIDDEN) if (f.test(e.name)) bad.push('forbidden file in source zip: ' + e.name);
+    if (source) for (const f of FORBIDDEN) if (f.test(e.name) && !ALLOWED_GENERATED.test(e.name)) bad.push('forbidden file in source zip: ' + e.name);
     if (/\.(md|js|json|txt|lua|yml|svg|html|css|bat)$/i.test(e.name) && /[A-Za-z]:\\Users\\(?!<)/.test(e.data.toString('latin1').slice(0, 2e6)) && !/(^|\/)(research|tests|PROJECT_STATUS|CHANGELOG|docs)\b/.test(e.name) && source) bad.push('personal path inside: ' + e.name);
   }
   return { ents, bad };

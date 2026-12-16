@@ -53,7 +53,7 @@ int main() {
     char b[96] = {}; CHECK(ReadNameText((uintptr_t)e, b)); CHECK(!strcmp(b, "Hello"));
     idx = 5 << 1; memcpy(e + 8, &idx, 4); memcpy(e + L::NameText, "World", 6); char c[96] = {}; CHECK(ReadNameText((uintptr_t)e, c)); CHECK(!strcmp(c, "World")); }
   // anchor scan on the real exe image, mapped but never started (no entry point, no imports resolved)
-  if (HMODULE g = LoadLibraryExW(L"D:\\Cracked\\Dungeon Defenders\\Binaries\\Win64\\DunDefGame.exe", nullptr, DONT_RESOLVE_DLL_REFERENCES)) {
+  if (HMODULE g = LoadLibraryExW(L"..\\..\\..\\Binaries\\Win64\\DunDefGame.exe", nullptr, DONT_RESOLVE_DLL_REFERENCES)) {
     exeOverride = g; std::string why;
     CHECK(Resolve64(why));
     uintptr_t b = (uintptr_t)g;

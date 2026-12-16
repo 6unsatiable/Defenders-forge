@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # q.sh <name> <lua code...>: run Lua in the game through the bridge, print the result.
-B="/d/Cracked/Dungeon Defenders/Binaries/Win64/ForgeMods/bridge"
+B="${DD_GAME:?set DD_GAME}/Binaries/Win64/ForgeMods/bridge"
 n="$1"; shift
 rm -f "$B/$n.out"
 printf '%s\n' "$*" > "$B/$n.lua.tmp" && mv "$B/$n.lua.tmp" "$B/$n.lua"

@@ -62,22 +62,23 @@ table.t input[type=text]{width:90px}
 .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
 @media(max-width:700px){.entry{grid-template-columns:22px 1fr}.entry .acts{grid-column:1/-1;justify-content:flex-start}header .brand small{display:none}#view{padding:12px}#tabbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#tabbar::-webkit-scrollbar{display:none}#tabbar button{flex:none;white-space:nowrap}}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Save history &amp; setup</b><small id="sub">Snapshots, progress, rules presets, setup backup</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b>Save history &amp; setup</b><small id="sub" data-i18n="history.snapshots_progress_rules_presets">Snapshots, progress, rules presets, setup backup</small></div></div>
   <div class="spacer"></div>
-  <span id="buildSwitch" class="seg" title="Which game build's save to show"><button data-build="32">32-bit</button><button data-build="64">64-bit</button></span>
+  <span id="buildSwitch" class="seg" title="Which game build's save to show" data-i18n-attr="title:history.which_game_build_s"><button data-build="32">32-bit</button><button data-build="64">64-bit</button></span>
   <span id="status" class="pill" role="status">Loading…</span>
 </header>
 <nav id="tabbar">
-  <button data-tab="timeline">Timeline</button>
-  <button data-tab="progress">Progress</button>
-  <button data-tab="rules">Rules presets</button>
-  <button data-tab="setup">Export / import setup</button>
+  <button data-tab="timeline" data-i18n="history.timeline">Timeline</button>
+  <button data-tab="progress" data-i18n="history.progress">Progress</button>
+  <button data-tab="rules" data-i18n="history.rules_presets">Rules presets</button>
+  <button data-tab="setup" data-i18n="history.export_import_setup">Export / import setup</button>
   <button data-tab="updates">Updates<span id="updN" class="n" hidden></span></button>
-  <button data-tab="wizard">Setup wizard</button>
+  <button data-tab="wizard" data-i18n="history.setup_wizard">Setup wizard</button>
 </nav>
 <div id="view" role="main" aria-live="polite"><div class="ui-faint" style="padding:24px;text-align:center">Loading…</div></div>
 <dialog id="ask"></dialog>

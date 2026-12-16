@@ -41,3 +41,9 @@ If the private reporting form is unavailable, open a public issue that says only
 ## Handling secrets
 
 Never paste tokens, keys, saves or personal paths into issues, pull requests or bug-report bundles. The Dev tools bug-report bundle is built to leave personal paths out; please still read it before you share it.
+
+## Threat model, tests and supply chain
+
+The full threat model (what each defence is, where it is tested, what is out of scope, and notes on the unsigned `dinput8.dll` loader and on checking downloads) is in [docs/security.md](docs/security.md).
+
+Security tests that run without the game: `node tests/security-tests.js <work dir outside the game>` (Host / Origin / content-type checks on every route, file-name and package attacks, the "game is running" refusals, shell-injection markers) and `node tests/fuzz-tests.js <work dir outside the game> --quick` (hostile bodies and query strings on every route). `node scripts/audit-routes.js --runtime <work dir>` prints every HTTP route with its class (read, write, dangerous). When you report a problem, a failing case for one of these files is the most useful thing you can attach.

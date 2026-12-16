@@ -1,0 +1,43 @@
+title: "[Question]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for asking. Please look at the [Troubleshooting guide](https://github.com/6unsatiable/Defenders-forge/blob/main/docs/troubleshooting.md) and the [FAQ](https://github.com/6unsatiable/Defenders-forge/blob/main/docs/faq.md) first; they cover most install and "the game does not start" problems step by step.
+
+        Do not paste saves, your Steam id or personal file paths. The Dev tools page can build a bundle that leaves saves out.
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: Say what you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Which game build?
+      options:
+        - 32-bit (Binaries\Win32)
+        - 64-bit (Binaries\Win64)
+        - Both
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Defender's Forge version
+      description: The text in the VERSION file, or the version shown on the Docs page.
+      placeholder: "0.8.0"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or crash report (optional)
+      description: The last lines of ForgeMods\forge.log, or a crash-*.txt. Remove anything personal.
+      render: text
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you already tried?
+      description: Safe mode, switching mods off, the steps in Troubleshooting.

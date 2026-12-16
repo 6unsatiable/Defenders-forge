@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Settings</title>
+<title data-i18n="settings.defender_s_forge_settings">Defender's Forge — Settings</title>
 <link rel="stylesheet" href="style.css">
 <style>
 body{overflow:hidden}
@@ -90,36 +90,38 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 @media(max-width:900px){.sx{grid-template-columns:200px 1fr}.opt{grid-template-columns:1fr;gap:6px}}
 @media(max-width:640px){.sx{grid-template-columns:1fr;grid-auto-rows:auto}.side{border-right:0;border-bottom:1px solid var(--line);max-height:260px}.side .tools{flex-direction:row;flex-wrap:wrap}.side input[type=search]{flex:1 1 180px}}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Settings</b><small>Every mod's options in one place</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="settings.settings">Settings</b><small data-i18n="settings.every_mod_s_options">Every mod's options in one place</small></div></div>
   <div class="spacer"></div>
 </header>
 <div class="sx" role="main">
   <aside class="side">
     <div class="tools">
-      <input type="search" id="q" placeholder="Search every option…  ( / )" autocomplete="off" aria-label="Search options">
-      <label class="toggle" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;cursor:pointer;color:var(--dim)"><input type="checkbox" id="onlyMod"> Only changed options</label>
+      <input type="search" id="q" placeholder="Search every option…  ( / )" autocomplete="off" aria-label="Search options" data-i18n-attr="placeholder:settings.search_every_option;aria-label:settings.search_options">
+      <label class="toggle" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;cursor:pointer;color:var(--dim)"><input type="checkbox" id="onlyMod"> <span data-i18n="settings.only_changed_options">Only changed options</span></label>
     </div>
-    <div class="modlist" id="mods" role="listbox" aria-label="Mods"></div>
+    <div class="modlist" id="mods" role="listbox" aria-label="Mods" data-i18n-attr="aria-label:settings.mods"></div>
     <div class="sidefoot" id="foot"></div>
   </aside>
   <section class="content" id="content">
     <div class="topbar">
-      <label>Game build <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
+      <label><span data-i18n="backups.game_build">Game build</span> <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
       <span id="pGame" class="pill">Game: ?</span>
       <span id="pWrite" class="pill">Saving: ?</span>
       <span class="spacer"></span>
-      <label>Profile <select id="prof" title="Saved sets of settings"></select></label>
-      <button id="profApply" title="Apply the chosen profile or preset">Apply</button>
-      <button id="profSave" title="Save the current settings as a profile">Save as…</button>
-      <button id="profDel" class="ghost" title="Delete the chosen profile">Delete</button>
-      <button id="btnExport" class="ghost" title="Download the changed options as a JSON file">Export</button>
-      <button id="btnImport" class="ghost" title="Load settings from a JSON file">Import…</button>
-      <button id="btnCopy" class="ghost" title="Copy these settings to the other build">Copy to other build</button>
-      <button id="btnResetAll" class="ghost" title="Put every option back to its default">Reset all</button>
+      <label><span data-i18n="settings.profile">Profile</span> <select id="prof" title="Saved sets of settings" data-i18n-attr="title:settings.saved_sets_of_settings"></select></label>
+      <button id="profApply" title="Apply the chosen profile or preset" data-i18n="settings.apply" data-i18n-attr="title:settings.apply_the_chosen_profile">Apply</button>
+      <button id="profSave" title="Save the current settings as a profile" data-i18n="settings.save_as" data-i18n-attr="title:settings.save_the_current_settings">Save as…</button>
+      <button id="profDel" class="ghost" title="Delete the chosen profile" data-i18n="settings.delete" data-i18n-attr="title:settings.delete_the_chosen_profile">Delete</button>
+      <button id="btnExport" class="ghost" title="Download the changed options as a JSON file" data-i18n="settings.export" data-i18n-attr="title:settings.download_the_changed_options">Export</button>
+      <button id="btnImport" class="ghost" title="Load settings from a JSON file" data-i18n="settings.import" data-i18n-attr="title:settings.load_settings_from_a">Import…</button>
+      <button id="btnCopy" class="ghost" title="Copy these settings to the other build" data-i18n="settings.copy_to_other_build" data-i18n-attr="title:settings.copy_these_settings_to">Copy to other build</button>
+      <label><span data-i18n="settings.interface_language">Interface language</span> <select id="uiLang" data-lang-switch title="Language of this tool's menus and labels (the page reloads)" data-i18n-attr="title:settings.language_hint"></select></label>
+      <button id="btnResetAll" class="ghost" title="Put every option back to its default" data-i18n="settings.reset_all" data-i18n-attr="title:settings.put_every_option_back">Reset all</button>
     </div>
     <div id="notes"></div>
     <div id="panel"></div>

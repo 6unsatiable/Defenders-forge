@@ -1,0 +1,115 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "Snail Shell",
+ "id": "FG_Snail",
+ "objective": "The shell winds inward. Every turn is a chance to defend!",
+ "waves": {
+  "final": 12,
+  "FirstWaveBuildTime": 80,
+  "EnemyNumMultiplier": 0.9,
+  "BuildTimeDecreasePerWave": 0.95
+ },
+ "lanes": [
+  {
+   "id": "shell",
+   "width": 384,
+   "path": [
+    [
+     -1600,
+     -1600
+    ],
+    [
+     1600,
+     -1600
+    ],
+    [
+     1600,
+     1600
+    ],
+    [
+     -1600,
+     1600
+    ],
+    [
+     -1600,
+     -832
+    ],
+    [
+     832,
+     -832
+    ],
+    [
+     832,
+     832
+    ],
+    [
+     -832,
+     832
+    ],
+    [
+     -832,
+     -64
+    ],
+    [
+     64,
+     -64
+    ],
+    [
+     64,
+     64
+    ]
+   ]
+  }
+ ],
+ "rooms": [
+  {
+   "center": [
+    0,
+    0
+   ],
+   "size": [
+    512,
+    512
+   ]
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   -192,
+   64
+  ],
+  "yaw": 0
+ },
+ "crystal": {
+  "pos": [
+   64,
+   64
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    -1600,
+    -1600
+   ]
+  },
+  {
+   "pos": [
+    -1600,
+    1600
+   ]
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    -64,
+    192
+   ],
+   "scale": 0.3,
+   "material": "wood"
+  }
+ ]
+}

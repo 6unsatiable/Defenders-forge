@@ -25,10 +25,10 @@ async function api(url, body) {
 }
 const attempt = async (fn) => { try { return await fn(); } catch (e) { toast(e.message, true); return null; } };
 async function copy(text, what) {
-  try { await navigator.clipboard.writeText(text); toast((what || 'Text') + ' copied.'); }
+  try { await navigator.clipboard.writeText(text); toast(Forge.t('play.rt.copied', '{what} copied.', { what: what || Forge.t('play.rt.text', 'Text') })); }
   catch {
     const t = el('textarea', { value: text }); document.body.append(t); t.select();
-    try { document.execCommand('copy'); toast((what || 'Text') + ' copied.'); } catch { toast('Copy failed. Select the text and press Ctrl+C.', true); }
+    try { document.execCommand('copy'); toast(Forge.t('play.rt.copied', '{what} copied.', { what: what || Forge.t('play.rt.text', 'Text') })); } catch { toast(Forge.t('ui.copyfail', 'Could not copy. Select the text and press Ctrl+C.'), true); }
     t.remove();
   }
 }
@@ -49,10 +49,10 @@ function setPill(id, text, cls) { const p = $(id); p.textContent = text; p.class
 function verdictText(v) { return { ok: 'Compatible', warn: 'Might work', bad: 'Not compatible', unknown: 'Mods not checked' }[v] || v; }
 
 function render(keepForm) {
-  setPill('#pGame', S.game.running ? 'Game: running' : 'Game: not running', S.game.running ? 'ok' : 'bad');
-  setPill('#pBridge', S.game.bridge ? 'Bridge: on' : 'Bridge: off', S.game.bridge ? 'ok' : 'bad');
+  setPill('#pGame', S.game.running ? Forge.t('dashboard.rt.game_running', 'Game: running') : Forge.t('dashboard.rt.game_not_running', 'Game: not running'), S.game.running ? 'ok' : 'bad');
+  setPill('#pBridge', S.game.bridge ? Forge.t('dashboard.rt.bridge_on', 'Bridge: on') : Forge.t('dashboard.rt.bridge_off', 'Bridge: off'), S.game.bridge ? 'ok' : 'bad');
   const mp = S.mp;
-  setPill('#pMode', !mp.present ? 'In-game state: no data' : mp.error ? 'In-game state: unreadable' : !mp.fresh ? 'In-game state: stale' : 'In-game: ' + mp.mode, mp.present && mp.fresh && mp.mode !== 'none' ? 'ok' : '');
+  setPill('#pMode', !mp.present ? Forge.t('play.rt.mode_nodata', 'In-game state: no data') : mp.error ? Forge.t('play.rt.mode_unreadable', 'In-game state: unreadable') : !mp.fresh ? Forge.t('play.rt.mode_stale', 'In-game state: stale') : Forge.t('play.rt.mode_ingame', 'In-game: {mode}', { mode: mp.mode }), mp.present && mp.fresh && mp.mode !== 'none' ? 'ok' : '');
   $('#defPort').textContent = S.settings.defaultPort;
   $('#privacy').textContent = S.settings.lobbyUrls.length ? 'Lobby servers configured: ' + S.settings.lobbyUrls.join(', ') + '. Your address is sent only when you press a Publish button' + (S.settings.autoPublish ? ' (auto-publish is ON)' : '') + '.' : 'Nothing is sent anywhere unless you add a lobby server in Settings.';
   if (T && T.settings.enabled) $('#privacy').textContent += ' Easy connect is ON: while a session is open your public address goes to the STUN servers in Settings and to your friend.';
@@ -81,7 +81,7 @@ $('#build').addEventListener('change', async e => { build = e.target.value; curr
 // ------------------------------------------------------------------ join
 async function check(input) {
   input = (input || '').trim();
-  if (!input) return toast('Paste an invite code or type an address first.', true);
+  if (!input) return toast(Forge.t('play.rt.paste_first', 'Paste an invite code or type an address first.'), true);
   const isCode = /DDJ1-/i.test(input);
   const r = await attempt(() => api('/api/play/decode', isCode ? { code: input, build } : { address: input, build }));
   if (!r) return;
@@ -109,7 +109,7 @@ function show(r) {
   $('#jrStar').classList.toggle('on', r.favourite);
   $('#jrStar').textContent = r.favourite ? '★ Favourite' : '☆ Favourite';
   $('#jrOut').replaceChildren();
-  $('#jrPing').textContent = 'Ping';
+  $('#jrPing').textContent = Forge.t('play.rt.ping', 'Ping');
   const tun = i.tunnel;
   $('#jrEasy').classList.toggle('hide', !tun);
   if (tun) {
@@ -137,11 +137,11 @@ function showJoinOutcome(host, j, sel) {
 async function joinNow(host, port, name) {
   const j = await attempt(() => api('/api/play/join', { host, port, build, name }));
   if (!j) return null;
-  toast(j.done && j.ok ? 'Join command sent to the game.' : 'Could not send it to the game; see the steps.', !(j.done && j.ok));
+  toast(j.done && j.ok ? Forge.t('play.rt.join_sent', 'Join command sent to the game.') : Forge.t('play.rt.join_fail', 'Could not send it to the game; see the steps.'), !(j.done && j.ok));
   const s = await api('/api/play?build=' + build).catch(() => null); if (s) { S = s; renderLists(); }
   return j;
 }
-$('#jrJoin').addEventListener('click', async () => { if (!current) return; const i = current.invite; if (current.compat.verdict === 'bad' && !await ask('This server\'s mods do not match yours. You will probably be disconnected or desync.', { title: 'Join anyway?', confirmLabel: 'Join anyway', danger: true })) return; const j = await joinNow(i.host, i.port, i.name); if (j) showJoinOutcome(i.host, j); });
+$('#jrJoin').addEventListener('click', async () => { if (!current) return; const i = current.invite; if (current.compat.verdict === 'bad' && !await ask('This server\'s mods do not match yours. You will probably be disconnected or desync.', { title: Forge.t('play.rt.join_anyway', 'Join anyway?'), confirmLabel: Forge.t('play.rt.join_anyway_label', 'Join anyway'), danger: true })) return; const j = await joinNow(i.host, i.port, i.name); if (j) showJoinOutcome(i.host, j); });
 $('#jrCopy').addEventListener('click', () => current && copy(current.command, 'Console command'));
 $('#jrPing').addEventListener('click', async () => { if (!current) return; const b = $('#jrPing'); b.disabled = true; const r = await attempt(() => api('/api/play/ping', { host: current.invite.host, port: current.invite.port })); b.disabled = false; if (r) { b.textContent = 'Ping: ' + (r.tcp.result === 'timeout' ? 'no answer' : r.tcp.ms + ' ms'); toast(r.summary); } });
 $('#jrStar').addEventListener('click', async () => {
@@ -162,18 +162,18 @@ async function installMissing() {
     const card = ws.packages.find(p => p.installable && p.contents.mods.map(x => String(x).toLowerCase().replace(/\.lua$/, '')).includes(name));
     if (card) picks.set(card.id, card);
   }
-  if (!picks.size) return toast('No package in the Workshop folders contains those mods. Ask the host for the .forgemod file and drop it on the Workshop page.', true);
+  if (!picks.size) return toast(Forge.t('play.rt.no_pkg', 'No package in the Workshop folders contains those mods. Ask the host for the .forgemod file and drop it on the Workshop page.'), true);
   const names = [...picks.values()].map(c => c.name + ' ' + c.version).join(', ');
-  if (!await ask('Mods are copied into ForgeMods; the Mods page can switch them off again.', { title: 'Install ' + names + '?', confirmLabel: 'Install' })) return;
+  if (!await ask(Forge.t('play.rt.install_msg', 'Mods are copied into ForgeMods; the Mods page can switch them off again.'), { title: Forge.t('play.rt.install_title', 'Install {names}?', { names }), confirmLabel: Forge.t('workshop.rt.install', 'Install') })) return;
   for (const c of picks.values()) {
     const r = await attempt(() => api('/api/workshop/install', { id: c.id, build }));
     if (!r) return;
   }
-  toast('Installed. Reloading the check…');
+  toast(Forge.t('play.rt.installed_recheck', 'Installed. Reloading the check…'));
   await load(true);
   const again = await attempt(() => api('/api/play/decode', current.invite.fromInvite ? { code: $('#joinIn').value, build } : { address: $('#joinIn').value, build }));
   if (again) show(again);
-  if (current && current.compat.missing.length) toast('Some mods are still missing: the packages did not contain all of them.', true);
+  if (current && current.compat.missing.length) toast(Forge.t('play.rt.still_missing', 'Some mods are still missing: the packages did not contain all of them.'), true);
 }
 
 // history and favourites
@@ -182,13 +182,13 @@ function serverRow(e, kind) {
   const note = el('small', { textContent: [e.name, e.note, e.result].filter(Boolean).join(' · ') });
   return el('div', { className: 'item' },
     el('div', { className: 'grow' }, el('b', { textContent: addr(e.host, e.port) }), note),
-    el('button', { className: 'sm', textContent: 'Check', onclick: () => { $('#joinIn').value = addr(e.host, e.port); check($('#joinIn').value); } }),
-    el('button', { className: 'sm primary', textContent: 'Join', onclick: async () => { const j = await joinNow(e.host, e.port, e.name); if (j) { $('#joinIn').value = addr(e.host, e.port); await check($('#joinIn').value); showJoinOutcome(e.host, j); } } }),
+    el('button', { className: 'sm', textContent: Forge.t('play.rt.check', 'Check'), onclick: () => { $('#joinIn').value = addr(e.host, e.port); check($('#joinIn').value); } }),
+    el('button', { className: 'sm primary', textContent: Forge.t('play.rt.join', 'Join'), onclick: async () => { const j = await joinNow(e.host, e.port, e.name); if (j) { $('#joinIn').value = addr(e.host, e.port); await check($('#joinIn').value); showJoinOutcome(e.host, j); } } }),
     kind === 'fav'
       ? [el('button', { className: 'sm', textContent: 'Note', onclick: async () => { const n = (window.Forge && Forge.loaded) ? await Forge.prompt({ title: 'Note for ' + addr(e.host, e.port), label: 'Note', value: e.note || '', required: false, maxLength: 120, confirmLabel: 'Save note' }) : prompt('Note for ' + addr(e.host, e.port), e.note || ''); if (n === null) return; const r = await attempt(() => api('/api/play/favourite', { action: 'note', host: e.host, port: e.port, note: n })); if (r) { S.favourites = r.favourites; renderLists(); } } }),
-        el('button', { className: 'sm ghost', textContent: 'Remove', onclick: async () => { const r = await attempt(() => api('/api/play/favourite', { action: 'remove', host: e.host, port: e.port })); if (r) { S.favourites = r.favourites; renderLists(); } } })]
+        el('button', { className: 'sm ghost', textContent: Forge.t('builds.rt.remove', 'Remove'), onclick: async () => { const r = await attempt(() => api('/api/play/favourite', { action: 'remove', host: e.host, port: e.port })); if (r) { S.favourites = r.favourites; renderLists(); } } })]
       : [el('button', { className: 'sm star' + (S.favourites.some(f => keyOf(f.host, f.port) === k) ? ' on' : ''), textContent: '★', title: 'Favourite', onclick: async () => { const fav = S.favourites.some(f => keyOf(f.host, f.port) === k); const r = await attempt(() => api('/api/play/favourite', { action: fav ? 'remove' : 'add', host: e.host, port: e.port, name: e.name })); if (r) { S.favourites = r.favourites; renderLists(); } } }),
-        el('button', { className: 'sm ghost', textContent: 'Forget', onclick: async () => { const r = await attempt(() => api('/api/play/history', { action: 'remove', host: e.host, port: e.port })); if (r) { S.history = r.history; renderLists(); } } })]);
+        el('button', { className: 'sm ghost', textContent: Forge.t('play.rt.forget', 'Forget'), onclick: async () => { const r = await attempt(() => api('/api/play/history', { action: 'remove', host: e.host, port: e.port })); if (r) { S.history = r.history; renderLists(); } } })]);
 }
 const nothing = (o, fallback) => (window.Forge && Forge.loaded ? Forge.empty(Object.assign({ compact: true }, o)) : el('div', { className: 'none', textContent: fallback }));
 function renderLists() {
@@ -196,7 +196,7 @@ function renderLists() {
   $('#histList').replaceChildren(...(S.history.length ? S.history.map(e => serverRow(e, 'hist')) : [nothing(S.settings.historySize ? { icon: 'plug', title: 'No servers yet', text: 'Servers you check or join show up here so you can rejoin in one click.' } : { icon: 'info', title: 'History is switched off', text: 'Turn it on under Settings if you want recent servers listed.' }, S.settings.historySize ? 'No servers yet.' : 'History is switched off in Settings.')]));
   $('#favList').replaceChildren(...(S.favourites.length ? S.favourites.map(e => serverRow(e, 'fav')) : [nothing({ icon: 'gem', title: 'No favourites yet', text: 'Press the star next to a server to keep it here, with a note.' }, 'Star a server to keep it here, with a note.')]));
 }
-$('#histClear').addEventListener('click', async () => { if (!await ask('Your favourites are kept.', { title: 'Clear the list of recent servers?', confirmLabel: 'Clear list', danger: true })) return; const r = await attempt(() => api('/api/play/history', { action: 'clear' })); if (r) { S.history = r.history; renderLists(); } });
+$('#histClear').addEventListener('click', async () => { if (!await ask(Forge.t('play.rt.clear_msg', 'Your favourites are kept.'), { title: Forge.t('play.rt.clear_title', 'Clear the list of recent servers?'), confirmLabel: Forge.t('play.rt.clear_list', 'Clear list'), danger: true })) return; const r = await attempt(() => api('/api/play/history', { action: 'clear' })); if (r) { S.history = r.history; renderLists(); } });
 
 // ------------------------------------------------------------------ host
 const hostFields = () => ({ name: $('#hName').value, publicHost: $('#hPublic').value.trim(), port: Number($('#hPort').value), map: $('#hMap').value.trim(), mode: $('#hMode').value, difficulty: $('#hDiff').value, maxPlayers: Number($('#hMax').value), password: $('#hPw').checked, includeMods: $('#hInc').checked });
@@ -218,8 +218,8 @@ function renderHost(keepForm) {
   $('#msHash').textContent = S.modset.hash.slice(0, 24) + '…';
   $('#msHash').title = S.modset.hash;
   $('#msInfo').textContent = `${S.modset.mods.length} mod${S.modset.mods.length === 1 ? '' : 's'} · game build id ${S.modset.build || 'unknown (DunDefGame.exe not found)'}` + (S.modset.problems.length ? ' · ' + S.modset.problems.join('; ') : '');
-  $('#msMods').replaceChildren(...(S.modset.mods.length ? S.modset.mods.map(m => el('span', { textContent: m.name + (m.version ? ' ' + m.version : '') + ' · ' + m.hash.slice(0, 6), title: 'content hash ' + m.hash })) : [el('span', { className: 'dim', textContent: 'none' })]));
-  $('#msIgn').replaceChildren(...(S.modset.ignored.length ? S.modset.ignored.map(n => el('span', { className: 'dim', textContent: n })) : [el('span', { className: 'dim', textContent: 'none' })]));
+  $('#msMods').replaceChildren(...(S.modset.mods.length ? S.modset.mods.map(m => el('span', { textContent: m.name + (m.version ? ' ' + m.version : '') + ' · ' + m.hash.slice(0, 6), title: 'content hash ' + m.hash })) : [el('span', { className: 'dim', textContent: Forge.t('dashboard.rt.none', 'none') })]));
+  $('#msIgn').replaceChildren(...(S.modset.ignored.length ? S.modset.ignored.map(n => el('span', { className: 'dim', textContent: n })) : [el('span', { className: 'dim', textContent: Forge.t('dashboard.rt.none', 'none') })]));
   $('#msWritten').textContent = S.modset.fileWritten ? 'modset.json is up to date.' : 'The ForgeMods folder does not exist for this build yet.';
   const urls = S.settings.lobbyUrls;
   $('#pubNote').textContent = urls.length
@@ -235,7 +235,7 @@ function renderHost(keepForm) {
 }
 $('#hLan').addEventListener('change', e => { if (e.target.value) $('#hPublic').value = e.target.value; });
 async function saveHost() { const r = await attempt(() => api('/api/play/host', { fields: hostFields(), build })); if (r) { S.host = r.host; return true; } return false; }
-$('#hSave').addEventListener('click', async () => { if (await saveHost()) { toast('Saved.'); load(true); } });
+$('#hSave').addEventListener('click', async () => { if (await saveHost()) { toast(Forge.t('builds.rt.saved', 'Saved.')); load(true); } });
 $('#hInvite').addEventListener('click', async () => {
   if (!(await saveHost())) return;
   const f = hostFields();
@@ -249,7 +249,7 @@ $('#hInvite').addEventListener('click', async () => {
 $('#hCopyCode').addEventListener('click', () => copy($('#hCode').value, 'Invite code'));
 $('#hCopyText').addEventListener('click', () => copy($('#hCode').dataset.text || $('#hCode').value, 'Share text'));
 $('#msCopy').addEventListener('click', () => copy(S.modset.hash, 'Mod set hash'));
-$('#msWrite').addEventListener('click', async () => { const r = await attempt(() => api('/api/play/modset/write', { build })); if (r) toast('Written: ' + r.written); });
+$('#msWrite').addEventListener('click', async () => { const r = await attempt(() => api('/api/play/modset/write', { build })); if (r) toast(Forge.t('play.rt.written', 'Written: {name}', { name: r.written })); });
 $('#hAsk').addEventListener('click', async () => { const r = await attempt(() => api('/api/play/whoami', {})); if (r) { $('#hPublic').value = r.ip; toast('Your lobby server sees you as ' + r.ip + '. Check this is the address friends can reach.'); } });
 async function publish(action) {
   if (action !== 'stop') {
@@ -257,7 +257,7 @@ async function publish(action) {
     if (!await ask('Your game details and your address will be sent to:\n\n' + S.settings.lobbyUrls.join('\n') + '\n\n' + (action === 'start' ? 'It will keep sending a heartbeat until you press Remove.' : 'Once.'), { title: 'Publish to the lobby?', confirmLabel: action === 'start' ? 'Publish and keep listed' : 'Publish once' })) return;
   }
   const r = await attempt(() => api('/api/play/publish', { action, build }));
-  if (r) { S.publish = r; toast(action === 'stop' ? 'Your listing was removed.' : r.lobbies.every(l => l.ok) ? 'Listed.' : 'Some lobbies refused: see below.', action !== 'stop' && !r.lobbies.every(l => l.ok)); load(true); }
+  if (r) { S.publish = r; toast(action === 'stop' ? Forge.t('play.rt.listing_removed', 'Your listing was removed.') : r.lobbies.every(l => l.ok) ? Forge.t('play.rt.listed', 'Listed.') : Forge.t('play.rt.lobbies_refused', 'Some lobbies refused: see below.'), action !== 'stop' && !r.lobbies.every(l => l.ok)); load(true); }
 }
 $('#pubStart').addEventListener('click', () => publish('start'));
 $('#pubOnce').addEventListener('click', () => publish('once'));
@@ -298,8 +298,8 @@ function renderLobbies() {
       el('td', { className: 'n', textContent: l.players + (l.max ? '/' + l.max : '') }),
       el('td', {}, el('span', { className: 'verdict ' + l.compat.verdict, textContent: verdictText(l.compat.verdict), title: l.compat.reasons.join(' ') + (modTip ? '\nMods: ' + modTip : '') }), el('div', { className: 'tag', textContent: l.mods.length + ' mods' })),
       pingCell,
-      el('td', {}, el('button', { className: 'sm', textContent: 'Details', onclick: () => { showTab('join'); $('#joinIn').value = addr(l.host, l.port); show({ invite: { host: l.host, port: l.port, name: l.name, map: l.map, mode: l.mode, difficulty: l.difficulty, password: l.password, fromInvite: false, mods: l.mods, tunnel: l.tunnelKey ? { k: l.tunnelKey, e: [], l: '', r: true, listing: true } : null }, address: addr(l.host, l.port), command: 'open ' + addr(l.host, l.port), compat: l.compat, favourite: S.favourites.some(f => keyOf(f.host, f.port) === k) }); } }),
-        ' ', el('button', { className: 'sm primary', textContent: 'Join', onclick: async () => { if (l.compat.verdict === 'bad' && !await ask('Your mods do not match this game\'s. You may be disconnected or desync.', { title: 'Join anyway?', confirmLabel: 'Join anyway', danger: true })) return;
+      el('td', {}, el('button', { className: 'sm', textContent: Forge.t('play.rt.details', 'Details'), onclick: () => { showTab('join'); $('#joinIn').value = addr(l.host, l.port); show({ invite: { host: l.host, port: l.port, name: l.name, map: l.map, mode: l.mode, difficulty: l.difficulty, password: l.password, fromInvite: false, mods: l.mods, tunnel: l.tunnelKey ? { k: l.tunnelKey, e: [], l: '', r: true, listing: true } : null }, address: addr(l.host, l.port), command: 'open ' + addr(l.host, l.port), compat: l.compat, favourite: S.favourites.some(f => keyOf(f.host, f.port) === k) }); } }),
+        ' ', el('button', { className: 'sm primary', textContent: Forge.t('play.rt.join', 'Join'), onclick: async () => { if (l.compat.verdict === 'bad' && !await ask('Your mods do not match this game\'s. You may be disconnected or desync.', { title: Forge.t('play.rt.join_anyway', 'Join anyway?'), confirmLabel: Forge.t('play.rt.join_anyway_label', 'Join anyway'), danger: true })) return;
           if (l.tunnelKey && T && T.settings.enabled) { showTab('join'); $('#joinIn').value = addr(l.host, l.port); show({ invite: { host: l.host, port: l.port, name: l.name, map: l.map, mode: l.mode, difficulty: l.difficulty, password: l.password, fromInvite: false, mods: l.mods, tunnel: { k: l.tunnelKey, e: [], l: '', r: true, listing: true } }, address: addr(l.host, l.port), command: 'open ' + addr(l.host, l.port), compat: l.compat, favourite: false }); await easyJoin(current); return; } const j = await joinNow(l.host, l.port, l.name); if (j) { showTab('join'); $('#joinIn').value = addr(l.host, l.port); await check($('#joinIn').value); showJoinOutcome(l.host, j); } } }))));
   }
 }
@@ -326,12 +326,12 @@ $('#sSave').addEventListener('click', async () => {
   if ($('#sKeyClear').checked) changes.roomKey = ''; else if ($('#sKey').value) changes.roomKey = $('#sKey').value;
   if (changes.autoPublish && changes.lobbyUrls.length && !S.settings.autoPublish && !await ask('Your game details and address will be sent to:\n\n' + changes.lobbyUrls.join('\n') + '\n\nevery ' + changes.heartbeatSec + ' seconds while the game says you host.', { title: 'Turn on auto-publish?', confirmLabel: 'Turn on' })) return;
   const r = await attempt(() => api('/api/play/settings', { changes, build }));
-  if (r) { S = r; setBound = false; render(false); toast('Settings saved.'); }
+  if (r) { S = r; setBound = false; render(false); toast(Forge.t('ui.settings_saved', 'Settings saved.')); }
 });
 $('#sReset').addEventListener('click', async () => {
-  if (!await ask('History and favourites are kept.', { title: 'Reset every Play setting and the host form?', confirmLabel: 'Reset to defaults', danger: true })) return;
+  if (!await ask(Forge.t('play.rt.reset_msg', 'History and favourites are kept.'), { title: Forge.t('play.rt.reset_title', 'Reset every Play setting and the host form?'), confirmLabel: Forge.t('history.rt.reset_defaults', 'Reset to defaults'), danger: true })) return;
   const r = await attempt(() => api('/api/play/settings', { reset: true, build }));
-  if (r) { S = r; setBound = false; hostBound = false; render(false); toast('Defaults restored.'); }
+  if (r) { S = r; setBound = false; hostBound = false; render(false); toast(Forge.t('play.rt.defaults_restored', 'Defaults restored.')); }
 });
 
 // ------------------------------------------------------------------ Easy connect (UDP tunnel, no port forwarding)
@@ -402,12 +402,12 @@ function renderTunnelJoin(j) {
 async function sendEasyJoin(j) {
   const r = await attempt(() => api('/api/play/join', { host: '127.0.0.1', port: j.localPort, build, noHistory: true }));
   if (!r) return;
-  toast(r.done && r.ok ? 'Connected. Join command sent to the game.' : 'Connected. Type the console command shown below in the game.', !(r.done && r.ok));
+  toast(r.done && r.ok ? Forge.t('play.rt.connected_sent', 'Connected. Join command sent to the game.') : Forge.t('play.rt.connected_type', 'Connected. Type the console command shown below in the game.'), !(r.done && r.ok));
   showJoinOutcome('127.0.0.1', r, '#tjOut');
 }
 async function easyJoin(cur) {
   if (!cur || !cur.invite.tunnel) return;
-  if (!T || !T.settings.enabled) { toast('Switch Easy connect on in Settings first.', true); showTab('settings'); return; }
+  if (!T || !T.settings.enabled) { toast(Forge.t('play.rt.switch_easy_first', 'Switch Easy connect on in Settings first.'), true); showTab('settings'); return; }
   const t = cur.invite.tunnel;
   const known = S.settings.lobbyUrls.includes(t.l);
   let allowLobby = false;
@@ -416,7 +416,7 @@ async function easyJoin(cur) {
   if (t.listing) body.key = t.k; else body.code = $('#joinIn').value;
   joinedFor = 0; $('#tjOut').replaceChildren();
   const r = await attempt(() => api('/api/play/tunnel/join', body));
-  if (r) { T = r; renderTunnel(true); toast('Connecting through Easy connect…'); }
+  if (r) { T = r; renderTunnel(true); toast(Forge.t('play.rt.connecting_easy', 'Connecting through Easy connect…')); }
 }
 $('#jrEasyGo').addEventListener('click', () => easyJoin(current));
 $('#tjStop').addEventListener('click', async () => { const r = await attempt(() => api('/api/play/tunnel/join', { action: 'stop' })); if (r) { T = r; renderTunnel(true); } });
@@ -428,9 +428,9 @@ $('#thStart').addEventListener('click', async () => {
   const f = hostFields();
   $('#thStart').disabled = true;
   const r = await attempt(() => api('/api/play/tunnel/host', { action: 'start', gamePort: f.port }));
-  if (r) { T = r; renderTunnel(true); toast('Easy connect is running. Copy the invite code for your friends.'); } else renderTunnel(true);
+  if (r) { T = r; renderTunnel(true); toast(Forge.t('play.rt.easy_running', 'Easy connect is running. Copy the invite code for your friends.')); } else renderTunnel(true);
 });
-$('#thStop').addEventListener('click', async () => { const r = await attempt(() => api('/api/play/tunnel/host', { action: 'stop' })); if (r) { T = r; renderTunnel(true); toast('Easy connect stopped.'); } });
+$('#thStop').addEventListener('click', async () => { const r = await attempt(() => api('/api/play/tunnel/host', { action: 'stop' })); if (r) { T = r; renderTunnel(true); toast(Forge.t('play.rt.easy_stopped', 'Easy connect stopped.')); } });
 $('#thInvite').addEventListener('click', async () => {
   if (!(await saveHost())) return;
   const f = hostFields();
@@ -443,12 +443,12 @@ $('#thInvite').addEventListener('click', async () => {
 });
 $('#thAccept').addEventListener('click', async () => {
   const code = $('#thReply').value.trim();
-  if (!code) return toast('Paste the reply code your friend sent.', true);
+  if (!code) return toast(Forge.t('play.rt.paste_reply', 'Paste the reply code your friend sent.'), true);
   const r = await attempt(() => api('/api/play/tunnel/reply', { code }));
-  if (r) { T.status = r.status; $('#thReply').value = ''; renderTunnel(true); toast('Reply accepted. Connecting to your friend…'); }
+  if (r) { T.status = r.status; $('#thReply').value = ''; renderTunnel(true); toast(Forge.t('play.rt.reply_accepted', 'Reply accepted. Connecting to your friend…')); }
 });
 async function runTest(out) {
-  out.textContent = 'Checking…';
+  out.textContent = Forge.t('ui.checking', 'Checking') + '…';
   const r = await attempt(() => api('/api/play/tunnel/test', {}));
   if (!r) { out.textContent = ''; return; }
   out.textContent = natLabel(r.nat.verdict) + '. ' + r.nat.text;
@@ -474,15 +474,15 @@ $('#tSave').addEventListener('click', async () => {
     keepaliveMs: Number($('#tKeep').value), punchTimeoutMs: Number($('#tPunch').value), peerTimeoutMs: Number($('#tPeer').value), stunTimeoutMs: Number($('#tStunT').value), maxPps: Number($('#tPps').value), shareLocalAddresses: $('#tLocalAddr').checked, publishKey: $('#tPubKey').checked,
   };
   const turningOn = changes.enabled && !T.settings.enabled;
-  if (turningOn && !await ask(T.disclosure, { title: 'Switch Easy connect on?', confirmLabel: 'Switch on' })) return;
+  if (turningOn && !await ask(T.disclosure, { title: Forge.t('play.rt.easy_on_title', 'Switch Easy connect on?'), confirmLabel: Forge.t('devtools.rt.switch_on', 'Switch on') })) return;
   if (changes.publishKey && !T.settings.publishKey && !await ask('Anyone who sees your lobby listing will be able to connect through the tunnel without your invite code.', { title: 'Turn this on?', confirmLabel: 'Turn on', danger: true })) return;
   const r = await attempt(() => api('/api/play/tunnel/settings', { changes, ack: turningOn }));
-  if (r) { T = r; tunBound = false; renderTunnel(false); toast('Easy connect settings saved.'); }
+  if (r) { T = r; tunBound = false; renderTunnel(false); toast(Forge.t('play.rt.easy_saved', 'Easy connect settings saved.')); }
 });
 $('#tReset').addEventListener('click', async () => {
-  if (!await ask('This also switches Easy connect off and stops running sessions.', { title: 'Reset every Easy connect setting?', confirmLabel: 'Reset to defaults', danger: true })) return;
+  if (!await ask(Forge.t('play.rt.easy_reset_msg', 'This also switches Easy connect off and stops running sessions.'), { title: Forge.t('play.rt.easy_reset_title', 'Reset every Easy connect setting?'), confirmLabel: Forge.t('history.rt.reset_defaults', 'Reset to defaults'), danger: true })) return;
   const r = await attempt(() => api('/api/play/tunnel/settings', { reset: true }));
-  if (r) { T = r; tunBound = false; renderTunnel(false); toast('Defaults restored.'); }
+  if (r) { T = r; tunBound = false; renderTunnel(false); toast(Forge.t('play.rt.defaults_restored', 'Defaults restored.')); }
 });
 // live status while a session is open
 setInterval(async () => {
@@ -495,7 +495,7 @@ setInterval(async () => {
 // ------------------------------------------------------------------ start
 attempt(() => load(false)).then(() => {
   // refresh game / bridge / mp.json state every few seconds while the page is visible, without touching typed fields
-  setInterval(async () => { if (document.hidden) return; try { S = await api('/api/play?build=' + build); setPill('#pGame', S.game.running ? 'Game: running' : 'Game: not running', S.game.running ? 'ok' : 'bad'); setPill('#pBridge', S.game.bridge ? 'Bridge: on' : 'Bridge: off', S.game.bridge ? 'ok' : 'bad'); const mp = S.mp; setPill('#pMode', !mp.present ? 'In-game state: no data' : mp.error ? 'In-game state: unreadable' : !mp.fresh ? 'In-game state: stale' : 'In-game: ' + mp.mode, mp.present && mp.fresh && mp.mode !== 'none' ? 'ok' : ''); if (tab === 'host') renderHost(true); } catch { /* server stopped */ } }, 4000);
+  setInterval(async () => { if (document.hidden) return; try { S = await api('/api/play?build=' + build); setPill('#pGame', S.game.running ? Forge.t('dashboard.rt.game_running', 'Game: running') : Forge.t('dashboard.rt.game_not_running', 'Game: not running'), S.game.running ? 'ok' : 'bad'); setPill('#pBridge', S.game.bridge ? Forge.t('dashboard.rt.bridge_on', 'Bridge: on') : Forge.t('dashboard.rt.bridge_off', 'Bridge: off'), S.game.bridge ? 'ok' : 'bad'); const mp = S.mp; setPill('#pMode', !mp.present ? Forge.t('play.rt.mode_nodata', 'In-game state: no data') : mp.error ? Forge.t('play.rt.mode_unreadable', 'In-game state: unreadable') : !mp.fresh ? Forge.t('play.rt.mode_stale', 'In-game state: stale') : Forge.t('play.rt.mode_ingame', 'In-game: {mode}', { mode: mp.mode }), mp.present && mp.fresh && mp.mode !== 'none' ? 'ok' : ''); if (tab === 'host') renderHost(true); } catch { /* server stopped */ } }, 4000);
 });
 whenForge(f => {
   for (const [id, label] of [['join', 'Join'], ['host', 'Host'], ['lobbies', 'Lobbies'], ['settings', 'Settings']]) f.registerCommand({ id: 'play-' + id, title: 'Play: ' + label + ' tab', group: 'Play', run: () => { showTab(id); } });

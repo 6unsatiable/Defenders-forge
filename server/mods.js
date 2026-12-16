@@ -114,6 +114,11 @@ const countHooks = src => (stripLua(src).match(/\bforge\s*\.\s*(hook|after)\s*\(
 
 const BUILDS = { '32': 'Win32', '64': 'Win64' };
 
+/**
+ * Mods manager for one build: lists, installs, enables, removes Lua mods and edits forge.ini, all confined to that build's ForgeMods folder.
+ * Errors thrown carry a plain-language message (and sometimes fields such as 'risky'). The game must be closed for changes.
+ * @param {string} GAME game folder @param {() => boolean} gameRunning @param {'32'|'64'} [build]
+ */
 module.exports = function createMods(GAME, gameRunning, build = '32') {
   build = String(build);
   if (!Object.hasOwn(BUILDS, build)) throw fail('Unknown build; use 32 or 64.');

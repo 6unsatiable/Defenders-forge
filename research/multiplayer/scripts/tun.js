@@ -1,5 +1,5 @@
 // real-game tunnel test: host tool tunnel -> 127.0.0.1:7777 (the real hosting game), joiner proxy on 127.0.0.1:<p>
-const tunnelExt = require('D:/Cracked/Dungeon Defenders/ModTool/server/ext/tunnel.js');
+const tunnelExt = require(require('path').resolve(__dirname,'../../../server/ext/tunnel.js'));
 const dgram = require('dgram');
 const mk = s => tunnelExt.createManager({ bindAddress: '127.0.0.1', settings: Object.assign({ enabled: true, stunServers: [], gamePort: 7777, localPort: 0, keepaliveMs: 500, punchTimeoutMs: 4000, peerTimeoutMs: 8000 }, s) });
 (async () => {

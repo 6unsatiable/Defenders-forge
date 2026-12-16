@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Missions</title>
+<title data-i18n="missions.defender_s_forge_missions">Defender's Forge — Missions</title>
 <link rel="stylesheet" href="style.css">
 <style>
 main.missions{grid-template-columns:380px 1fr}
@@ -29,24 +29,25 @@ main.missions{grid-template-columns:380px 1fr}
 .tag{font:11px Consolas,monospace;color:var(--dim)}
 #applyNote{color:var(--dim);font-size:12px;margin:10px 0}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Missions</b><small id="sub">Add your own selectable missions</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="missions.missions">Missions</b><small id="sub" data-i18n="missions.add_your_own_selectable">Add your own selectable missions</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status">Loading…</span>
-  <button id="restore" class="ghost" title="Put the shipped game files back (also removes custom missions from the game)">Restore original game</button>
-  <button id="install" class="primary" title="Write your item edits and custom missions into the game files">Apply to game</button>
+  <button id="restore" class="ghost" title="Put the shipped game files back (also removes custom missions from the game)" data-i18n="items.restore_original_game" data-i18n-attr="title:missions.put_the_shipped_game">Restore original game</button>
+  <button id="install" class="primary" title="Write your item edits and custom missions into the game files" data-i18n="items.apply_to_game" data-i18n-attr="title:missions.write_your_item_edits">Apply to game</button>
 </header>
 <main class="missions">
   <aside id="library">
-    <input id="search" type="search" placeholder="Search name, tag, map…" autocomplete="off">
+    <input id="search" type="search" placeholder="Search name, tag, map…" autocomplete="off" data-i18n-attr="placeholder:missions.search_name_tag_map">
     <div class="filters">
-      <select id="fMode" title="Game mode" aria-label="Game mode"></select>
-      <select id="fMap" title="Map file" aria-label="Map file"></select>
+      <select id="fMode" title="Game mode" aria-label="Game mode" data-i18n-attr="title:missions.game_mode;aria-label:missions.game_mode"></select>
+      <select id="fMap" title="Map file" aria-label="Map file" data-i18n-attr="title:missions.map_file;aria-label:missions.map_file"></select>
     </div>
-    <div id="mList" aria-live="polite"><div class="note" style="padding:8px">Loading missions…</div></div>
+    <div id="mList" aria-live="polite"><div class="note" style="padding:8px" data-i18n="missions.loading_missions">Loading missions…</div></div>
   </aside>
   <section id="mEdit" aria-live="polite"><div class="empty">Loading…</div></section>
 </main>

@@ -1,0 +1,72 @@
+name: Pages
+
+# Publishes the documentation site and the package index to GitHub Pages.
+# One-time setting: Settings > Pages > Source = "GitHub Actions" (see docs/releasing.md).
+# Result: https://<user>.github.io/<repo>/site/ (docs) and /site-index/ (package index); / redirects to the docs.
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'docs/**'
+      - 'packages/**'
+      - 'scripts/build-index.js'
+      - 'loader/proxy.cpp'
+      - 'README.md'
+      - 'VERSION'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the documentation (fails on broken links)
+        run: node docs/build-docs.js --check --out "${{ runner.temp }}/pages/site"
+
+      - name: Build the package index
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/site-index/"
+          node scripts/build-index.js --out "${RUNNER_TEMP}/pages/site-index" --base-url "$BASE"
+
+      - name: Front page
+        shell: bash
+        run: |
+          cat > "${RUNNER_TEMP}/pages/index.html" <<'HTML'
+          <!doctype html><meta charset="utf-8"><title>Defender's Forge</title>
+          <meta http-equiv="refresh" content="0; url=site/"><link rel="canonical" href="site/">
+          <p><a href="site/">Documentation</a> | <a href="site-index/">Package index</a></p>
+          HTML
+          touch "${RUNNER_TEMP}/pages/.nojekyll"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

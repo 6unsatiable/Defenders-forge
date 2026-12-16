@@ -10,20 +10,22 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.WaveCore = factory();
 }(typeof self !== 'undefined' ? self : this, function () {
+  // Message text goes through the page's translator when there is one; the server and the tests get the English text with the variables filled in.
+  const T = (k, d, v) => (typeof window !== 'undefined' && window.Forge && window.Forge.t ? window.Forge.t(k, d, v) : String(d).replace(/\{(\w+)\}/g, (m, n) => (v && n in v ? v[n] : m)));
   const FORMAT = 'forge-waves', VERSION = 1;
 
   // Stock enemy templates (DunDefArchetypes.Enemy<Name>). "threat" is a rough relative strength used only for the chart
   // in the editor; it is not a number read from the game.
   const ENEMIES = [
-    { id: 'Goblin', label: 'Goblin', threat: 1, color: '#6fd58a', note: 'Weak, fast, comes in numbers' },
-    { id: 'Kobold', label: 'Kobold', threat: 1.2, color: '#d2a24c', note: 'Light infantry' },
-    { id: 'Skeleton', label: 'Skeleton', threat: 1.5, color: '#cfd3dc', note: 'Undead infantry' },
-    { id: 'Orc', label: 'Orc', threat: 2, color: '#8fbf4a', note: 'Standard fighter' },
-    { id: 'DarkElf', label: 'Dark Elf', threat: 2.5, color: '#b779e8', note: 'Ranged' },
-    { id: 'DarkElfMage', label: 'Dark Elf Mage', threat: 3, color: '#7a8cff', note: 'Casts at range' },
-    { id: 'DarkElfWarrior', label: 'Dark Elf Warrior', threat: 3.5, color: '#e0698a', note: 'Heavy melee' },
-    { id: 'Wyvern', label: 'Wyvern', threat: 4, color: '#62b0ff', note: 'Flying; towers that cannot hit air ignore it' },
-    { id: 'Ogre', label: 'Ogre', threat: 8, color: '#ff8a4a', note: 'Boss-class' },
+    { id: 'Goblin', label: 'Goblin', threat: 1, color: '#6fd58a', note: T('wavedit.rt.weak_fast_comes_in', 'Weak, fast, comes in numbers') },
+    { id: 'Kobold', label: 'Kobold', threat: 1.2, color: '#d2a24c', note: T('wavedit.rt.light_infantry', 'Light infantry') },
+    { id: 'Skeleton', label: 'Skeleton', threat: 1.5, color: '#cfd3dc', note: T('wavedit.rt.undead_infantry', 'Undead infantry') },
+    { id: 'Orc', label: 'Orc', threat: 2, color: '#8fbf4a', note: T('wavedit.rt.standard_fighter', 'Standard fighter') },
+    { id: 'DarkElf', label: 'Dark Elf', threat: 2.5, color: '#b779e8', note: T('wavedit.rt.ranged', 'Ranged') },
+    { id: 'DarkElfMage', label: 'Dark Elf Mage', threat: 3, color: '#7a8cff', note: T('wavedit.rt.casts_at_range', 'Casts at range') },
+    { id: 'DarkElfWarrior', label: 'Dark Elf Warrior', threat: 3.5, color: '#e0698a', note: T('wavedit.rt.heavy_melee', 'Heavy melee') },
+    { id: 'Wyvern', label: 'Wyvern', threat: 4, color: '#62b0ff', note: T('wavedit.rt.flying_towers_that_cannot', 'Flying; towers that cannot hit air ignore it') },
+    { id: 'Ogre', label: 'Ogre', threat: 8, color: '#ff8a4a', note: T('wavedit.rt.boss_class', 'Boss-class') },
   ];
   const ENEMY_IDS = new Set(ENEMIES.map(e => e.id));
   // "custom:<name>": an enemy defined in the game by customenemies.lua (built-in variant or ForgeMods\bosses\<name>.lua). The tool cannot see those
@@ -33,17 +35,17 @@
 
   // Scaling curves. Every curve gives a multiplier for each wave.
   const CURVES = {
-    health: { label: 'Enemy health', min: 0.01, max: 1000, help: 'Multiplies the health of every enemy in the wave.' },
-    damage: { label: 'Enemy damage', min: 0.01, max: 1000, help: 'Multiplies the damage enemies deal.' },
-    count: { label: 'Enemy count', min: 0.1, max: 20, help: 'Multiplies every group count (rounded, at least 1).' },
-    speed: { label: 'Enemy speed', min: 0.25, max: 4, help: 'Multiplies enemy movement speed.' },
+    health: { label: T('dashboard.enemy_health', 'Enemy health'), min: 0.01, max: 1000, help: T('wavedit.rt.multiplies_the_health_of', 'Multiplies the health of every enemy in the wave.') },
+    damage: { label: T('dashboard.enemy_damage', 'Enemy damage'), min: 0.01, max: 1000, help: T('wavedit.rt.multiplies_the_damage_enemies', 'Multiplies the damage enemies deal.') },
+    count: { label: T('wavedit.rt.enemy_count', 'Enemy count'), min: 0.1, max: 20, help: T('wavedit.rt.multiplies_every_group_count', 'Multiplies every group count (rounded, at least 1).') },
+    speed: { label: T('wavedit.rt.enemy_speed', 'Enemy speed'), min: 0.25, max: 4, help: T('wavedit.rt.multiplies_enemy_movement_speed', 'Multiplies enemy movement speed.') },
   };
   const CURVE_TYPES = {
-    flat: 'Flat (same every wave)',
-    linear: 'Linear (start to end)',
-    exponential: 'Exponential (start to end)',
-    step: 'Steps (add every N waves)',
-    custom: 'Custom points',
+    flat: T('wavedit.rt.flat_same_every_wave', 'Flat (same every wave)'),
+    linear: T('wavedit.rt.linear_start_to_end', 'Linear (start to end)'),
+    exponential: T('wavedit.rt.exponential_start_to_end', 'Exponential (start to end)'),
+    step: T('wavedit.rt.steps_add_every_n', 'Steps (add every N waves)'),
+    custom: T('wavedit.rt.custom_points', 'Custom points'),
   };
   const LIMITS = {
     waves: [1, 200], groups: 24, count: [1, 500], delay: [0, 600], interval: [0, 60], health: [0.01, 1000], scale: [0.1, 10],
@@ -94,54 +96,54 @@
   const plain = v => typeof v === 'object' && v !== null && !Array.isArray(v);
   const text = (v, max, what, errors, { multiline = false } = {}) => {
     if (v === undefined || v === null) return '';
-    if (typeof v !== 'string') { errors.push(`${what}: must be text`); return ''; }
+    if (typeof v !== 'string') { errors.push(T('wavedit.rt.what_must_be_text', '{what}: must be text', { what })); return ''; }
     v = v.replace(/\r\n?/g, '\n');
-    if (/[\x00-\x09\x0b-\x1f\x7f]/.test(v)) { errors.push(`${what}: contains control characters`); return ''; }
-    if (!multiline && v.includes('\n')) { errors.push(`${what}: must be one line`); return ''; }
-    if (v.length > max) { errors.push(`${what}: longer than ${max} characters`); return v.slice(0, max); }
+    if (/[\x00-\x09\x0b-\x1f\x7f]/.test(v)) { errors.push(T('wavedit.rt.what_contains_control_characters', '{what}: contains control characters', { what })); return ''; }
+    if (!multiline && v.includes('\n')) { errors.push(T('wavedit.rt.what_must_be_one', '{what}: must be one line', { what })); return ''; }
+    if (v.length > max) { errors.push(T('wavedit.rt.what_longer_than_max', '{what}: longer than {max} characters', { what, max })); return v.slice(0, max); }
     return v;
   };
   const num = (v, [lo, hi], what, errors, { int = false, dflt } = {}) => {
     if (v === undefined || v === null || v === '') return dflt;
     v = asNum(v);
-    if (!isNum(v)) { errors.push(`${what}: not a number`); return dflt; }
-    if (int && !Number.isInteger(v)) { errors.push(`${what}: must be a whole number`); return dflt; }
-    if (v < lo || v > hi) { errors.push(`${what}: must be between ${lo} and ${hi}`); return dflt; }
+    if (!isNum(v)) { errors.push(T('wavedit.rt.what_not_a_number', '{what}: not a number', { what })); return dflt; }
+    if (int && !Number.isInteger(v)) { errors.push(T('wavedit.rt.what_must_be_a', '{what}: must be a whole number', { what })); return dflt; }
+    if (v < lo || v > hi) { errors.push(T('wavedit.rt.what_must_be_between', '{what}: must be between {lo} and {hi}', { what, lo, hi })); return dflt; }
     return v;
   };
 
   function normCurve(key, raw, errors) {
     const c = defaultCurve(), what = CURVES[key].label;
     if (raw === undefined || raw === null) return c;
-    if (!plain(raw)) { errors.push(`${what}: bad curve`); return c; }
-    c.type = Object.prototype.hasOwnProperty.call(CURVE_TYPES, raw.type) ? raw.type : (errors.push(`${what}: unknown curve type`), 'flat');
+    if (!plain(raw)) { errors.push(T('wavedit.rt.what_bad_curve', '{what}: bad curve', { what })); return c; }
+    c.type = Object.prototype.hasOwnProperty.call(CURVE_TYPES, raw.type) ? raw.type : (errors.push(T('wavedit.rt.what_unknown_curve_type', '{what}: unknown curve type', { what })), 'flat');
     const lim = [CURVES[key].min, CURVES[key].max];
     c.start = num(raw.start, lim, `${what} start`, errors, { dflt: 1 });
     c.end = num(raw.end, lim, `${what} end`, errors, { dflt: c.start });
     c.every = num(raw.every, [1, 200], `${what} step length`, errors, { int: true, dflt: 5 });
     c.inc = num(raw.inc, [-1000, 1000], `${what} step size`, errors, { dflt: 0.25 });
-    if (c.type === 'exponential' && !(c.start > 0 && c.end > 0)) errors.push(`${what}: exponential needs start and end above 0`);
+    if (c.type === 'exponential' && !(c.start > 0 && c.end > 0)) errors.push(T('wavedit.rt.what_exponential_needs_start', '{what}: exponential needs start and end above 0', { what }));
     const pts = Array.isArray(raw.points) ? raw.points : [];
-    if (pts.length > LIMITS.points) errors.push(`${what}: at most ${LIMITS.points} points`);
+    if (pts.length > LIMITS.points) errors.push(T('wavedit.rt.what_at_most_points', '{what}: at most {points} points', { what, points: LIMITS.points }));
     for (const p of pts.slice(0, LIMITS.points)) {
-      if (!plain(p)) { errors.push(`${what}: bad point`); continue; }
+      if (!plain(p)) { errors.push(T('wavedit.rt.what_bad_point', '{what}: bad point', { what })); continue; }
       const w = num(p.wave, [1, LIMITS.waves[1]], `${what} point wave`, errors, { int: true });
       const v = num(p.value, lim, `${what} point value`, errors);
       if (w !== undefined && v !== undefined) c.points.push({ wave: w, value: v });
     }
     c.points.sort((a, b) => a.wave - b.wave);
-    if (c.type === 'custom' && !c.points.length) errors.push(`${what}: custom curve needs at least one point`);
+    if (c.type === 'custom' && !c.points.length) errors.push(T('wavedit.rt.what_custom_curve_needs', '{what}: custom curve needs at least one point', { what }));
     return c;
   }
 
   function normGroup(raw, where, errors, warnings) {
-    if (!plain(raw)) { errors.push(`${where}: bad group`); return null; }
-    if (!isEnemy(raw.enemy)) { errors.push(`${where}: unknown enemy ${JSON.stringify(String(raw.enemy)).slice(0, 40)}`); return null; }
+    if (!plain(raw)) { errors.push(T('wavedit.rt.where_bad_group', '{where}: bad group', { where })); return null; }
+    if (!isEnemy(raw.enemy)) { errors.push(T('wavedit.rt.where_unknown_enemy_v1', '{where}: unknown enemy {v1}', { where, v1: JSON.stringify(String(raw.enemy)).slice(0, 40) })); return null; }
     const g = defaultGroup(raw.enemy);
     g.count = num(raw.count, LIMITS.count, `${where} count`, errors, { int: true, dflt: g.count });
     g.delay = num(raw.delay, LIMITS.delay, `${where} delay`, errors, { dflt: 0 });
     g.interval = num(raw.interval, LIMITS.interval, `${where} spawn interval`, errors, { dflt: 0.8 });
-    if (raw.boss !== undefined && typeof raw.boss !== 'boolean') errors.push(`${where}: boss must be true or false`);
+    if (raw.boss !== undefined && typeof raw.boss !== 'boolean') errors.push(T('wavedit.rt.where_boss_must_be', '{where}: boss must be true or false', { where }));
     g.boss = raw.boss === true;
     g.health = num(raw.health, LIMITS.health, `${where} health factor`, errors, { dflt: 1 });
     g.scale = num(raw.scale, LIMITS.scale, `${where} size factor`, errors, { dflt: 1 });
@@ -162,45 +164,45 @@
   function normalize(raw) {
     const errors = [], warnings = [];
     const s = defaultScript();
-    if (!plain(raw)) return { script: s, errors: ['Not a wave script'], warnings, stats: { waves: [] } };
-    if (raw.format !== undefined && raw.format !== FORMAT) errors.push(`Unknown format ${JSON.stringify(String(raw.format)).slice(0, 30)}`);
-    if (raw.version !== undefined && raw.version !== VERSION) errors.push(`Unsupported version ${JSON.stringify(raw.version)}`);
-    if (typeof raw.name !== 'string' || !NAME_RE.test(raw.name)) errors.push('File name must be 1-40 characters: lower case a-z, 0-9, _ or -, starting with a letter or digit');
+    if (!plain(raw)) return { script: s, errors: [T('wavedit.rt.not_a_wave_script', 'Not a wave script')], warnings, stats: { waves: [] } };
+    if (raw.format !== undefined && raw.format !== FORMAT) errors.push(T('wavedit.rt.unknown_format_v1', 'Unknown format {v1}', { v1: JSON.stringify(String(raw.format)).slice(0, 30) }));
+    if (raw.version !== undefined && raw.version !== VERSION) errors.push(T('wavedit.rt.unsupported_version_version', 'Unsupported version {version}', { version: JSON.stringify(raw.version) }));
+    if (typeof raw.name !== 'string' || !NAME_RE.test(raw.name)) errors.push(T('wavedit.rt.file_name_must_be', 'File name must be 1-40 characters: lower case a-z, 0-9, _ or -, starting with a letter or digit'));
     else s.name = raw.name;
-    s.title = text(raw.title, LIMITS.title, 'Title', errors);
-    if (!s.title.trim()) errors.push('A title is required');
-    s.description = text(raw.description, LIMITS.description, 'Description', errors, { multiline: true });
+    s.title = text(raw.title, LIMITS.title, T('wavedit.rt.title', 'Title'), errors);
+    if (!s.title.trim()) errors.push(T('wavedit.rt.a_title_is_required', 'A title is required'));
+    s.description = text(raw.description, LIMITS.description, T('mods.rt.f_desc', 'Description'), errors, { multiline: true });
     // map
     const map = plain(raw.map) ? raw.map : {};
     s.map.tag = typeof map.tag === 'string' ? map.tag : '';
     s.map.file = typeof map.file === 'string' ? map.file : '';
-    if (s.map.tag && !TAG_RE.test(s.map.tag)) errors.push('Mission tag must be 3-8 characters, A-Z or 0-9, starting with a letter');
-    if (s.map.file && !MAP_RE.test(s.map.file)) errors.push('Map file must look like DD_Lev_02.udk');
-    if (!s.map.tag && !s.map.file) warnings.push('No map or mission chosen: the runner will apply the script to whatever level is loaded');
+    if (s.map.tag && !TAG_RE.test(s.map.tag)) errors.push(T('wavedit.rt.mission_tag_must_be', 'Mission tag must be 3-8 characters, A-Z or 0-9, starting with a letter'));
+    if (s.map.file && !MAP_RE.test(s.map.file)) errors.push(T('wavedit.rt.map_file_must_look', 'Map file must look like DD_Lev_02.udk'));
+    if (!s.map.tag && !s.map.file) warnings.push(T('wavedit.rt.no_map_or_mission', 'No map or mission chosen: the runner will apply the script to whatever level is loaded'));
     // curves
     const sc = plain(raw.scaling) ? raw.scaling : {};
     for (const k of Object.keys(CURVES)) s.scaling[k] = normCurve(k, sc[k], errors);
     // waves
     const rw = Array.isArray(raw.waves) ? raw.waves : null;
-    if (!rw) errors.push('Missing waves');
-    else if (rw.length < LIMITS.waves[0] || rw.length > LIMITS.waves[1]) errors.push(`A script needs ${LIMITS.waves[0]} to ${LIMITS.waves[1]} waves`);
+    if (!rw) errors.push(T('wavedit.rt.missing_waves', 'Missing waves'));
+    else if (rw.length < LIMITS.waves[0] || rw.length > LIMITS.waves[1]) errors.push(T('wavedit.rt.a_script_needs_v1', 'A script needs {v1} to {v2} waves', { v1: LIMITS.waves[0], v2: LIMITS.waves[1] }));
     s.waves = [];
     const total = rw ? Math.min(rw.length, LIMITS.waves[1]) : 0;
     const wstats = [];
     (rw || []).slice(0, LIMITS.waves[1]).forEach((r, i) => {
-      const where = `Wave ${i + 1}`;
-      if (!plain(r)) { errors.push(`${where}: bad wave`); return; }
+      const where = T('wavedit.rt.wave_v1', 'Wave {v1}', { v1: i + 1 });
+      if (!plain(r)) { errors.push(T('wavedit.rt.where_bad_wave', '{where}: bad wave', { where })); return; }
       const w = defaultWave();
       w.label = text(r.label, LIMITS.label, `${where} label`, errors);
-      if (r.bossWave !== undefined && typeof r.bossWave !== 'boolean') errors.push(`${where}: boss wave must be true or false`);
+      if (r.bossWave !== undefined && typeof r.bossWave !== 'boolean') errors.push(T('wavedit.rt.where_boss_wave_must', '{where}: boss wave must be true or false', { where }));
       w.bossWave = r.bossWave === true;
       w.buildSeconds = r.buildSeconds === null || r.buildSeconds === undefined || r.buildSeconds === '' ? null : num(r.buildSeconds, LIMITS.buildSeconds, `${where} build time`, errors, { dflt: null });
-      w.spawnDelay = round(num(r.spawnDelay, LIMITS.spawnDelay, `${where} first spawn delay`, errors, { dflt: 0 }), 2);
+      w.spawnDelay = round(num(r.spawnDelay, LIMITS.spawnDelay, T('wavedit.rt.where_first_spawn_delay', '{where} first spawn delay', { where }), errors, { dflt: 0 }), 2);
       const gs = Array.isArray(r.groups) ? r.groups : [];
-      if (!Array.isArray(r.groups)) errors.push(`${where}: missing groups`);
-      if (gs.length > LIMITS.groups) errors.push(`${where}: at most ${LIMITS.groups} groups`);
+      if (!Array.isArray(r.groups)) errors.push(T('wavedit.rt.where_missing_groups', '{where}: missing groups', { where }));
+      if (gs.length > LIMITS.groups) errors.push(T('wavedit.rt.where_at_most_groups', '{where}: at most {groups} groups', { where, groups: LIMITS.groups }));
       gs.slice(0, LIMITS.groups).forEach((g, j) => { const n = normGroup(g, `${where} group ${j + 1}`, errors, warnings); if (n) w.groups.push(n); });
-      if (!w.groups.length) warnings.push(`${where} has no enemies`);
+      if (!w.groups.length) warnings.push(T('wavedit.rt.where_has_no_enemies', '{where} has no enemies', { where }));
       const mult = {};
       for (const k of Object.keys(CURVES)) mult[k] = curveAt(k, s.scaling[k], i + 1, total);
       w.mult = mult;
@@ -211,8 +213,8 @@
         const base = (ENEMIES.find(e => e.id === g.enemy) || { threat: 3 }).threat;
         threat += n * base * mult.health * g.health * (g.boss ? 5 : 1);
       }
-      if (enemies > LIMITS.perWaveWarn) warnings.push(`${where} has ${enemies} enemies: it may slow the game down`);
-      if (w.bossWave && !w.groups.some(g => g.boss)) warnings.push(`${where} is flagged as a boss wave but no group is a boss`);
+      if (enemies > LIMITS.perWaveWarn) warnings.push(T('wavedit.rt.where_has_enemies_enemies', '{where} has {enemies} enemies: it may slow the game down', { where, enemies }));
+      if (w.bossWave && !w.groups.some(g => g.boss)) warnings.push(T('wavedit.rt.where_is_flagged_as', '{where} is flagged as a boss wave but no group is a boss', { where }));
       wstats.push({ wave: i + 1, enemies, threat: round(threat, 1), seconds: spawnSeconds(w, mult.count), byEnemy });
       s.waves.push(w);
     });

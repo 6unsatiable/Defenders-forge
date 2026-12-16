@@ -1,0 +1,34 @@
+title: "[Idea]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome here, and a conversation helps shape them. Have a look at the [roadmap](https://github.com/6unsatiable/Defenders-forge/blob/main/docs/roadmap.md) first: it lists what is planned, what is only an idea and what is not planned (anything that touches copy protection, the launcher or anti-cheat, for example, never will be).
+
+        A concrete, ready-to-work request belongs in the Feature request issue form instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation you are in, not only the feature.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+      description: Another mod, a manual step, a workaround.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you help?
+      options:
+        - label: I could test it in the game
+        - label: I could write or review the code
+        - label: I could write the documentation

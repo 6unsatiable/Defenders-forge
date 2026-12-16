@@ -1,0 +1,198 @@
+name: Release
+
+# Runs when a tag "v<version>" is pushed (the tag must match the VERSION file) or by hand (workflow_dispatch).
+# By hand it only builds and keeps the files as workflow artifacts, unless "publish" is ticked.
+# Steps are described in docs/releasing.md.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Create the GitHub Release too (the run must be on a tag, or give "tag" below)'
+        type: boolean
+        default: false
+      tag:
+        description: 'Tag to release, for example v0.7.1 (empty = the ref this run was started on)'
+        type: string
+        default: ''
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check version and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Work out the version and whether to publish
+        id: v
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          IN_PUBLISH: ${{ inputs.publish }}
+          IN_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]] || { echo "::error::bad VERSION file: $VERSION"; exit 1; }
+          TAG=""
+          PUBLISH=false
+          if [ "$EVENT" = push ]; then
+            TAG="$REF_NAME"; PUBLISH=true
+          elif [ "$IN_PUBLISH" = true ]; then
+            TAG="${IN_TAG:-}"
+            if [ -z "$TAG" ] && [ "$REF_TYPE" = tag ]; then TAG="$REF_NAME"; fi
+            [ -n "$TAG" ] || { echo "::error::publish needs a tag (start the run on a tag or fill in the tag input)"; exit 1; }
+            PUBLISH=true
+          fi
+          if [ "$PUBLISH" = true ] && [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::tag $TAG does not match the VERSION file (expected v$VERSION)"; exit 1
+          fi
+          if [ "$PUBLISH" = true ] && [ ! -f "RELEASE-NOTES-$VERSION.md" ] && ! grep -q "^## $VERSION" CHANGELOG.md; then
+            echo "::error::no RELEASE-NOTES-$VERSION.md and no '## $VERSION' section in CHANGELOG.md"; exit 1
+          fi
+          { echo "version=$VERSION"; echo "tag=$TAG"; echo "publish=$PUBLISH"; } >> "$GITHUB_OUTPUT"
+          echo "version $VERSION, tag '$TAG', publish $PUBLISH"
+
+      # These tests build their own fake game tree (no game files needed).
+      - name: Tests that need no game files
+        shell: bash
+        run: |
+          set -e
+          W="${RUNNER_TEMP}/forge-work"
+          node tests/docs-tests.js "$W/docs"
+          node tests/pack-tests.js "$W/pack"
+          node tests/workshop-tests.js "$W/workshop"
+          node tests/devtools-tests.js "$W/devtools"
+          node tests/dashboard-tests.js "$W/dashboard"
+      - run: node assets/check-links.js
+      - run: node scripts/check-workflows.js
+
+  build-windows:
+    name: Build Windows program
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The Windows program is the runner's official node.exe with the tool injected (postject comes from npm, scripts off).
+      - name: Build
+        run: node build-exe/build.js --ci --only win --cache "$env:RUNNER_TEMP\forge-build-tools"
+      - name: Smoke test (the program starts and prints its help)
+        run: dist\defenders-forge-win-x64.exe --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe-windows
+          path: dist/defenders-forge-win-x64.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  build-linux:
+    name: Build Linux program
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Downloads node-<same version>-linux-x64.tar.gz from nodejs.org, checks it against nodejs.org's SHASUMS256.txt.
+      - name: Build
+        run: node build-exe/build.js --ci --only linux --cache "$RUNNER_TEMP/forge-build-tools"
+      - name: Smoke test (the program starts and prints its help)
+        run: |
+          chmod +x dist/defenders-forge-linux-x64
+          dist/defenders-forge-linux-x64 --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe-linux
+          path: dist/defenders-forge-linux-x64
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    name: Zips, checksums and release notes
+    needs: [check, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: exe-*
+          path: ${{ runner.temp }}/exe
+          merge-multiple: true
+      - name: Put the programs where make-release.js expects them
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "${RUNNER_TEMP}/exe/defenders-forge-win-x64.exe" "${RUNNER_TEMP}/exe/defenders-forge-linux-x64" dist/
+      - name: Build the release files
+        shell: bash
+        run: node scripts/make-release.js --out "${RUNNER_TEMP}/release" --verify --require-exe
+      - name: Check SHA256SUMS
+        shell: bash
+        working-directory: ${{ runner.temp }}/release
+        run: sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Create the GitHub Release
+    needs: [check, package]
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release
+      - name: Create the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.check.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/release"
+          sha256sum -c SHA256SUMS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::release $TAG already exists; delete it first or bump the version (docs/releasing.md)"; exit 1
+          fi
+          PRE=""; case "$VERSION" in *-*) PRE="--prerelease";; esac
+          gh release create "$TAG" ./* \
+            --title "Defender's Forge $VERSION" --notes-file RELEASE-NOTES.md --target "$SHA" $PRE

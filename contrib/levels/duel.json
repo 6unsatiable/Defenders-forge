@@ -1,0 +1,76 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "Duelling Circle",
+ "id": "FG_Duel",
+ "objective": "A tiny ring and no room to run. Fight!",
+ "waves": {
+  "final": 8,
+  "FirstWaveBuildTime": 45,
+  "EnemyNumMultiplier": 0.6,
+  "GlobalTreasureChestNum": 2
+ },
+ "rooms": [
+  {
+   "center": [
+    0,
+    0
+   ],
+   "size": [
+    1280,
+    1280
+   ],
+   "material": "floor"
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   -320,
+   64
+  ],
+  "yaw": 0
+ },
+ "crystal": {
+  "pos": [
+   320,
+   64
+  ]
+ },
+ "forge": {
+  "pos": [
+   64,
+   448
+  ]
+ },
+ "chest": {
+  "pos": [
+   64,
+   -320
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    -512,
+    -512
+   ]
+  },
+  {
+   "pos": [
+    -512,
+    576
+   ]
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    -64,
+    64
+   ],
+   "scale": 0.3,
+   "material": "wood"
+  }
+ ]
+}

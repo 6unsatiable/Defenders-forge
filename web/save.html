@@ -3,33 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — My items</title>
+<title data-i18n="save.defender_s_forge_my">Defender's Forge — My items</title>
 <link rel="stylesheet" href="style.css">
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>My Items</b><small id="file">Your save file</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="save.my_items">My Items</b><small id="file" data-i18n="builds.your_save_file">Your save file</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill">Loading…</span>
-  <button id="syncBtn" class="ghost" title="Keep the 32-bit and 64-bit hero saves the same">Sync 32/64-bit</button>
-  <button id="reload" class="ghost">Reload</button>
-  <button id="undo" class="ghost">Undo last save</button>
-  <button id="save" class="primary" disabled>Write to save</button>
+  <button id="syncBtn" class="ghost" title="Keep the 32-bit and 64-bit hero saves the same" data-i18n="save.sync_32_64_bit" data-i18n-attr="title:save.keep_the_32_bit">Sync 32/64-bit</button>
+  <button id="reload" class="ghost" data-i18n="builds.reload">Reload</button>
+  <button id="undo" class="ghost" data-i18n="save.undo_last_save">Undo last save</button>
+  <button id="save" class="primary" disabled data-i18n="save.write_to_save">Write to save</button>
 </header>
 <main class="two">
   <aside id="library">
-    <button id="giveBtn" class="primary">+ Give me an item</button>
+    <button id="giveBtn" class="primary" data-i18n="save.give_me_an_item">+ Give me an item</button>
     <div id="list"></div>
   </aside>
-  <section id="editor"><div class="empty">Pick a hero or item</div></section>
+  <section id="editor"><div class="empty" data-i18n="save.pick_a_hero_or">Pick a hero or item</div></section>
 </main>
 <dialog id="give">
-  <h3>Give an item</h3>
-  <div class="note">A new item for your item box. The game's default items are not changed.</div>
-  <input id="giveSearch" type="search" placeholder="Search weapons, pets, armor…">
+  <h3 data-i18n="save.give_an_item">Give an item</h3>
+  <div class="note" data-i18n="save.a_new_item_for">A new item for your item box. The game's default items are not changed.</div>
+  <input id="giveSearch" type="search" placeholder="Search weapons, pets, armor…" data-i18n-attr="placeholder:save.search_weapons_pets_armor">
   <div id="giveList"></div>
-  <div class="presets"><button id="giveClose">Close</button></div>
+  <div class="presets"><button id="giveClose" data-i18n="save.close">Close</button></div>
 </dialog>
 <dialog id="sync"></dialog>
 <div id="toast"></div>

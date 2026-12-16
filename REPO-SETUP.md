@@ -7,7 +7,7 @@ One-time settings that make the GitHub front page look right, and the steps for 
 **Description** (paste exactly, 160 characters or fewer):
 
 ```
-Mod tool, Lua loader and 47 mods for Dungeon Defenders. Edit items and heroes, script the game, play co-op. Unofficial fan project, MIT.
+Mod tool, Lua loader and 61 mods for Dungeon Defenders. Edit items and heroes, script the game, play co-op. Unofficial fan project, MIT.
 ```
 
 **Website:** leave empty until GitHub Pages is on (section 4), then use the Pages address.

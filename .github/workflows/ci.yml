@@ -5,6 +5,15 @@ on:
     branches: [main, master]
   pull_request:
 
+# a newer push to the same branch or pull request cancels the older run
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# least privilege: the jobs only read the repository
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -12,11 +21,20 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      # The project's linter (tools/lint.js) is optional: it runs as soon as the file exists.
+      - name: Lint
+        if: ${{ hashFiles('tools/lint.js') != '' }}
+        run: node tools/lint.js
+
+      - name: GitHub workflow files are well formed
+        run: node scripts/check-workflows.js
 
       # These tests build their own fake game tree (no game files needed), so they run anywhere.
       - name: Tests that need no game files
@@ -36,6 +54,9 @@ jobs:
       - name: Release script builds (dry run into a temp dir)
         shell: bash
         run: node scripts/make-release.js --out "${RUNNER_TEMP}/forge-release" --verify
+
+      - name: Executable build plan is valid (dry run, nothing is downloaded)
+        run: node build-exe/build.js --ci --dry-run
 
       - name: Documentation builds and links are valid
         run: node docs/build-docs.js --check --out "${{ runner.temp }}/docs-site"

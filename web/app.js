@@ -1,5 +1,6 @@
 'use strict';
 const $ = s => document.querySelector(s);
+const T = (k, d, v) => Forge.t(k, d, v);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
@@ -59,7 +60,7 @@ function toast(msg, bad) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 7000 : 3500);
 }
 function ask(message, title, label, danger) {
-  if (window.Forge && Forge.confirm) return Forge.confirm({ title: title || 'Are you sure?', message, confirmLabel: label || 'Continue', danger: !!danger });
+  if (window.Forge && Forge.confirm) return Forge.confirm({ title: title || T('ui.sure', 'Are you sure?'), message, confirmLabel: label || T('ui.continue', 'Continue'), danger: !!danger });
   return Promise.resolve(confirm(message));
 }
 function whenUI(cb) {
@@ -80,15 +81,15 @@ async function api(url, body) {
 
 function liveReport(r, quiet) {
   if (!r) return;
-  if (r.error) return toast('Live: ' + r.error, true);
+  if (r.error) return toast(T('items.rt.live_error', 'Live: {msg}', { msg: r.error }), true);
   if (r.skipped.length) {
     const first = r.skipped[0];
-    return toast(`Live: ${r.done.length} sent, ${r.skipped.length} could not be (${first.property}: ${first.reason})`, true);
+    return toast(T('items.rt.live_partial', 'Live: {sent} sent, {skipped} could not be ({property}: {reason})', { sent: r.done.length, skipped: r.skipped.length, property: first.property, reason: first.reason }), true);
   }
-  if (r.done.length && !quiet) toast(`Live: ${r.done.length} change${r.done.length > 1 ? 's' : ''} sent to the game`);
+  if (r.done.length && !quiet) toast(T('items.rt.live_sent', 'Live: {n, plural, one {# change} other {# changes}} sent to the game', { n: r.done.length }));
 }
 function setStatus(s) {
-  $('#liveBtn').textContent = 'Live: ' + (s.live ? 'on' : 'off');
+  $('#liveBtn').textContent = s.live ? T('items.rt.live_on', 'Live: on') : T('items.rt.live_off', 'Live: off');
   $('#liveBtn').classList.toggle('on', !!s.live);
   liveReport(s.liveResult, true);
   edited = new Set(s.edited); installed = s.installed;
@@ -103,7 +104,7 @@ function renderList() {
   const q = $('#search').value.trim().toLowerCase();
   const shown = items.filter(i => (cat === 'all' || (cat === 'modded' ? edited.has(i.path) : i.category === cat)) &&
     (!q || (i.name + ' ' + i.path).toLowerCase().includes(q)));
-  $('#list').replaceChildren(...(shown.length ? [] : [emptyState({ icon: 'search', compact: true, title: cat === 'modded' && !q ? 'No edits yet' : 'No items match', text: cat === 'modded' && !q ? 'Items you change show up here.' : 'Try a different word, or show all categories.', actions: [{ label: 'Clear search and filters', onClick: () => { $('#search').value = ''; cat = 'all'; renderList(); $('#search').focus(); } }] })]), ...shown.map(i => {
+  $('#list').replaceChildren(...(shown.length ? [] : [emptyState({ icon: 'search', compact: true, title: cat === 'modded' && !q ? T('items.rt.no_edits', 'No edits yet') : T('items.rt.no_match', 'No items match'), text: cat === 'modded' && !q ? T('items.rt.no_edits_text', 'Items you change show up here.') : T('items.rt.no_match_text', 'Try a different word, or show all categories.'), actions: [{ label: T('items.rt.clear_filters', 'Clear search and filters'), onClick: () => { $('#search').value = ''; cat = 'all'; renderList(); $('#search').focus(); } }] })]), ...shown.map(i => {
     const row = el('div', { className: 'row' + (current === i.ref ? ' sel' : ''), onclick: () => select(i.ref) },
       el('img', { loading: 'lazy', src: i.hasIcon ? '/api/icon?ref=' + i.ref : 'data:,', alt: '' }),
       el('div', { className: 't' }, el('div', { textContent: i.name }), el('small', { textContent: i.path.split('.').pop(), title: i.path })),
@@ -138,8 +139,8 @@ async function loadMesh(force) {
   updateViewer();
   if (key === meshKey && !force) return;
   meshKey = key;
-  if (!m) { viewer.load(null); $('#viewMsg').textContent = 'This item has no 3D model — see its icon below'; return; }
-  $('#viewMsg').textContent = 'Loading model…';
+  if (!m) { viewer.load(null); $('#viewMsg').textContent = T('items.rt.no_model', 'This item has no 3D model — see its icon below'); return; }
+  $('#viewMsg').textContent = T('items.rt.loading_model', 'Loading model…');
   try {
     const mesh = await api(`/api/mesh?ref=${m.ref}&mats=${m.materials.join()}`);
     if (key !== meshKey) return;
@@ -638,7 +639,7 @@ function renderForm() {
   const missing = obj.addable.filter(s => !prop(obj, s.name));
   const add = () => {
     const spec = missing.find(s => s.name === addInput.value);
-    if (!spec) return toast('Pick a property from the suggestions', true);
+    if (!spec) return toast(T('items.rt.pick_property', 'Pick a property from the suggestions'), true);
     const p = placeholder(spec);
     openState['All properties'] = true;
     change(obj, [[spec.name, 0]], p.value, { rerender: true });
@@ -687,18 +688,18 @@ async function action(button, fn) {
   button.disabled = false;
 }
 $('#install').onclick = e => action(e.target, async () => {
-  const writing = toast('Writing the game files…', 'info');
+  const writing = toast(T('items.rt.writing', 'Writing the game files…'), 'info');
   try { setStatus(await api('/api/install', {})); } finally { if (writing && writing.close) writing.close(); }
-  toast('Applied. Start the game to see your changes.');
+  toast(T('items.rt.applied', 'Applied. Start the game to see your changes.'));
 });
 $('#restore').onclick = e => action(e.target, async () => {
-  if (!(await ask('The shipped game files are put back. Your edits stay saved in the tool, so you can apply them again.', 'Restore the original game?', 'Restore original', true))) return;
+  if (!(await ask(T('items.rt.restore_msg', 'The shipped game files are put back. Your edits stay saved in the tool, so you can apply them again.'), T('missions.rt.restore_title', 'Restore the original game?'), T('missions.rt.restore_label', 'Restore original'), true))) return;
   setStatus(await api('/api/restore', {}));
-  toast('Original game files restored. Your edits are still saved here.');
+  toast(T('items.rt.restored', 'Original game files restored. Your edits are still saved here.'));
 });
 $('#revertAll').onclick = e => action(e.target, async () => {
   cancel();
-  if (edited.size && !(await ask('Every edit you made is dropped. The game files change only when you press Apply to game or Restore original game.', 'Discard every edit?', 'Discard edits', true))) return;
+  if (edited.size && !(await ask(T('items.rt.discard_msg', 'Every edit you made is dropped. The game files change only when you press Apply to game or Restore original game.'), T('items.rt.discard_title', 'Discard every edit?'), T('items.rt.discard_label', 'Discard edits'), true))) return;
   setStatus(await api('/api/revert', { all: true }));
   renderList(); if (current) select(current);
 });
@@ -721,19 +722,19 @@ async function showRules() {
 $('#rulesBtn').onclick = () => showRules().catch(e => toast(e.message, true));
 $('#liveBtn').onclick = e => action(e.target, async () => {
   const on = !e.target.classList.contains('on');
-  if (on) toast('Looking for the running game…');
+  if (on) toast(T('items.rt.looking', 'Looking for the running game…'));
   const s = await api('/api/live', { on });
   setStatus(s);
-  if (s.live && !s.liveResult.skipped.length) toast('Live editing is on. Changes go straight into the game.');
+  if (s.live && !s.liveResult.skipped.length) toast(T('items.rt.live_on_toast', 'Live editing is on. Changes go straight into the game.'));
 });
 $('#importBtn').onclick = () => $('#importFile').click();
 $('#importFile').onchange = e => action($('#importBtn'), async () => {
   const file = e.target.files[0];
   e.target.value = '';
-  if (!file || (edited.size && !(await ask('The mod file replaces the edits you have now. Export first if you want to keep them.', 'Replace your current edits?', 'Replace edits', true)))) return;
+  if (!file || (edited.size && !(await ask(T('items.rt.import_msg', 'The mod file replaces the edits you have now. Export first if you want to keep them.'), T('items.rt.import_title', 'Replace your current edits?'), T('items.rt.import_label', 'Replace edits'), true)))) return;
   setStatus(await api('/api/import', JSON.parse(await file.text())));
   renderList(); if (current) select(current);
-  toast('Mod loaded');
+  toast(T('items.rt.mod_loaded', 'Mod loaded'));
 });
 for (const id of ['spin', 'tint', 'wire']) $('#' + id).onclick = e => {
   viewer.opts[id] = !viewer.opts[id];

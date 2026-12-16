@@ -1,0 +1,117 @@
+{
+ "format": 1,
+ "status": "played in the game for one wave (docs/feature-matrix.md)",
+ "note": "Levels are built with tools/mapgen-cli.js or tools/build-contrib.js; the .upk files are never committed. Install a built .upk in CookedPCConsole BEFORE the game starts, then use the command.",
+ "levels": [
+  {
+   "id": "FG_Archipelago",
+   "file": "DD_FG_Archipelago",
+   "name": "Archipelago",
+   "json": "levels/archipelago.json",
+   "cells": 490,
+   "spawns": 4,
+   "waves": 12,
+   "command": "map DD_FG_Archipelago",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_Duel",
+   "file": "DD_FG_Duel",
+   "name": "Duelling Circle",
+   "json": "levels/duel.json",
+   "cells": 100,
+   "spawns": 2,
+   "waves": 8,
+   "command": "map DD_FG_Duel",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_FourRoads",
+   "file": "DD_FG_FourRoads",
+   "name": "Four Roads",
+   "json": "levels/fourroads.json",
+   "cells": 400,
+   "spawns": 4,
+   "waves": 10,
+   "command": "map DD_FG_FourRoads",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_Gauntlet",
+   "file": "DD_FG_Gauntlet",
+   "name": "The Gauntlet",
+   "json": "levels/gauntlet.json",
+   "cells": 467,
+   "spawns": 1,
+   "waves": 14,
+   "command": "map DD_FG_Gauntlet",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_Infinity",
+   "file": "DD_FG_Infinity",
+   "name": "Figure Eight",
+   "json": "levels/infinity.json",
+   "cells": 516,
+   "spawns": 2,
+   "waves": 10,
+   "command": "map DD_FG_Infinity",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_Labyrinth",
+   "file": "DD_FG_Labyrinth",
+   "name": "Stone Labyrinth",
+   "json": "levels/labyrinth.json",
+   "cells": 606,
+   "spawns": 2,
+   "waves": 10,
+   "command": "map DD_FG_Labyrinth",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_OpenField",
+   "file": "DD_FG_OpenField",
+   "name": "Open Field",
+   "json": "levels/openfield.json",
+   "cells": 576,
+   "spawns": 4,
+   "waves": 10,
+   "command": "map DD_FG_OpenField",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_Pit",
+   "file": "DD_FG_Pit",
+   "name": "Champions Pit",
+   "json": "levels/pit.json",
+   "cells": 996,
+   "spawns": 2,
+   "waves": 15,
+   "command": "map DD_FG_Pit",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_Ring",
+   "file": "DD_FG_Ring",
+   "name": "The Ring",
+   "json": "levels/ring.json",
+   "cells": 448,
+   "spawns": 4,
+   "waves": 12,
+   "command": "map DD_FG_Ring",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  },
+  {
+   "id": "FG_Snail",
+   "file": "DD_FG_Snail",
+   "name": "Snail Shell",
+   "json": "levels/snail.json",
+   "cells": 472,
+   "spawns": 2,
+   "waves": 12,
+   "command": "map DD_FG_Snail",
+   "status": "played in the game for one wave (docs/feature-matrix.md)"
+  }
+ ]
+}

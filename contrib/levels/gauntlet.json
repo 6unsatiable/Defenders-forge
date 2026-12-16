@@ -1,0 +1,170 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "The Gauntlet",
+ "id": "FG_Gauntlet",
+ "objective": "One long road, three killing rooms. Make every tower count!",
+ "waves": {
+  "final": 14,
+  "FirstWaveBuildTime": 60,
+  "EnemyNumMultiplier": 1.1,
+  "WaveIntervalMultiplier": 0.9
+ },
+ "rooms": [
+  {
+   "center": [
+    -4096,
+    0
+   ],
+   "size": [
+    768,
+    768
+   ]
+  },
+  {
+   "center": [
+    -2432,
+    0
+   ],
+   "size": [
+    1024,
+    1280
+   ]
+  },
+  {
+   "center": [
+    -256,
+    0
+   ],
+   "size": [
+    1280,
+    1280
+   ]
+  },
+  {
+   "center": [
+    2048,
+    0
+   ],
+   "size": [
+    1280,
+    1280
+   ]
+  },
+  {
+   "center": [
+    4096,
+    0
+   ],
+   "size": [
+    1024,
+    1024
+   ]
+  }
+ ],
+ "lanes": [
+  {
+   "id": "road",
+   "width": 384,
+   "path": [
+    [
+     -4096,
+     64
+    ],
+    [
+     4096,
+     64
+    ]
+   ]
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   3584,
+   64
+  ],
+  "yaw": 180
+ },
+ "crystal": {
+  "pos": [
+   4288,
+   64
+  ]
+ },
+ "forge": {
+  "pos": [
+   3776,
+   320
+  ]
+ },
+ "chest": {
+  "pos": [
+   3776,
+   -192
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    -4160,
+    64
+   ]
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    -2432,
+    448
+   ],
+   "scale": 0.4,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -2432,
+    -320
+   ],
+   "scale": 0.4,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -256,
+    448
+   ],
+   "scale": 0.4,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -256,
+    -320
+   ],
+   "scale": 0.4,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    2048,
+    448
+   ],
+   "scale": 0.4,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    2048,
+    -320
+   ],
+   "scale": 0.4,
+   "material": "wood"
+  }
+ ]
+}

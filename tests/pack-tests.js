@@ -20,11 +20,19 @@ const r = zipRead(z); ok(r.length === 3 && r[0].data.toString() === 'hello hello
 ok(crc32(Buffer.from('123456789')) === 0xCBF43926, 'crc32 check value');
 const bad = Buffer.from(z); bad[40] ^= 0xFF; throws(() => zipRead(bad), /damaged|checksum|too|not/i, 'corrupt zip refused');
 throws(() => zipRead(Buffer.from('not a zip at all')), /not a mod package/, 'non-zip refused');
-throws(() => zipRead(zipWrite(Array.from({ length: 61 }, (_, i) => ({ name: 'f' + i, data: Buffer.from('x') })))), /too many/, 'entry cap');
+throws(() => zipRead(zipWrite(Array.from({ length: 202 }, (_, i) => ({ name: 'f' + i, data: Buffer.from('x') })))), /too many/, 'entry cap');
 throws(() => zipRead(zipWrite([{ name: 'big', data: Buffer.alloc(300 * 1024, 65) }])), /too large/, 'file cap');
 // bomb: header says small, data inflates big
 { const big = zlib.deflateRawSync(Buffer.alloc(5 * 1024 * 1024)); const lh = zipWrite([{ name: 'x', data: Buffer.from('y') }]);
   ok(typeof lh.length === 'number' && big.length < 10000, 'bomb setup'); }
+
+// a package may hold many mods: the starter package has more than the old limit of 60
+{ const many = Array.from({ length: 70 }, (_, i) => 'bulk' + i);
+  for (const n of many) put(n, '-- ' + n + '\nforge.log("x")\n');
+  const e = packs.export({ id: 'bulk', name: 'Bulk', version: '1', mods: many });
+  ok(packs.inspect({ data: e.data }).mods.length === 70, '70 mods export and read back');
+  throws(() => packs.export({ id: 'bulk', name: 'Bulk', version: '1', mods: Array.from({ length: 201 }, (_, i) => 'bulk' + (i % 70)) }), /safe names/, 'more than 200 mods refused');
+  for (const n of many) fs.rmSync(path.join(MODS, n + '.lua')); }
 
 // helpers
 ok(JSON.stringify(hookTargets('forge.hook("A.B", f) forge.after( \'C.D\', g)')) === '["A.B","C.D"]', 'hook targets');

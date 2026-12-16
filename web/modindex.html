@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Mod index</title>
+<title data-i18n="modindex.defender_s_forge_mod">Defender's Forge — Mod index</title>
 <link rel="stylesheet" href="style.css">
 <style>
 [hidden]{display:none!important}
@@ -39,56 +39,57 @@ dialog p{margin:6px 0}.presets{display:flex;gap:8px;justify-content:flex-end;mar
 .sticky{position:sticky;bottom:0;background:linear-gradient(180deg,#0c0d1200,#0c0d12 30%);padding:12px 0 2px}
 @media(max-width:760px){main.mi{padding:10px}.fld{grid-template-columns:minmax(0,1fr) 24px}.fld>label{grid-column:1/-1}.fld>input,.fld>select{grid-column:1}.tool input[type=search]{width:100%}}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Mod index</b><small>Package index site, tool updates (online parts are opt-in)</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="nav.modindex.t">Mod index</b><small data-i18n="modindex.package_index_site_tool">Package index site, tool updates (online parts are opt-in)</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill">Loading…</span>
 </header>
 <main class="mi">
   <div class="tabs" id="tabs">
-    <button data-tab="index">Packages</button><button data-tab="site">Static site</button><button data-tab="update">Tool updates</button><button data-tab="online">Online settings</button>
+    <button data-tab="index" data-i18n="workshop.packages">Packages</button><button data-tab="site" data-i18n="modindex.static_site">Static site</button><button data-tab="update" data-i18n="modindex.tool_updates">Tool updates</button><button data-tab="online" data-i18n="modindex.online_settings">Online settings</button>
   </div>
 
   <section id="tab-index">
-    <div class="banner off" id="offBanner">Offline: this page reads only files on this computer. Nothing is downloaded unless you switch it on in Online settings and press a button.</div>
-    <div class="tool"><input id="q" type="search" placeholder="Search name, author, tag, mod…" autocomplete="off"><span id="count" class="note"></span>
-      <button id="refreshRemote" title="Downloads one small index.json from the address in Online settings">Refresh remote index</button></div>
+    <div class="banner off" id="offBanner" data-i18n="modindex.offline_this_page_reads">Offline: this page reads only files on this computer. Nothing is downloaded unless you switch it on in Online settings and press a button.</div>
+    <div class="tool"><input id="q" type="search" placeholder="Search name, author, tag, mod…" autocomplete="off" data-i18n-attr="placeholder:workshop.search_name_author_tag"><span id="count" class="note"></span>
+      <button id="refreshRemote" title="Downloads one small index.json from the address in Online settings" data-i18n="modindex.refresh_remote_index" data-i18n-attr="title:modindex.downloads_one_small_index">Refresh remote index</button></div>
     <div id="cards" class="grid"></div>
     <div id="problems" class="note"></div>
-    <h3 id="remoteTitle" style="margin:18px 0 6px;font:700 16px Georgia,serif;color:var(--gold)" hidden>Remote index (cached)</h3>
+    <h3 id="remoteTitle" style="margin:18px 0 6px;font:700 16px Georgia,serif;color:var(--gold)" hidden data-i18n="modindex.remote_index_cached">Remote index (cached)</h3>
     <div id="remote" class="grid"></div>
   </section>
 
   <section id="tab-site" hidden>
     <div class="panel">
-      <h3>Static index site</h3>
-      <p class="note">Builds a plain HTML site (front page, one page per package, packages.json, mods.json, and the .forgemod files) that you can publish with GitHub Pages: put it in the repository and choose the <code>docs</code> folder as the Pages source; it appears under <code>/site-index/</code>. Same as <code>node scripts/build-index.js</code>.</p>
+      <h3 data-i18n="modindex.static_index_site">Static index site</h3>
+      <p class="note" data-i18n="modindex.builds_a_plain_html" data-i18n-html>Builds a plain HTML site (front page, one page per package, packages.json, mods.json, and the .forgemod files) that you can publish with GitHub Pages: put it in the repository and choose the <code>docs</code> folder as the Pages source; it appears under <code>/site-index/</code>. Same as <code>node scripts/build-index.js</code>.</p>
       <div id="siteForm"></div>
-      <div class="tool"><button id="generate" class="primary">Generate site</button><span id="siteInfo" class="note"></span></div>
+      <div class="tool"><button id="generate" class="primary" data-i18n="modindex.generate_site">Generate site</button><span id="siteInfo" class="note"></span></div>
     </div>
   </section>
 
   <section id="tab-update" hidden>
     <div class="banner" id="updBanner"></div>
     <div class="panel">
-      <h3>Tool version</h3>
-      <div class="tool"><span>Installed: <b id="curVer">?</b></span><button id="checkNow" class="primary">Check now</button><span id="checkInfo" class="note"></span></div>
+      <h3 data-i18n="modindex.tool_version">Tool version</h3>
+      <div class="tool"><span><span data-i18n="modindex.installed">Installed:</span> <b id="curVer">?</b></span><button id="checkNow" class="primary" data-i18n="builds.rt.check_now">Check now</button><span id="checkInfo" class="note"></span></div>
       <div id="release"></div>
     </div>
     <div class="panel">
-      <h3>Downloaded files</h3>
-      <p class="note">Downloads are saved to <code id="updFolder"></code> and checked against the published sha256. They are never installed or run by the tool: close the tool, then unpack or replace it yourself.</p>
-      <div class="scrollx" style="overflow-x:auto"><table class="dl"><thead><tr><th>File</th><th>Status</th><th>sha256</th><th></th></tr></thead><tbody id="dlRows"></tbody></table></div>
+      <h3 data-i18n="modindex.downloaded_files">Downloaded files</h3>
+      <p class="note"><span data-i18n="modindex.downloads_are_saved_to">Downloads are saved to</span> <code id="updFolder"></code> <span data-i18n="modindex.and_checked_against_the">and checked against the published sha256. They are never installed or run by the tool: close the tool, then unpack or replace it yourself.</span></p>
+      <div class="scrollx" style="overflow-x:auto"><table class="dl"><thead><tr><th data-i18n="settings.rt.file">File</th><th data-i18n="modindex.status">Status</th><th data-i18n="modindex.sha256">sha256</th><th></th></tr></thead><tbody id="dlRows"></tbody></table></div>
     </div>
   </section>
 
   <section id="tab-online" hidden>
     <div class="banner" id="onBanner"></div>
     <div id="onForm"></div>
-    <div class="sticky"><button id="sSave" class="primary">Save settings</button> <button id="sReset">Reset all to defaults</button> <span class="note" id="sInfo"></span></div>
+    <div class="sticky"><button id="sSave" class="primary" data-i18n="history.rt.save_settings">Save settings</button> <button id="sReset" data-i18n="modindex.reset_all_to_defaults">Reset all to defaults</button> <span class="note" id="sInfo"></span></div>
   </section>
 </main>
 <dialog id="ask"></dialog>

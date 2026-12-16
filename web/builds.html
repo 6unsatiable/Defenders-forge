@@ -3,30 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Builds</title>
+<title data-i18n="builds.defender_s_forge_builds">Defender's Forge — Builds</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="builds.css">
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Hero Builds</b><small id="file">Your save file</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="builds.hero_builds">Hero Builds</b><small id="file" data-i18n="builds.your_save_file">Your save file</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status">Loading…</span>
-  <button id="reload" class="ghost">Reload</button>
-  <button id="undo" class="ghost" title="Put back the save as it was before the last write">Undo last save write</button>
+  <button id="reload" class="ghost" data-i18n="builds.reload">Reload</button>
+  <button id="undo" class="ghost" title="Put back the save as it was before the last write" data-i18n="builds.undo_last_save_write" data-i18n-attr="title:builds.put_back_the_save">Undo last save write</button>
 </header>
 <main class="two builds">
   <aside id="library">
-    <input id="filter" type="search" placeholder="Filter library by name or tag…" autocomplete="off">
-    <div id="list" aria-live="polite"><div class="note">Loading your save…</div></div>
+    <input id="filter" type="search" placeholder="Filter library by name or tag…" autocomplete="off" data-i18n-attr="placeholder:builds.filter_library_by_name">
+    <div id="list" aria-live="polite"><div class="note" data-i18n="builds.loading_your_save">Loading your save…</div></div>
   </aside>
   <section id="editor">
     <div class="tabs" id="tabs">
-      <button data-tab="overview" class="on">Selected</button>
-      <button data-tab="import">Import</button>
-      <button data-tab="compare">Compare</button>
-      <button data-tab="health">Save health</button>
+      <button data-tab="overview" class="on" data-i18n="builds.selected">Selected</button>
+      <button data-tab="import" data-i18n="items.import">Import</button>
+      <button data-tab="compare" data-i18n="builds.compare">Compare</button>
+      <button data-tab="health" data-i18n="builds.save_health">Save health</button>
     </div>
     <div id="panel" aria-live="polite"></div>
   </section>

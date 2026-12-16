@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Style guide</title>
+<title data-i18n="styleguide.defender_s_forge_style">Defender's Forge — Style guide</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ui.css">
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Style guide</b><small>The design system, live</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="nav.styleguide.t">Style guide</b><small data-i18n="styleguide.the_design_system_live">The design system, live</small></div></div>
   <div class="spacer"></div>
-  <button type="button" class="ghost" id="sgHelp">Keyboard shortcuts</button>
-  <button type="button" class="primary" id="sgPalette">Command palette</button>
+  <button type="button" class="ghost" id="sgHelp" data-i18n="ui.shortcuts">Keyboard shortcuts</button>
+  <button type="button" class="primary" id="sgPalette" data-i18n="ui.palette">Command palette</button>
 </header>
 <main class="ui-page" id="main">
 <div class="ui-wrap">
@@ -21,188 +22,188 @@
   <div class="ui-hero">
     <span id="sgMark" aria-hidden="true"></span>
     <div>
-      <div class="ui-eyebrow">Design system</div>
-      <h1 class="ui-h1">Dark navy, forged gold</h1>
-      <p class="ui-lead">Every page of Defender's Forge is built from the parts on this page. Each part is real and live: click, tab and type in them. The full rules are in <code class="ui-code">docs/design-system.md</code>.</p>
+      <div class="ui-eyebrow" data-i18n="styleguide.design_system">Design system</div>
+      <h1 class="ui-h1" data-i18n="styleguide.dark_navy_forged_gold">Dark navy, forged gold</h1>
+      <p class="ui-lead" data-i18n="styleguide.every_page_html" data-i18n-html>Every page of Defender's Forge is built from the parts on this page. Each part is real and live: click, tab and type in them. The full rules are in <code>docs/design-system.md</code>.</p>
     </div>
   </div>
 
-  <nav class="ui-row ui-section" aria-label="On this page" id="sgToc"></nav>
+  <nav class="ui-row ui-section" aria-label="On this page" id="sgToc" data-i18n-attr="aria-label:docs.on_this_page"></nav>
 
-  <section class="ui-section" id="colors"><h2>Colour</h2>
-    <p class="ui-muted">Tokens live in <code class="ui-code">style.css</code> as CSS variables. Never type a hex value into a page: use the variable so a later theme change reaches everything.</p>
+  <section class="ui-section" id="colors"><h2 data-i18n="styleguide.colour">Colour</h2>
+    <p class="ui-muted" data-i18n="styleguide.tokens_live_html" data-i18n-html>Tokens live in <code>style.css</code> as CSS variables. Never type a hex value into a page: use the variable so a later theme change reaches everything.</p>
     <div class="ui-grid" id="sgSwatches" style="margin-top:12px"></div>
-    <div class="ui-table-wrap" style="margin-top:16px"><table class="ui-table" id="sgContrast"><caption>Text contrast (WCAG 2.1 AA needs 4.5 : 1 for normal text, 3 : 1 for large text and controls). Measured live from the tokens.</caption>
-      <thead><tr><th>Text</th><th>On</th><th class="num">Ratio</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+    <div class="ui-table-wrap" style="margin-top:16px"><table class="ui-table" id="sgContrast"><caption data-i18n="styleguide.text_contrast_wcag_2">Text contrast (WCAG 2.1 AA needs 4.5 : 1 for normal text, 3 : 1 for large text and controls). Measured live from the tokens.</caption>
+      <thead><tr><th data-i18n="play.rt.text">Text</th><th>On</th><th class="num" data-i18n="styleguide.ratio">Ratio</th><th data-i18n="styleguide.result">Result</th></tr></thead><tbody></tbody></table></div>
   </section>
 
-  <section class="ui-section" id="type"><h2>Type</h2>
+  <section class="ui-section" id="type"><h2 data-i18n="styleguide.type">Type</h2>
     <div class="ui-demo">
-      <div class="ui-h1">Heading one, display serif</div>
-      <div class="ui-h2">Heading two</div>
-      <div class="ui-h3">Heading three</div>
-      <p style="font-size:var(--fs-lg)">Large body text, 15 px. The UI font is the system font of the reader's computer (Segoe UI on Windows), so it is always crisp and costs nothing to load.</p>
-      <p>Body text, 13 px. Used for almost everything in the editors. <span class="ui-muted">Secondary text uses the dim colour.</span> <span class="ui-faint">Hints use the faint colour.</span></p>
-      <p style="font-size:var(--fs-sm)">Small text, 12 px, for notes and table headers. <code class="ui-code">Monospace</code> is for code, ids and file names.</p>
-      <p class="ui-eyebrow">Eyebrow label, 11 px caps</p>
+      <div class="ui-h1" data-i18n="styleguide.heading_one_display_serif">Heading one, display serif</div>
+      <div class="ui-h2" data-i18n="styleguide.heading_two">Heading two</div>
+      <div class="ui-h3" data-i18n="styleguide.heading_three">Heading three</div>
+      <p style="font-size:var(--fs-lg)" data-i18n="styleguide.large_body_text_15">Large body text, 15 px. The UI font is the system font of the reader's computer (Segoe UI on Windows), so it is always crisp and costs nothing to load.</p>
+      <p><span data-i18n="styleguide.body_text_13_px">Body text, 13 px. Used for almost everything in the editors.</span> <span class="ui-muted" data-i18n="styleguide.secondary_text_uses_the">Secondary text uses the dim colour.</span> <span class="ui-faint" data-i18n="styleguide.hints_use_the_faint">Hints use the faint colour.</span></p>
+      <p style="font-size:var(--fs-sm)" data-i18n="styleguide.small_text_html" data-i18n-html>Small text, 12 px, for notes and table headers. <code>Monospace</code> is for code, ids and file names.</p>
+      <p class="ui-eyebrow" data-i18n="styleguide.eyebrow_label_11_px">Eyebrow label, 11 px caps</p>
     </div>
   </section>
 
-  <section class="ui-section" id="space"><h2>Space, radius, shadow</h2>
-    <div class="ui-demo ui-row" id="sgSpace" aria-label="Spacing scale"></div>
+  <section class="ui-section" id="space"><h2 data-i18n="styleguide.space_radius_shadow">Space, radius, shadow</h2>
+    <div class="ui-demo ui-row" id="sgSpace" aria-label="Spacing scale" data-i18n-attr="aria-label:styleguide.spacing_scale"></div>
     <div class="ui-demo ui-row">
-      <div class="ui-card" style="width:130px;border-radius:var(--r-sm)">radius sm</div>
-      <div class="ui-card" style="width:130px;border-radius:var(--r-md)">radius md</div>
-      <div class="ui-card" style="width:130px;border-radius:var(--r-lg)">radius lg</div>
-      <div class="ui-card" style="width:130px;border-radius:var(--r-xl)">radius xl</div>
-      <div class="ui-card" style="width:130px;box-shadow:var(--shadow-1)">shadow 1</div>
-      <div class="ui-card" style="width:130px;box-shadow:var(--shadow-2)">shadow 2</div>
-      <div class="ui-card" style="width:130px;box-shadow:var(--glow-gold);border-color:var(--gold-line)">gold glow</div>
+      <div class="ui-card" style="width:130px;border-radius:var(--r-sm)" data-i18n="styleguide.radius_sm">radius sm</div>
+      <div class="ui-card" style="width:130px;border-radius:var(--r-md)" data-i18n="styleguide.radius_md">radius md</div>
+      <div class="ui-card" style="width:130px;border-radius:var(--r-lg)" data-i18n="styleguide.radius_lg">radius lg</div>
+      <div class="ui-card" style="width:130px;border-radius:var(--r-xl)" data-i18n="styleguide.radius_xl">radius xl</div>
+      <div class="ui-card" style="width:130px;box-shadow:var(--shadow-1)" data-i18n="styleguide.shadow_1">shadow 1</div>
+      <div class="ui-card" style="width:130px;box-shadow:var(--shadow-2)" data-i18n="styleguide.shadow_2">shadow 2</div>
+      <div class="ui-card" style="width:130px;box-shadow:var(--glow-gold);border-color:var(--gold-line)" data-i18n="styleguide.gold_glow">gold glow</div>
     </div>
   </section>
 
-  <section class="ui-section" id="buttons"><h2>Buttons</h2>
-    <div class="ui-demo"><div class="ui-demo-label">Variants</div>
+  <section class="ui-section" id="buttons"><h2 data-i18n="styleguide.buttons">Buttons</h2>
+    <div class="ui-demo"><div class="ui-demo-label" data-i18n="styleguide.variants">Variants</div>
       <div class="ui-row">
-        <button type="button" class="primary">Primary action</button>
-        <button type="button">Default</button>
-        <button type="button" class="ghost">Ghost</button>
-        <button type="button" class="danger">Danger</button>
-        <button type="button" disabled>Disabled</button>
-        <button type="button" class="primary" disabled>Primary disabled</button>
+        <button type="button" class="primary" data-i18n="styleguide.primary_action">Primary action</button>
+        <button type="button" data-i18n="styleguide.default">Default</button>
+        <button type="button" class="ghost" data-i18n="styleguide.ghost">Ghost</button>
+        <button type="button" class="danger" data-i18n="styleguide.danger">Danger</button>
+        <button type="button" disabled data-i18n="styleguide.disabled">Disabled</button>
+        <button type="button" class="primary" disabled data-i18n="styleguide.primary_disabled">Primary disabled</button>
       </div>
     </div>
-    <div class="ui-demo"><div class="ui-demo-label">Sizes, links, groups and loading</div>
+    <div class="ui-demo"><div class="ui-demo-label" data-i18n="styleguide.sizes_links_groups_and">Sizes, links, groups and loading</div>
       <div class="ui-row">
-        <button type="button" class="ui-btn sm">Small</button>
-        <button type="button" class="ui-btn">Medium</button>
-        <button type="button" class="ui-btn lg primary">Large</button>
-        <a class="ui-btn" href="/docs.html">A link that looks like a button</a>
-        <span class="ui-btn-group" role="group" aria-label="Example group"><button type="button">Left</button><button type="button">Middle</button><button type="button">Right</button></span>
-        <button type="button" id="sgBusy">Run a 2 second task</button>
+        <button type="button" class="ui-btn sm" data-i18n="styleguide.small">Small</button>
+        <button type="button" class="ui-btn" data-i18n="styleguide.medium">Medium</button>
+        <button type="button" class="ui-btn lg primary" data-i18n="styleguide.large">Large</button>
+        <a class="ui-btn" href="/docs.html" data-i18n="styleguide.a_link_that_looks">A link that looks like a button</a>
+        <span class="ui-btn-group" role="group" aria-label="Example group" data-i18n-attr="aria-label:styleguide.example_group"><button type="button" data-i18n="builds.rt.left">Left</button><button type="button" data-i18n="styleguide.middle">Middle</button><button type="button" data-i18n="builds.rt.right">Right</button></span>
+        <button type="button" id="sgBusy" data-i18n="styleguide.run_a_2_second">Run a 2 second task</button>
       </div>
-      <p class="ui-help" style="margin-top:8px">One primary button per view. Danger is for things that delete or overwrite, and those always ask first.</p>
+      <p class="ui-help" style="margin-top:8px" data-i18n="styleguide.one_primary_button_per">One primary button per view. Danger is for things that delete or overwrite, and those always ask first.</p>
     </div>
   </section>
 
-  <section class="ui-section" id="forms"><h2>Form controls</h2>
+  <section class="ui-section" id="forms"><h2 data-i18n="styleguide.form_controls">Form controls</h2>
     <div class="ui-demo">
       <div class="ui-grid">
-        <div class="ui-field"><label for="sgName">Name <span class="req" aria-hidden="true">*</span></label><input id="sgName" type="text" placeholder="Build name" aria-describedby="sgNameH"><span class="ui-help" id="sgNameH">Shown in lists. Up to 40 characters.</span></div>
-        <div class="ui-field"><label for="sgBad">Invalid example</label><input id="sgBad" type="text" value="abc" aria-invalid="true" aria-describedby="sgBadE"><span class="ui-error" id="sgBadE">Enter a number between 1 and 10.</span></div>
-        <div class="ui-field"><label for="sgSel">Difficulty</label><select id="sgSel"><option>Easy</option><option>Medium</option><option>Hard</option><option>Insane</option></select></div>
-        <div class="ui-field"><label for="sgNum">Number with a suffix</label><div class="ui-input-wrap"><input id="sgNum" type="number" value="1.5" step="0.1"><span class="ui-suffix">x</span></div></div>
-        <div class="ui-field"><label for="sgTa">Notes</label><textarea id="sgTa" rows="2" placeholder="Anything worth remembering"></textarea></div>
-        <div class="ui-field"><label for="sgRange">Damage multiplier <output id="sgRangeOut">1.5</output></label><input id="sgRange" type="range" min="0" max="5" step="0.1" value="1.5"></div>
-        <div class="ui-field"><label for="sgDis">Disabled</label><input id="sgDis" type="text" value="Read only value" disabled></div>
+        <div class="ui-field"><label for="sgName"><span data-i18n="builds.rt.name">Name</span> <span class="req" aria-hidden="true">*</span></label><input id="sgName" type="text" placeholder="Build name" aria-describedby="sgNameH" data-i18n-attr="placeholder:styleguide.build_name"><span class="ui-help" id="sgNameH" data-i18n="styleguide.shown_in_lists_up">Shown in lists. Up to 40 characters.</span></div>
+        <div class="ui-field"><label for="sgBad" data-i18n="styleguide.invalid_example">Invalid example</label><input id="sgBad" type="text" value="abc" aria-invalid="true" aria-describedby="sgBadE"><span class="ui-error" id="sgBadE" data-i18n="styleguide.enter_a_number_between">Enter a number between 1 and 10.</span></div>
+        <div class="ui-field"><label for="sgSel" data-i18n="play.difficulty">Difficulty</label><select id="sgSel"><option>Easy</option><option>Medium</option><option>Hard</option><option>Insane</option></select></div>
+        <div class="ui-field"><label for="sgNum" data-i18n="styleguide.number_with_a_suffix">Number with a suffix</label><div class="ui-input-wrap"><input id="sgNum" type="number" value="1.5" step="0.1"><span class="ui-suffix">x</span></div></div>
+        <div class="ui-field"><label for="sgTa" data-i18n="builds.rt.notes">Notes</label><textarea id="sgTa" rows="2" placeholder="Anything worth remembering" data-i18n-attr="placeholder:styleguide.anything_worth_remembering"></textarea></div>
+        <div class="ui-field"><label for="sgRange"><span data-i18n="styleguide.damage_multiplier">Damage multiplier</span> <output id="sgRangeOut">1.5</output></label><input id="sgRange" type="range" min="0" max="5" step="0.1" value="1.5"></div>
+        <div class="ui-field"><label for="sgDis" data-i18n="styleguide.disabled">Disabled</label><input id="sgDis" type="text" value="Read only value" disabled></div>
       </div>
       <div class="ui-row" style="margin-top:14px;gap:20px">
-        <label class="ui-switch"><input type="checkbox" role="switch" checked><span class="ui-track"></span><span>Switch (on)</span></label>
-        <label class="ui-switch"><input type="checkbox" role="switch"><span class="ui-track"></span><span>Switch (off)</span></label>
-        <label class="ui-switch"><input type="checkbox" role="switch" disabled><span class="ui-track"></span><span>Disabled</span></label>
-        <label class="ui-check"><input type="checkbox" checked> Checkbox</label>
-        <label class="ui-check"><input type="radio" name="sgR" checked> Radio A</label>
-        <label class="ui-check"><input type="radio" name="sgR"> Radio B</label>
-        <span class="ui-segment" role="group" aria-label="Game build"><button type="button" aria-pressed="true">32-bit</button><button type="button" aria-pressed="false">64-bit</button></span>
+        <label class="ui-switch"><input type="checkbox" role="switch" checked><span class="ui-track"></span><span data-i18n="styleguide.switch_on">Switch (on)</span></label>
+        <label class="ui-switch"><input type="checkbox" role="switch"><span class="ui-track"></span><span data-i18n="styleguide.switch_off">Switch (off)</span></label>
+        <label class="ui-switch"><input type="checkbox" role="switch" disabled><span class="ui-track"></span><span data-i18n="styleguide.disabled">Disabled</span></label>
+        <label class="ui-check"><input type="checkbox" checked> <span data-i18n="styleguide.checkbox">Checkbox</span></label>
+        <label class="ui-check"><input type="radio" name="sgR" checked> <span data-i18n="styleguide.radio_a">Radio A</span></label>
+        <label class="ui-check"><input type="radio" name="sgR"> <span data-i18n="styleguide.radio_b">Radio B</span></label>
+        <span class="ui-segment" role="group" aria-label="Game build" data-i18n-attr="aria-label:backups.game_build"><button type="button" aria-pressed="true">32-bit</button><button type="button" aria-pressed="false">64-bit</button></span>
       </div>
     </div>
   </section>
 
-  <section class="ui-section" id="tabs"><h2>Tabs</h2>
+  <section class="ui-section" id="tabs"><h2 data-i18n="styleguide.tabs">Tabs</h2>
     <div class="ui-demo" id="sgTabs">
-      <div class="ui-tabs" role="tablist" aria-label="Example tabs">
-        <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true">Overview</button>
-        <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false">Stats</button>
-        <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false">History</button>
+      <div class="ui-tabs" role="tablist" aria-label="Example tabs" data-i18n-attr="aria-label:styleguide.example_tabs">
+        <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true" data-i18n="styleguide.overview">Overview</button>
+        <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" data-i18n="styleguide.stats">Stats</button>
+        <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" data-i18n="devtools.rt.history">History</button>
       </div>
-      <div class="ui-tabpanel" id="p1" role="tabpanel" aria-labelledby="t1" tabindex="0">Arrow keys move between tabs, Home and End jump to the first and last. Only the selected tab is in the Tab order.</div>
-      <div class="ui-tabpanel" id="p2" role="tabpanel" aria-labelledby="t2" tabindex="0" hidden>Stats panel.</div>
-      <div class="ui-tabpanel" id="p3" role="tabpanel" aria-labelledby="t3" tabindex="0" hidden>History panel.</div>
+      <div class="ui-tabpanel" id="p1" role="tabpanel" aria-labelledby="t1" tabindex="0" data-i18n="styleguide.arrow_keys_move_between">Arrow keys move between tabs, Home and End jump to the first and last. Only the selected tab is in the Tab order.</div>
+      <div class="ui-tabpanel" id="p2" role="tabpanel" aria-labelledby="t2" tabindex="0" hidden data-i18n="styleguide.stats_panel">Stats panel.</div>
+      <div class="ui-tabpanel" id="p3" role="tabpanel" aria-labelledby="t3" tabindex="0" hidden data-i18n="styleguide.history_panel">History panel.</div>
     </div>
   </section>
 
-  <section class="ui-section" id="cards"><h2>Cards, badges, alerts</h2>
+  <section class="ui-section" id="cards"><h2 data-i18n="styleguide.cards_badges_alerts">Cards, badges, alerts</h2>
     <div class="ui-grid">
-      <div class="ui-card"><h3>Plain card</h3><p class="ui-muted">Panels group related controls. Title in the display serif, gold.</p><div class="ui-card-foot"><button type="button" class="ghost">Cancel</button><button type="button" class="primary">Save</button></div></div>
-      <div class="ui-card raised"><h3>Raised card</h3><p class="ui-muted">A little lighter, with a bigger shadow, for the thing the page is about.</p><p style="margin-top:8px"><span class="ui-badge ok">Installed</span> <span class="ui-badge info">64-bit</span> <span class="ui-badge warn">Needs restart</span></p></div>
-      <div class="ui-card interactive gold" tabindex="0" role="button" id="sgCard"><h3>Interactive card</h3><p class="ui-muted">Lifts on hover, works with Enter and Space. Press it.</p></div>
+      <div class="ui-card"><h3 data-i18n="styleguide.plain_card">Plain card</h3><p class="ui-muted" data-i18n="styleguide.panels_group_related_controls">Panels group related controls. Title in the display serif, gold.</p><div class="ui-card-foot"><button type="button" class="ghost" data-i18n="ui.cancel">Cancel</button><button type="button" class="primary" data-i18n="ui.save">Save</button></div></div>
+      <div class="ui-card raised"><h3 data-i18n="styleguide.raised_card">Raised card</h3><p class="ui-muted" data-i18n="styleguide.a_little_lighter_with">A little lighter, with a bigger shadow, for the thing the page is about.</p><p style="margin-top:8px"><span class="ui-badge ok" data-i18n="styleguide.installed">Installed</span> <span class="ui-badge info">64-bit</span> <span class="ui-badge warn" data-i18n="styleguide.needs_restart">Needs restart</span></p></div>
+      <div class="ui-card interactive gold" tabindex="0" role="button" id="sgCard"><h3 data-i18n="styleguide.interactive_card">Interactive card</h3><p class="ui-muted" data-i18n="styleguide.lifts_on_hover_works">Lifts on hover, works with Enter and Space. Press it.</p></div>
     </div>
-    <div class="ui-demo ui-row" style="margin-top:12px"><span class="ui-badge">Neutral</span><span class="ui-badge ok"><i class="dot"></i>Running</span><span class="ui-badge bad">Blocked</span><span class="ui-badge warn">Warning</span><span class="ui-badge info">Info</span><span class="ui-badge gold">Legendary</span></div>
+    <div class="ui-demo ui-row" style="margin-top:12px"><span class="ui-badge" data-i18n="styleguide.neutral">Neutral</span><span class="ui-badge ok"><i class="dot"></i><span data-i18n="styleguide.running">Running</span></span><span class="ui-badge bad" data-i18n="styleguide.blocked">Blocked</span><span class="ui-badge warn" data-i18n="save.rt.lv_warn">Warning</span><span class="ui-badge info" data-i18n="styleguide.info">Info</span><span class="ui-badge gold" data-i18n="styleguide.legendary">Legendary</span></div>
     <div class="ui-stack">
-      <div class="ui-alert"><div><b>Info.</b> Tells the reader something that is good to know. No action needed.</div></div>
-      <div class="ui-alert ok"><div><b>Saved.</b> Your changes were written. A backup of the old file was kept.</div></div>
-      <div class="ui-alert warn"><div><b>Close the game first.</b> It would overwrite your changes when it exits.<div class="ui-alert-actions"><button type="button" class="ui-btn sm">How do I do that?</button></div></div></div>
-      <div class="ui-alert bad"><div><b>Could not read the save.</b> The file is in use or damaged. Nothing was changed.</div></div>
+      <div class="ui-alert"><div><b data-i18n="styleguide.info_2">Info.</b> <span data-i18n="styleguide.tells_the_reader_something">Tells the reader something that is good to know. No action needed.</span></div></div>
+      <div class="ui-alert ok"><div><b data-i18n="builds.rt.saved">Saved.</b> <span data-i18n="styleguide.your_changes_were_written">Your changes were written. A backup of the old file was kept.</span></div></div>
+      <div class="ui-alert warn"><div><b data-i18n="styleguide.close_the_game_first">Close the game first.</b> <span data-i18n="styleguide.it_would_overwrite_your">It would overwrite your changes when it exits.</span><div class="ui-alert-actions"><button type="button" class="ui-btn sm" data-i18n="styleguide.how_do_i_do">How do I do that?</button></div></div></div>
+      <div class="ui-alert bad"><div><b data-i18n="styleguide.could_not_read_the">Could not read the save.</b> <span data-i18n="styleguide.the_file_is_in">The file is in use or damaged. Nothing was changed.</span></div></div>
     </div>
   </section>
 
-  <section class="ui-section" id="tables"><h2>Table</h2>
-    <div class="ui-table-wrap"><table class="ui-table"><caption>Example: item power (sample numbers)</caption>
-      <thead><tr><th>Item</th><th>Type</th><th class="num">Damage</th><th class="num">Speed</th><th>Status</th></tr></thead>
+  <section class="ui-section" id="tables"><h2 data-i18n="styleguide.table">Table</h2>
+    <div class="ui-table-wrap"><table class="ui-table"><caption data-i18n="styleguide.example_item_power_sample">Example: item power (sample numbers)</caption>
+      <thead><tr><th data-i18n="builds.rt.lib_item">Item</th><th data-i18n="styleguide.type">Type</th><th class="num" data-i18n="styleguide.damage">Damage</th><th class="num" data-i18n="styleguide.speed">Speed</th><th data-i18n="styleguide.status">Status</th></tr></thead>
       <tbody>
-        <tr><td>Oak Bow</td><td>Weapon</td><td class="num">1,204</td><td class="num">1.20</td><td><span class="ui-badge ok">Balanced</span></td></tr>
-        <tr><td>Iron Spear</td><td>Weapon</td><td class="num">3,980</td><td class="num">0.85</td><td><span class="ui-badge warn">High</span></td></tr>
-        <tr><td>Test Pet</td><td>Pet</td><td class="num">12,000</td><td class="num">2.00</td><td><span class="ui-badge bad">Outlier</span></td></tr>
+        <tr><td data-i18n="styleguide.oak_bow">Oak Bow</td><td data-i18n="styleguide.weapon">Weapon</td><td class="num">1,204</td><td class="num">1.20</td><td><span class="ui-badge ok" data-i18n="styleguide.balanced">Balanced</span></td></tr>
+        <tr><td data-i18n="styleguide.iron_spear">Iron Spear</td><td data-i18n="styleguide.weapon">Weapon</td><td class="num">3,980</td><td class="num">0.85</td><td><span class="ui-badge warn" data-i18n="styleguide.high">High</span></td></tr>
+        <tr><td data-i18n="styleguide.test_pet">Test Pet</td><td>Pet</td><td class="num">12,000</td><td class="num">2.00</td><td><span class="ui-badge bad" data-i18n="styleguide.outlier">Outlier</span></td></tr>
       </tbody></table></div>
   </section>
 
-  <section class="ui-section" id="progress"><h2>Progress and loading</h2>
+  <section class="ui-section" id="progress"><h2 data-i18n="styleguide.progress_and_loading">Progress and loading</h2>
     <div class="ui-demo ui-stack">
-      <div><div class="ui-help">Determinate (65%)</div><div class="ui-progress" role="progressbar" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100" aria-label="Example progress"><i style="--v:65%"></i></div></div>
-      <div><div class="ui-help">Indeterminate</div><div class="ui-progress indeterminate" role="progressbar" aria-label="Working"><i></i></div></div>
-      <div class="ui-row"><span class="ui-spinner"></span><span class="ui-spinner lg"></span><span class="ui-muted">Spinners, for short waits of a second or two.</span></div>
+      <div><div class="ui-help" data-i18n="styleguide.determinate_65">Determinate (65%)</div><div class="ui-progress" role="progressbar" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100" aria-label="Example progress" data-i18n-attr="aria-label:styleguide.example_progress"><i style="--v:65%"></i></div></div>
+      <div><div class="ui-help" data-i18n="styleguide.indeterminate">Indeterminate</div><div class="ui-progress indeterminate" role="progressbar" aria-label="Working"><i></i></div></div>
+      <div class="ui-row"><span class="ui-spinner"></span><span class="ui-spinner lg"></span><span class="ui-muted" data-i18n="styleguide.spinners_for_short_waits">Spinners, for short waits of a second or two.</span></div>
     </div>
     <div class="ui-grid" style="margin-top:12px">
-      <div class="ui-card"><div class="ui-demo-label">Skeleton: lines</div><div id="sgSk1"></div></div>
-      <div class="ui-card"><div class="ui-demo-label">Skeleton: list</div><div id="sgSk2"></div></div>
+      <div class="ui-card"><div class="ui-demo-label" data-i18n="styleguide.skeleton_lines">Skeleton: lines</div><div id="sgSk1"></div></div>
+      <div class="ui-card"><div class="ui-demo-label" data-i18n="styleguide.skeleton_list">Skeleton: list</div><div id="sgSk2"></div></div>
     </div>
-    <p class="ui-help" style="margin-top:6px">Rule: under 300 ms show nothing, 300 ms to 2 s a skeleton in the shape of the content, longer than that a progress bar with words.</p>
+    <p class="ui-help" style="margin-top:6px" data-i18n="styleguide.rule_under_300_ms">Rule: under 300 ms show nothing, 300 ms to 2 s a skeleton in the shape of the content, longer than that a progress bar with words.</p>
   </section>
 
-  <section class="ui-section" id="empty"><h2>Empty states</h2>
+  <section class="ui-section" id="empty"><h2 data-i18n="styleguide.empty_states">Empty states</h2>
     <div class="ui-grid">
       <div class="ui-card" id="sgEmpty1"></div>
       <div class="ui-card" id="sgEmpty2"></div>
     </div>
-    <p class="ui-help" style="margin-top:6px">An empty state says what belongs here, why it is empty, and gives the one next step.</p>
+    <p class="ui-help" style="margin-top:6px" data-i18n="styleguide.an_empty_state_says">An empty state says what belongs here, why it is empty, and gives the one next step.</p>
   </section>
 
-  <section class="ui-section" id="feedback"><h2>Toasts, dialogs, tooltips, copy</h2>
+  <section class="ui-section" id="feedback"><h2 data-i18n="styleguide.toasts_dialogs_tooltips_copy">Toasts, dialogs, tooltips, copy</h2>
     <div class="ui-demo ui-row">
-      <button type="button" id="sgT1">Success toast</button>
-      <button type="button" id="sgT2">Info toast</button>
-      <button type="button" id="sgT3">Warning toast</button>
-      <button type="button" id="sgT4">Error toast</button>
-      <button type="button" id="sgT5">Toast with undo</button>
+      <button type="button" id="sgT1" data-i18n="styleguide.success_toast">Success toast</button>
+      <button type="button" id="sgT2" data-i18n="styleguide.info_toast">Info toast</button>
+      <button type="button" id="sgT3" data-i18n="styleguide.warning_toast">Warning toast</button>
+      <button type="button" id="sgT4" data-i18n="styleguide.error_toast">Error toast</button>
+      <button type="button" id="sgT5" data-i18n="styleguide.toast_with_undo">Toast with undo</button>
     </div>
     <div class="ui-demo ui-row">
-      <button type="button" id="sgD1">Confirm</button>
-      <button type="button" id="sgD2" class="danger">Dangerous confirm</button>
-      <button type="button" id="sgD3">Prompt</button>
-      <button type="button" id="sgD4">Alert</button>
-      <button type="button" id="sgD5">Custom dialog</button>
+      <button type="button" id="sgD1" data-i18n="styleguide.confirm">Confirm</button>
+      <button type="button" id="sgD2" class="danger" data-i18n="styleguide.dangerous_confirm">Dangerous confirm</button>
+      <button type="button" id="sgD3" data-i18n="styleguide.prompt">Prompt</button>
+      <button type="button" id="sgD4" data-i18n="styleguide.alert">Alert</button>
+      <button type="button" id="sgD5" data-i18n="styleguide.custom_dialog">Custom dialog</button>
     </div>
     <div class="ui-demo ui-row">
-      <button type="button" data-tip="Tooltips show on hover and on keyboard focus, and never hide the control">Hover or focus me</button>
+      <button type="button" data-tip="Tooltips show on hover and on keyboard focus, and never hide the control" data-i18n="styleguide.hover_or_focus_me">Hover or focus me</button>
       <code class="ui-code" id="sgCode">node tools/mod-cli.js list</code>
-      <button type="button" class="ui-btn sm" data-copy-from="#sgCode">Copy</button>
-      <span class="ui-muted">Last result: <output id="sgOut">none yet</output></span>
+      <button type="button" class="ui-btn sm" data-copy-from="#sgCode" data-i18n="docs.rt.copy">Copy</button>
+      <span class="ui-muted"><span data-i18n="styleguide.last_result">Last result:</span> <output id="sgOut" data-i18n="styleguide.none_yet">none yet</output></span>
     </div>
   </section>
 
-  <section class="ui-section" id="keys"><h2>Keyboard</h2>
+  <section class="ui-section" id="keys"><h2 data-i18n="styleguide.keyboard">Keyboard</h2>
     <div class="ui-card">
       <dl class="ui-keys">
-        <dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Command palette: jump to any page or action by typing a few letters</dd>
-        <dt><kbd>?</kbd></dt><dd>List of shortcuts for the page you are on</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Close dialogs, the palette and menus</dd>
-        <dt><kbd>Tab</kbd></dt><dd>Every control can be reached and has a visible gold focus ring</dd>
+        <dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd data-i18n="styleguide.command_palette_jump_to">Command palette: jump to any page or action by typing a few letters</dd>
+        <dt><kbd>?</kbd></dt><dd data-i18n="styleguide.list_of_shortcuts_for">List of shortcuts for the page you are on</dd>
+        <dt><kbd>Esc</kbd></dt><dd data-i18n="styleguide.close_dialogs_the_palette">Close dialogs, the palette and menus</dd>
+        <dt><kbd>Tab</kbd></dt><dd data-i18n="styleguide.every_control_can_be">Every control can be reached and has a visible gold focus ring</dd>
       </dl>
-      <p class="ui-fine">Pages add their own shortcuts with <code class="ui-code">Forge.registerShortcut()</code> and commands with <code class="ui-code">Forge.registerCommand()</code>; they then show up in both lists.</p>
+      <p class="ui-fine" data-i18n="styleguide.pages_add_html" data-i18n-html>Pages add their own shortcuts with <code>Forge.registerShortcut()</code> and commands with <code>Forge.registerCommand()</code>; they then show up in both lists.</p>
     </div>
   </section>
 
-  <p class="ui-fine" style="margin-top:32px">Defender's Forge is an unofficial, fan-made tool. It is not affiliated with or endorsed by the makers or publishers of Dungeon Defenders. All art on this page (the emblem, icons and colours) is original to this project.</p>
+  <p class="ui-fine" style="margin-top:32px" data-i18n="styleguide.defender_s_forge_is">Defender's Forge is an unofficial, fan-made tool. It is not affiliated with or endorsed by the makers or publishers of Dungeon Defenders. All art on this page (the emblem, icons and colours) is original to this project.</p>
 </div>
 </main>
 <script src="/styleguide.js" defer></script>

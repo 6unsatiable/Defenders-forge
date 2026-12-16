@@ -16,9 +16,10 @@ const GROUPS = [
   ['Start', ['index', 'install', 'getting-started']],
   ['Tutorials', ['tutorial-first-mod', 'tutorial-first-map', 'tutorial-host-with-friend', 'tutorial-items-art']],
   ['Guides', ['guide-editor', 'guide-save', 'guide-mods', 'guide-live', 'guide-missions', 'level-editor', 'maps-schema', 'guide-waves', 'custom-assets',
-    'multiplayer', 'guide-perks-runmods', 'linux-wine']],
-  ['Modding reference', ['lua-api', 'ref-settings', 'ref-menu', 'ref-events', 'api-reference', 'cookbook']],
+    'multiplayer', 'guide-perks-runmods', 'content-packs', 'accessibility', 'localization', 'linux-wine']],
+  ['Modding reference', ['lua-api', 'mod-author-guide', 'recipes', 'ref-settings', 'ref-menu', 'ref-events', 'api-forge', 'api-handles', 'api-mods', 'api-reference', 'cookbook', 'testing-mods']],
   ['Troubleshooting and FAQ', ['troubleshooting', 'faq']],
+  ['Project', ['architecture', 'contributing-guide', 'community', 'roadmap', 'glossary', 'architecture-server', 'security', 'releasing']],
   ['Project notes', ['feature-matrix', 'ui-qa', 'design-system', 'ui-polish-report']],
 ];
 const ORDER = GROUPS.flatMap(g => g[1]);

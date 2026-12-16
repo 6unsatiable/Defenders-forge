@@ -1,4 +1,5 @@
 'use strict';
+const T = (k, d, v) => Forge.t(k, d, v);
 /* Level editor page. Text from files or the server goes in through textContent / value only (no HTML strings are built). */
 const $ = s => document.querySelector(s);
 const LC = window.LevelCore;
@@ -53,23 +54,23 @@ const writable = () => S && !S.gameRunning;
 
 // ------------------------------------------------------------------ tools
 const TOOLS = [
-  { id: 'select', label: 'Select', key: 'V', icon: '↖', hint: 'Click an object to select it, drag to move it. Delete removes it, arrow keys nudge by one cell. Right click deletes under the cursor in any tool.' },
-  { id: 'pan', label: 'Pan', key: 'H', icon: '✥', hint: 'Drag to move the view. Middle mouse button or Space + drag does the same in every tool. Mouse wheel zooms.' },
-  { id: 'brush', label: 'Floor', key: 'B', icon: '▦', hint: 'Paint floor cells by dragging. Hold Shift to erase instead. Every stroke becomes merged rooms.' },
-  { id: 'erase', label: 'Wall', key: 'E', icon: '▧', hint: 'Remove floor by dragging: the generator puts a wall on every floor edge, so removing floor makes walls. Corridors and lanes that are cut become rooms.' },
-  { id: 'room', label: 'Room', key: 'R', icon: '▭', hint: 'Drag a rectangle (snaps to the grid). Each room is one entry of rooms[].' },
-  { id: 'corridor', label: 'Corridor', key: 'C', icon: '═', hint: 'Drag from one point to another: a straight corridor of the chosen width.' },
-  { id: 'lane', label: 'Lane', key: 'L', icon: '〰', hint: 'Click the points of an enemy lane. Enter or double click finishes, Backspace removes the last point, Esc cancels. A lane is walkable floor and also places flight nodes.' },
-  { id: 'spawn', label: 'Spawn', key: 'S', icon: '☠', hint: 'Click to add an enemy spawn point (stock spawners are assigned to your points in turn). Drag an existing one to move it.' },
-  { id: 'start', label: 'Player', key: 'P', icon: '☺', hint: 'Click to place the hero start. Use the Selected tab or [ and ] to turn it.' },
-  { id: 'crystal', label: 'Crystal', key: 'Y', icon: '◆', hint: 'Click to place the crystal core (enemies walk to it).' },
-  { id: 'forge', label: 'Forge', key: 'G', icon: '⚒', hint: 'Click to place the forge (optional; default: next to the crystal).' },
-  { id: 'chest', label: 'Chest', key: 'T', icon: '▣', hint: 'Click to place the treasure chest (optional; default: next to the crystal).' },
-  { id: 'prop', label: 'Prop', key: 'O', icon: '✚', hint: 'Click to place the prop chosen in the kit list. [ and ] turn it before placing. Props are decoration and cover: enemies are not routed around them, use Wall for that.' },
+  { id: 'select', label: T('leveledit.rt.select', 'Select'), key: 'V', icon: '↖', hint: T('leveledit.rt.click_an_object_to', 'Click an object to select it, drag to move it. Delete removes it, arrow keys nudge by one cell. Right click deletes under the cursor in any tool.') },
+  { id: 'pan', label: T('leveledit.rt.pan', 'Pan'), key: 'H', icon: '✥', hint: T('leveledit.rt.drag_to_move_the', 'Drag to move the view. Middle mouse button or Space + drag does the same in every tool. Mouse wheel zooms.') },
+  { id: 'brush', label: T('leveledit.rt.floor', 'Floor'), key: 'B', icon: '▦', hint: T('leveledit.rt.paint_floor_cells_by', 'Paint floor cells by dragging. Hold Shift to erase instead. Every stroke becomes merged rooms.') },
+  { id: 'erase', label: T('leveledit.rt.wall', 'Wall'), key: 'E', icon: '▧', hint: T('leveledit.rt.remove_floor_by_dragging', 'Remove floor by dragging: the generator puts a wall on every floor edge, so removing floor makes walls. Corridors and lanes that are cut become rooms.') },
+  { id: 'room', label: T('leveledit.rt.room', 'Room'), key: 'R', icon: '▭', hint: T('leveledit.rt.drag_a_rectangle_snaps', 'Drag a rectangle (snaps to the grid). Each room is one entry of rooms[].') },
+  { id: 'corridor', label: T('leveledit.rt.corridor', 'Corridor'), key: 'C', icon: '═', hint: T('leveledit.rt.drag_from_one_point', 'Drag from one point to another: a straight corridor of the chosen width.') },
+  { id: 'lane', label: T('leveledit.rt.lane', 'Lane'), key: 'L', icon: '〰', hint: T('leveledit.rt.click_the_points_of', 'Click the points of an enemy lane. Enter or double click finishes, Backspace removes the last point, Esc cancels. A lane is walkable floor and also places flight nodes.') },
+  { id: 'spawn', label: T('leveledit.rt.tool_spawn', 'Spawn'), key: 'S', icon: '☠', hint: T('leveledit.rt.click_to_add_an', 'Click to add an enemy spawn point (stock spawners are assigned to your points in turn). Drag an existing one to move it.') },
+  { id: 'start', label: T('replay.player', 'Player'), key: 'P', icon: '☺', hint: T('leveledit.rt.click_to_place_the', 'Click to place the hero start. Use the Selected tab or [ and ] to turn it.') },
+  { id: 'crystal', label: T('leveledit.rt.crystal', 'Crystal'), key: 'Y', icon: '◆', hint: T('leveledit.rt.click_to_place_the_2', 'Click to place the crystal core (enemies walk to it).') },
+  { id: 'forge', label: T('leveledit.rt.forge', 'Forge'), key: 'G', icon: '⚒', hint: T('leveledit.rt.click_to_place_the_3', 'Click to place the forge (optional; default: next to the crystal).') },
+  { id: 'chest', label: T('leveledit.rt.chest', 'Chest'), key: 'T', icon: '▣', hint: T('leveledit.rt.click_to_place_the_4', 'Click to place the treasure chest (optional; default: next to the crystal).') },
+  { id: 'prop', label: T('leveledit.rt.prop', 'Prop'), key: 'O', icon: '✚', hint: T('leveledit.rt.click_to_place_the_5', 'Click to place the prop chosen in the kit list. [ and ] turn it before placing. Props are decoration and cover: enemies are not routed around them, use Wall for that.') },
 ];
 const toolById = id => TOOLS.find(t => t.id === id) || TOOLS[0];
 const ENTITY = { start: 'playerStart', crystal: 'crystal', forge: 'forge', chest: 'chest' };
-const ENTITY_LABEL = { start: 'Player start', crystal: 'Crystal', forge: 'Forge', chest: 'Treasure chest', spawn: 'Enemy spawn', prop: 'Prop', room: 'Room', corridor: 'Corridor', lane: 'Lane' };
+const ENTITY_LABEL = { start: T('leveledit.rt.player_start', 'Player start'), crystal: T('leveledit.rt.crystal', 'Crystal'), forge: T('leveledit.rt.forge', 'Forge'), chest: T('leveledit.rt.treasure_chest', 'Treasure chest'), spawn: T('leveledit.rt.enemy_spawn', 'Enemy spawn'), prop: T('leveledit.rt.prop', 'Prop'), room: T('leveledit.rt.room', 'Room'), corridor: T('leveledit.rt.corridor', 'Corridor'), lane: T('leveledit.rt.lane', 'Lane') };
 const MAT_COLOR = { floor: '#4b5170', wood: '#7b5b3a', plain: '#666a72' };
 const matColor = m => MAT_COLOR[m] || '#5a6078';
 
@@ -100,12 +101,12 @@ const snapshot = () => JSON.stringify(L);
 function setDirty(v) { dirty = v; setStatus(); }
 function setStatus() {
   const st = $('#status');
-  if (!S) { st.textContent = 'Loading…'; return; }
-  st.textContent = (loadedName ? loadedName : 'unsaved level') + (dirty ? ' · changed' : '') + (S.gameRunning ? ' · game running' : '');
+  if (!S) { st.textContent = T('builds.rt.loading', 'Loading…'); return; }
+  st.textContent = (loadedName ? loadedName : T('leveledit.rt.unsaved_level', 'unsaved level')) + (dirty ? T('leveledit.rt.changed_suffix', ' · changed') : '') + (S.gameRunning ? T('leveledit.rt.game_running', ' · game running') : '');
   st.className = 'pill' + (dirty ? ' dirty' : '') + (S.gameRunning ? ' live' : '');
   $('#undo').disabled = !undoStack.length; $('#redo').disabled = !redoStack.length;
   $('#buildBtn').disabled = !A.ok;
-  $('#buildBtn').title = A.ok ? 'Generate the map package into data\\maps-out (the game folder is not touched)' : 'Fix the problems on the Check tab first';
+  $('#buildBtn').title = A.ok ? T('leveledit.generate_the_map_package', 'Generate the map package into data\\maps-out (the game folder is not touched)') : T('leveledit.rt.fix_the_problems_on', 'Fix the problems on the Check tab first');
 }
 // run fn on L; one undo step when something changed
 function mutate(fn, opt = {}) {
@@ -139,10 +140,10 @@ function recompute() {
   }, 450);
 }
 function updateBar() {
-  $('#bCells').textContent = `${A.info.cells} cells (${Math.round(A.info.budget * 100)}% of budget)`;
+  $('#bCells').textContent = T('leveledit.rt.cells_cells_v1_of', '{cells} cells ({v1}% of budget)', { cells: A.info.cells, v1: Math.round(A.info.budget * 100) });
   const v = $('#bValid');
   const e = A.errors.length, w = A.warnings.length;
-  v.textContent = e ? `${e} problem${e > 1 ? 's' : ''}` : w ? `valid, ${w} warning${w > 1 ? 's' : ''}` : 'valid';
+  v.textContent = e ? T('leveledit.rt.n_problems', '{n, plural, one {# problem} other {# problems}}', { n: e }) : w ? T('leveledit.rt.valid_warnings', 'valid, {n, plural, one {# warning} other {# warnings}}', { n: w }) : T('leveledit.rt.valid', 'valid');
   v.className = e ? 'bad' : 'good';
   $('#bZ').textContent = Math.round(view.k * 100) + '%';
 }
@@ -175,7 +176,7 @@ function removeObj(s) {
 }
 function deleteSel() {
   if (!sel) return;
-  if (sel.kind === 'start' || sel.kind === 'crystal') { toast(ENTITY_LABEL[sel.kind] + ' is required: move it instead', true); return; }
+  if (sel.kind === 'start' || sel.kind === 'crystal') { toast(T('leveledit.rt.is_required_move_it', '{kind} is required: move it instead', { kind: ENTITY_LABEL[sel.kind] }), true); return; }
   const s = sel; sel = null;
   mutate(() => removeObj(s));
 }
@@ -393,7 +394,7 @@ cv.addEventListener('pointerdown', e => {
     const hit = pick(wx, wy);
     if (tool === 'lane' && draft) { finishLane(); return; }
     if (hit && !['start', 'crystal'].includes(hit.kind)) { sel = null; mutate(() => removeObj(hit)); }
-    else if (hit) toast(ENTITY_LABEL[hit.kind] + ' is required and cannot be deleted', true);
+    else if (hit) toast(T('leveledit.rt.is_required_and_cannot', '{kind} is required and cannot be deleted', { kind: ENTITY_LABEL[hit.kind] }), true);
     return;
   }
   if (e.button !== 0) return;
@@ -442,7 +443,7 @@ function placeEntity(t, p) {
 function finishLane() {
   if (!draft || !draft.pts) return;
   const pts = draft.pts; draft = null; dirtyDraw = true;
-  if (pts.length < 2) { toast('A lane needs at least two points'); return; }
+  if (pts.length < 2) { toast(T('leveledit.rt.a_lane_needs_at', 'A lane needs at least two points')); return; }
   mutate(() => {
     L.lanes = L.lanes || [];
     const lane = { id: 'lane' + (L.lanes.length + 1), path: pts, width: opts.widthCells * cs() };
@@ -479,8 +480,8 @@ cv.addEventListener('pointerup', e => {
     draft = null;
     const keys = d.keys;
     const r = mutate(() => {
-      if (d.erase) { const x = LC.eraseCells(L, keys); if (x.converted) toast(`${x.converted} corridor/lane shape(s) became rooms`); sel = null; }
-      else { const x = LC.paintCells(L, keys, { z: zOpt(), material: opts.material }); if (x.skippedHeight) toast(`${x.skippedHeight} cell(s) skipped: floor of a different height is already there`, true); }
+      if (d.erase) { const x = LC.eraseCells(L, keys); if (x.converted) toast(T('leveledit.rt.converted_corridor_lane_shape', '{converted, plural, one {# corridor/lane shape became a room} other {# corridor/lane shapes became rooms}}', { converted: x.converted })); sel = null; }
+      else { const x = LC.paintCells(L, keys, { z: zOpt(), material: opts.material }); if (x.skippedHeight) toast(T('leveledit.rt.skippedheight_cell_s_skipped', '{skippedHeight, plural, one {# cell skipped} other {# cells skipped}}: floor of a different height is already there', { skippedHeight: x.skippedHeight }), true); }
     });
     if (!r) dirtyDraw = true;
     return;
@@ -560,22 +561,22 @@ function buildTools() {
 function optRow(label, input, help) { const l = el('label', { textContent: label, title: help || '' }); return [l, input]; }
 function renderOpts() {
   const box = $('#toolOpts'); box.textContent = '';
-  const T = toolById(tool); $('#optTitle').textContent = T.label + ' options'; $('#toolHint').textContent = T.hint;
+  const TL = toolById(tool); $('#optTitle').textContent = T('leveledit.rt.tool_options', '{tool} options', { tool: TL.label }); $('#toolHint').textContent = TL.hint;
   const add = (...rows) => rows.forEach(r => box.append(...r));
   const numIn = (key, min, max, step, cb) => el('input', { type: 'number', value: opts[key], min, max, step, onchange: e => { opts[key] = num(e.target.value, opts[key]); saveOpts(); cb && cb(); dirtyDraw = true; } });
   const matSel = key => el('select', { onchange: e => { opts[key] = e.target.value; saveOpts(); } }, ...['floor', 'wood', 'plain'].map(m => el('option', { value: m, textContent: m, selected: opts[key] === m })));
-  const snapSel = () => el('select', { onchange: e => { opts.snap = e.target.value; saveOpts(); } }, ...[['center', 'Cell centre'], ['half', 'Half cell'], ['16', '16 units'], ['corner', 'Cell corner'], ['free', 'Free']].map(([v, t]) => el('option', { value: v, textContent: t, selected: opts.snap === v })));
-  const zRow = () => [el('label', { textContent: 'Height (z)', title: 'Floor height of what you draw. Off: use the level floorZ. Areas of different heights must not overlap, and enemies cannot cross steps over 40 units.' }), el('div', { className: 'le-row' }, el('input', { type: 'checkbox', checked: opts.zOn, onchange: e => { opts.zOn = e.target.checked; saveOpts(); } }), numIn('z', -5000, 5000, 8))];
-  if (tool === 'brush') add(optRow('Brush (cells)', numIn('brush', 1, 8, 1)), optRow('Material', matSel('material')), zRow());
-  else if (tool === 'erase') add(optRow('Brush (cells)', numIn('brush', 1, 8, 1)));
-  else if (tool === 'room') add(optRow('Material', matSel('material')), zRow());
-  else if (tool === 'corridor' || tool === 'lane') add(optRow('Width (cells)', numIn('widthCells', 1, 20, 1)), optRow('Material', matSel('material')), zRow());
+  const snapSel = () => el('select', { onchange: e => { opts.snap = e.target.value; saveOpts(); } }, ...[['center', T('leveledit.rt.cell_centre', 'Cell centre')], ['half', T('leveledit.rt.half_cell', 'Half cell')], ['16', '16 units'], ['corner', T('leveledit.rt.cell_corner', 'Cell corner')], ['free', T('leveledit.rt.free', 'Free')]].map(([v, t]) => el('option', { value: v, textContent: t, selected: opts.snap === v })));
+  const zRow = () => [el('label', { textContent: T('leveledit.rt.height_z', 'Height (z)'), title: T('leveledit.rt.floor_height_of_what', 'Floor height of what you draw. Off: use the level floorZ. Areas of different heights must not overlap, and enemies cannot cross steps over 40 units.') }), el('div', { className: 'le-row' }, el('input', { type: 'checkbox', checked: opts.zOn, onchange: e => { opts.zOn = e.target.checked; saveOpts(); } }), numIn('z', -5000, 5000, 8))];
+  if (tool === 'brush') add(optRow(T('leveledit.rt.brush_cells', 'Brush (cells)'), numIn('brush', 1, 8, 1)), optRow(T('leveledit.rt.material', 'Material'), matSel('material')), zRow());
+  else if (tool === 'erase') add(optRow(T('leveledit.rt.brush_cells', 'Brush (cells)'), numIn('brush', 1, 8, 1)));
+  else if (tool === 'room') add(optRow(T('leveledit.rt.material', 'Material'), matSel('material')), zRow());
+  else if (tool === 'corridor' || tool === 'lane') add(optRow(T('leveledit.rt.width_cells', 'Width (cells)'), numIn('widthCells', 1, 20, 1)), optRow(T('leveledit.rt.material', 'Material'), matSel('material')), zRow());
   else if (tool === 'prop') {
-    add(optRow('Mesh', el('input', { type: 'text', value: opts.prop, title: 'Pick one in the Prop kit list below, or type an object path or "cube"', onchange: e => { opts.prop = e.target.value.trim() || 'cube'; saveOpts(); dirtyDraw = true; renderKit(); } })),
-      optRow('Yaw (deg)', numIn('yaw', 0, 360, 15)), optRow('Scale', numIn('scale', 0.05, 20, 0.05)), optRow('Material', matSel('propMat')),
-      [el('label', { textContent: 'Collision' }), el('input', { type: 'checkbox', checked: opts.collide, onchange: e => { opts.collide = e.target.checked; saveOpts(); } })]);
+    add(optRow(T('assets.mesh', 'Mesh'), el('input', { type: 'text', value: opts.prop, title: T('leveledit.rt.pick_one_in_the', 'Pick one in the Prop kit list below, or type an object path or "cube"'), onchange: e => { opts.prop = e.target.value.trim() || 'cube'; saveOpts(); dirtyDraw = true; renderKit(); } })),
+      optRow(T('leveledit.rt.yaw_deg', 'Yaw (deg)'), numIn('yaw', 0, 360, 15)), optRow(T('leveledit.rt.scale', 'Scale'), numIn('scale', 0.05, 20, 0.05)), optRow(T('leveledit.rt.material', 'Material'), matSel('propMat')),
+      [el('label', { textContent: T('leveledit.rt.collision', 'Collision') }), el('input', { type: 'checkbox', checked: opts.collide, onchange: e => { opts.collide = e.target.checked; saveOpts(); } })]);
   }
-  if (!['pan'].includes(tool)) add([el('label', { textContent: 'Snap', title: 'Where points, entities and props land' }), snapSel()]);
+  if (!['pan'].includes(tool)) add([el('label', { textContent: T('leveledit.rt.snap', 'Snap'), title: T('leveledit.rt.where_points_entities_and', 'Where points, entities and props land') }), snapSel()]);
 }
 function renderKit() {
   const list = $('#kitList'); list.textContent = '';
@@ -588,15 +589,15 @@ function renderKit() {
     if (++n > 250) break;
     list.append(el('div', { className: 'le-item' + (opts.prop === p.path ? ' sel' : ''), title: `${p.path}\n${p.category}${p.theme ? ', ' + p.theme : ''}${p.size ? ', ' + p.size.map(Math.round).join(' x ') + ' uu' : ''}${p.collision ? ', collision ' + p.collision : ''}`,
       onclick: () => { opts.prop = p.path; if (p.path === 'cube') { opts.scale = Math.min(opts.scale, 2); } saveOpts(); setTool('prop'); renderKit(); } },
-    el('span', { textContent: p.path === 'cube' ? 'cube (collision block)' : p.path.split('.').pop() }), el('small', { textContent: p.category || '' })));
+    el('span', { textContent: p.path === 'cube' ? T('leveledit.rt.cube_collision_block', 'cube (collision block)') : p.path.split('.').pop() }), el('small', { textContent: p.category || '' })));
   }
-  if (!n) list.append(el('div', { className: 'le-note', textContent: 'No props match.' }));
-  $('#kitNote').textContent = kit.error ? 'Kit not available: ' + kit.error : `${kit.pieces.length} kit pieces carried by ${kit.skeleton || L.skeleton}${kit.custom.length ? `, ${kit.custom.length} custom` : ''}.`;
+  if (!n) list.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.no_props_match', 'No props match.') }));
+  $('#kitNote').textContent = kit.error ? T('leveledit.rt.kit_not_available', 'Kit not available: {error}', { error: kit.error }) : T('leveledit.rt.kit_pieces', '{n, plural, one {# kit piece} other {# kit pieces}} carried by {skeleton}{custom}.', { n: kit.pieces.length, skeleton: kit.skeleton || L.skeleton, custom: kit.custom.length ? T('leveledit.rt.kit_custom', ', {n} custom', { n: kit.custom.length }) : '' });
 }
 async function loadKit() {
   const sk = L.skeleton || 'DD_Entryway_03';
   if (kit.skeleton === sk && !kit.error) return;
-  $('#kitNote').textContent = 'Loading props of ' + sk + '…';
+  $('#kitNote').textContent = T('leveledit.rt.loading_props_of', 'Loading props of {sk}…', { sk });
   try { const r = await api('/api/leveledit/meshes?skeleton=' + encodeURIComponent(sk)); kit = Object.assign({ pieces: [], aliases: [], custom: [] }, r); }
   catch (e) { kit = { pieces: [], aliases: [{ path: 'cube', category: 'block' }], custom: [], skeleton: sk, error: e.message }; }
   const cats = [...new Set(kit.pieces.map(p => p.category))].sort();
@@ -605,15 +606,15 @@ async function loadKit() {
 }
 function renderLibrary() {
   const list = $('#libList'); list.textContent = '';
-  if (!S.library.length) list.append(window.Forge && Forge.loaded ? Forge.empty({ icon: 'folder', title: 'No saved levels yet', text: 'Press Save level and it is kept here. Or open a sample above.', compact: true }) : el('div', { className: 'le-note', textContent: 'No saved levels yet. "Save level" stores one here.' }));
-  for (const l of S.library) list.append(el('div', { className: 'le-item' + (l.name === loadedName ? ' sel' : ''), title: 'Open ' + l.name, onclick: () => openLibrary(l.name) },
+  if (!S.library.length) list.append(window.Forge && Forge.loaded ? Forge.empty({ icon: 'folder', title: T('leveledit.rt.no_saved_levels_yet', 'No saved levels yet'), text: T('leveledit.rt.press_save_level_and', 'Press Save level and it is kept here. Or open a sample above.'), compact: true }) : el('div', { className: 'le-note', textContent: T('leveledit.rt.no_saved_levels_yet_2', 'No saved levels yet. "Save level" stores one here.') }));
+  for (const l of S.library) list.append(el('div', { className: 'le-item' + (l.name === loadedName ? ' sel' : ''), title: T('leveledit.rt.open', 'Open {name}', { name: l.name }), onclick: () => openLibrary(l.name) },
     el('span', { textContent: l.title || l.name }), el('small', { textContent: l.damaged ? 'damaged' : l.name }),
-    el('button', { textContent: '×', title: 'Delete (a copy is kept in data\\leveledit\\backups)', style: 'padding:0 6px', onclick: async ev => { ev.stopPropagation(); if (await ask('Delete level', `Delete "${l.name}" from the library? A copy is kept in data\\leveledit\\backups\\levels.`, 'Delete')) { try { const r = await api('/api/leveledit/delete', { name: l.name }); S.library = r.library; renderLibrary(); toast('Deleted'); } catch (e) { toast(e.message, true); } } } })));
+    el('button', { textContent: '×', title: T('leveledit.rt.delete_a_copy_is', 'Delete (a copy is kept in data\\leveledit\\backups)'), style: 'padding:0 6px', onclick: async ev => { ev.stopPropagation(); if (await ask(T('leveledit.rt.delete_level', 'Delete level'), T('leveledit.rt.delete_name_from_the', 'Delete "{name}" from the library? A copy is kept in data\\leveledit\\backups\\levels.', { name: l.name }), T('settings.delete', 'Delete'))) { try { const r = await api('/api/leveledit/delete', { name: l.name }); S.library = r.library; renderLibrary(); toast(T('leveledit.rt.deleted', 'Deleted')); } catch (e) { toast(e.message, true); } } } })));
   const ss = $('#sampleSel'); ss.textContent = ''; for (const s of S.samples) ss.append(el('option', { value: s.name, textContent: s.name }));
 }
 
 // ------------------------------------------------------------------ dialog
-function ask(title, text, yes = 'OK', no = 'Cancel') {
+function ask(title, text, yes = 'OK', no = T('ui.cancel', 'Cancel')) {
   if (window.Forge && Forge.loaded && no) { const body = el('div', {}, ...(Array.isArray(text) ? text : [text]).map(line => el('p', { textContent: line }))); return Forge.confirm({ title, body, confirmLabel: yes, cancelLabel: no, danger: /^(Delete|Remove|Discard|Replace)/.test(yes) }); }
   return new Promise(res => {
     const d = $('#dlg'); $('#dlgTitle').textContent = title; const b = $('#dlgBody'); b.textContent = '';
@@ -624,7 +625,7 @@ function ask(title, text, yes = 'OK', no = 'Cancel') {
     d.showModal();
   });
 }
-async function confirmDiscard() { return !dirty || await ask('Unsaved changes', 'The level has changes that are not saved to the library. Discard them?', 'Discard'); }
+async function confirmDiscard() { return !dirty || await ask(T('ui.unsaved', 'Unsaved changes'), T('leveledit.rt.the_level_has_changes', 'The level has changes that are not saved to the library. Discard them?'), T('mods.rt.discard', 'Discard')); }
 
 // ------------------------------------------------------------------ level open / save
 function setLevel(level, name) {
@@ -635,15 +636,15 @@ function setLevel(level, name) {
 }
 async function openLibrary(name) {
   if (!(await confirmDiscard())) return;
-  try { const r = await api('/api/leveledit/level?name=' + encodeURIComponent(name)); setLevel(r.level, name); toast('Opened ' + name); } catch (e) { toast(e.message, true); }
+  try { const r = await api('/api/leveledit/level?name=' + encodeURIComponent(name)); setLevel(r.level, name); toast(T('leveledit.rt.opened', 'Opened {name}', { name })); } catch (e) { toast(e.message, true); }
 }
 async function saveLevel(asNew) {
   let name = !asNew && loadedName;
   if (!name) {
     name = (L.id || L.name || 'level').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40);
     const inp = el('input', { type: 'text', value: name, style: 'width:100%' });
-    const d = $('#dlg'); $('#dlgTitle').textContent = 'Save level'; const b = $('#dlgBody'); b.textContent = ''; b.append(el('p', { textContent: 'Name in the library (letters, digits, _ and -):' }), inp);
-    $('#dlgYes').textContent = 'Save'; $('#dlgNo').textContent = 'Cancel'; $('#dlgNo').style.display = '';
+    const d = $('#dlg'); $('#dlgTitle').textContent = T('leveledit.save_level', 'Save level'); const b = $('#dlgBody'); b.textContent = ''; b.append(el('p', { textContent: T('leveledit.rt.name_in_the_library', 'Name in the library (letters, digits, _ and -):') }), inp);
+    $('#dlgYes').textContent = T('ui.save', 'Save'); $('#dlgNo').textContent = T('ui.cancel', 'Cancel'); $('#dlgNo').style.display = '';
     const ok = await new Promise(res => { $('#dlgYes').onclick = () => { d.close(); res(true); }; $('#dlgNo').onclick = () => { d.close(); res(false); }; d.oncancel = () => res(false); d.showModal(); inp.select(); });
     if (!ok) return;
     name = inp.value.trim();
@@ -651,13 +652,13 @@ async function saveLevel(asNew) {
   try {
     let r;
     try { r = await api('/api/leveledit/save', { name, level: L, overwrite: name === loadedName }); }
-    catch (e) { if (e.data && e.data.exists && await ask('Replace?', `A level named "${name}" is already in the library. Replace it? (The old one is backed up.)`, 'Replace')) r = await api('/api/leveledit/save', { name, level: L, overwrite: true }); else throw e; }
-    S.library = r.library; loadedName = name; setDirty(false); renderLibrary(); toast('Saved ' + name);
+    catch (e) { if (e.data && e.data.exists && await ask(T('leveledit.rt.replace', 'Replace?'), T('leveledit.rt.a_level_named_name', 'A level named "{name}" is already in the library. Replace it? (The old one is backed up.)', { name }), T('mods.rt.replace', 'Replace'))) r = await api('/api/leveledit/save', { name, level: L, overwrite: true }); else throw e; }
+    S.library = r.library; loadedName = name; setDirty(false); renderLibrary(); toast(T('leveledit.rt.saved', 'Saved {name}', { name }));
   } catch (e) { if (e.data && e.data.exists) return; toast(e.message, true); }
 }
 
 // ------------------------------------------------------------------ inspector tabs
-const TABS = [['level', 'Level'], ['sel', 'Selected'], ['waves', 'Waves'], ['check', 'Check'], ['build', 'Build'], ['runtime', 'Runtime'], ['json', 'JSON']];
+const TABS = [['level', T('leveledit.rt.tab_level', 'Level')], ['sel', T('leveledit.rt.tab_selected', 'Selected')], ['waves', T('dashboard.waves', 'Waves')], ['check', T('leveledit.rt.tab_check', 'Check')], ['build', T('leveledit.rt.tab_build', 'Build')], ['runtime', T('leveledit.rt.runtime', 'Runtime')], ['json', 'JSON']];
 function buildTabs() {
   const t = $('#leTabs'); t.textContent = '';
   for (const [id, label] of TABS) {
@@ -698,186 +699,186 @@ function pair(label, get, set, help, step = 1) {
 const section = (t) => el('h3', { textContent: t });
 
 function tabLevel(box) {
-  const lightHelp = { dynamic: 'Sun and fill light, textured floor. Proven in the game.', unlit: 'Flat pale green greybox, always visible. Proven.', baked: 'No lights: the map is black in the game. Not useful.', both: 'Same as dynamic.' };
-  box.append(section('Identity'),
-    textField('Name', () => L.name, v => { L.name = v; }, 'Shown as the map title (letters, digits, space, _ and -).'),
-    textField('Id', () => L.id, v => { if (v) L.id = v; else delete L.id; }, 'File stem: the map becomes DD_<id>.upk'),
-    textField('File (optional)', () => L.file, v => { if (v) L.file = v; else delete L.file; }, 'Exact file stem when set (no DD_ is added). Leave empty normally.'));
+  const lightHelp = { dynamic: T('leveledit.rt.sun_and_fill_light', 'Sun and fill light, textured floor. Proven in the game.'), unlit: T('leveledit.rt.flat_pale_green_greybox', 'Flat pale green greybox, always visible. Proven.'), baked: T('leveledit.rt.no_lights_the_map', 'No lights: the map is black in the game. Not useful.'), both: T('leveledit.rt.same_as_dynamic', 'Same as dynamic.') };
+  box.append(section(T('missions.rt.group_identity', 'Identity')),
+    textField(T('builds.rt.name', 'Name'), () => L.name, v => { L.name = v; }, T('leveledit.rt.shown_as_the_map', 'Shown as the map title (letters, digits, space, _ and -).')),
+    textField('Id', () => L.id, v => { if (v) L.id = v; else delete L.id; }, T('leveledit.rt.file_stem_help', 'File stem: the map becomes DD_ID.upk')),
+    textField(T('leveledit.rt.file_optional', 'File (optional)'), () => L.file, v => { if (v) L.file = v; else delete L.file; }, T('leveledit.rt.exact_file_stem_when', 'Exact file stem when set (no DD_ is added). Leave empty normally.')));
   const sks = (S ? S.skeletons : LC.SKELETONS.map(n => ({ name: n, available: true })));
-  box.append(selField('Skeleton', sks.map(s => [s.name, s.name + (s.available ? '' : ' (not found)'), !s.available && s.name !== L.skeleton]), () => L.skeleton || 'DD_Entryway_03', v => { L.skeleton = v; }, 'The stock wave map whose waves, spawners and game mode are reused. Also decides which props are available.'),
-    section('Grid and size'),
-    selField('Cell size', [32, 64, 128, 256, 512].map(n => [String(n), n + ' units']), () => String(L.cellSize || 128), v => { L.cellSize = +v; }, 'Navigation is one quad per cell: about 3000 cells recommended, 6000 maximum. Shapes keep their unit sizes, so changing this re-snaps them to the new grid.'),
-    numField('Floor height (floorZ)', () => L.floorZ, v => { if (v === undefined) delete L.floorZ; else L.floorZ = v; }, { placeholder: '0' }),
-    numField('Wall height', () => L.wallHeight, v => { if (v === undefined) delete L.wallHeight; else L.wallHeight = v; }, { placeholder: '384', min: 32 }),
-    numField('Wall thickness', () => L.wallThickness, v => { if (v === undefined) delete L.wallThickness; else L.wallThickness = v; }, { placeholder: '32', min: 4 }),
-    numField('Floor thickness', () => L.floorThickness, v => { if (v === undefined) delete L.floorThickness; else L.floorThickness = v; }, { placeholder: '64', min: 4 }),
-    section('Lighting'),
-    selField('Mode', LC.LIGHTING.map(m => [m, m + ' - ' + lightHelp[m].split('.')[0]]), () => L.lighting || 'dynamic', v => { L.lighting = v; }, lightHelp[L.lighting || 'dynamic']),
-    el('div', { className: 'le-note', textContent: 'The canvas previews the mode when "Lighting" is ticked: flat green for unlit, dark for baked, lit stone for dynamic.' }),
-    section('Floor tools'));
+  box.append(selField(T('leveledit.rt.skeleton', 'Skeleton'), sks.map(s => [s.name, s.name + (s.available ? '' : T('leveledit.rt.not_found', ' (not found)')), !s.available && s.name !== L.skeleton]), () => L.skeleton || 'DD_Entryway_03', v => { L.skeleton = v; }, T('leveledit.rt.the_stock_wave_map', 'The stock wave map whose waves, spawners and game mode are reused. Also decides which props are available.')),
+    section(T('leveledit.rt.grid_and_size', 'Grid and size')),
+    selField(T('leveledit.rt.cell_size', 'Cell size'), [32, 64, 128, 256, 512].map(n => [String(n), T('leveledit.rt.n_units', '{n} units', { n })]), () => String(L.cellSize || 128), v => { L.cellSize = +v; }, T('leveledit.rt.navigation_is_one_quad', 'Navigation is one quad per cell: about 3000 cells recommended, 6000 maximum. Shapes keep their unit sizes, so changing this re-snaps them to the new grid.')),
+    numField(T('leveledit.rt.floor_height_floorz', 'Floor height (floorZ)'), () => L.floorZ, v => { if (v === undefined) delete L.floorZ; else L.floorZ = v; }, { placeholder: '0' }),
+    numField(T('leveledit.rt.wall_height', 'Wall height'), () => L.wallHeight, v => { if (v === undefined) delete L.wallHeight; else L.wallHeight = v; }, { placeholder: '384', min: 32 }),
+    numField(T('leveledit.rt.wall_thickness', 'Wall thickness'), () => L.wallThickness, v => { if (v === undefined) delete L.wallThickness; else L.wallThickness = v; }, { placeholder: '32', min: 4 }),
+    numField(T('leveledit.rt.floor_thickness', 'Floor thickness'), () => L.floorThickness, v => { if (v === undefined) delete L.floorThickness; else L.floorThickness = v; }, { placeholder: '64', min: 4 }),
+    section(T('leveledit.rt.lighting', 'Lighting')),
+    selField(T('play.mode', 'Mode'), LC.LIGHTING.map(m => [m, m + ' - ' + lightHelp[m].split('.')[0]]), () => L.lighting || 'dynamic', v => { L.lighting = v; }, lightHelp[L.lighting || 'dynamic']),
+    el('div', { className: 'le-note', textContent: T('leveledit.rt.the_canvas_previews_the', 'The canvas previews the mode when "Lighting" is ticked: flat green for unlit, dark for baked, lit stone for dynamic.') }),
+    section(T('leveledit.rt.floor_tools', 'Floor tools')));
   box.append(el('div', { className: 'le-row' },
-    el('button', { textContent: 'Merge rooms', title: 'Rebuild all rooms as the fewest rectangles (same floor)', onclick: () => { let r; mutate(() => { r = LC.consolidateRooms(L); }); toast(r ? `${r.before} rooms -> ${r.after}` : ''); } }),
-    el('button', { textContent: 'Centre view', onclick: fit })));
-  box.append(el('div', { className: 'le-note', textContent: `${(L.rooms || []).length} rooms, ${(L.corridors || []).length} corridors, ${(L.lanes || []).length} lanes, ${(L.spawns || []).length} spawns, ${(L.props || []).length} props.` }));
+    el('button', { textContent: T('leveledit.rt.merge_rooms', 'Merge rooms'), title: T('leveledit.rt.rebuild_all_rooms_as', 'Rebuild all rooms as the fewest rectangles (same floor)'), onclick: () => { let r; mutate(() => { r = LC.consolidateRooms(L); }); toast(r ? `${r.before} rooms -> ${r.after}` : ''); } }),
+    el('button', { textContent: T('leveledit.rt.centre_view', 'Centre view'), onclick: fit })));
+  box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.level_counts', '{rooms, plural, one {# room} other {# rooms}}, {corridors, plural, one {# corridor} other {# corridors}}, {lanes, plural, one {# lane} other {# lanes}}, {spawns, plural, one {# spawn} other {# spawns}}, {props, plural, one {# prop} other {# props}}.', { rooms: (L.rooms || []).length, corridors: (L.corridors || []).length, lanes: (L.lanes || []).length, spawns: (L.spawns || []).length, props: (L.props || []).length }) }));
 }
 function tabSel(box) {
   const o = objOf(sel);
-  if (!sel || !o) { box.append(el('div', { className: 'le-note', textContent: 'Nothing selected. Use the Select tool and click an object on the map.' })); box.append(section('Objects'));
+  if (!sel || !o) { box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.nothing_selected_use_the', 'Nothing selected. Use the Select tool and click an object on the map.') })); box.append(section(T('leveledit.rt.objects', 'Objects')));
     const list = el('div', { className: 'le-list', style: 'max-height:none' });
     const add = (kind, idx, label) => list.append(el('div', { className: 'le-item', onclick: () => { sel = { kind, idx }; focusAt(center(objOf(sel), kind)); renderTab(); dirtyDraw = true; } }, el('span', { textContent: label })));
     for (const k of ['start', 'crystal', 'forge', 'chest']) if (L[ENTITY[k]]) add(k, 0, ENTITY_LABEL[k]);
-    (L.spawns || []).forEach((s, i) => add('spawn', i, 'Spawn ' + (i + 1)));
-    (L.rooms || []).forEach((s, i) => add('room', i, `Room ${i + 1} (${s.size ? s.size.join(' x ') : '?'})`));
-    (L.corridors || []).forEach((s, i) => add('corridor', i, 'Corridor ' + (i + 1)));
-    (L.lanes || []).forEach((s, i) => add('lane', i, 'Lane ' + (s.id || i + 1)));
-    (L.props || []).forEach((s, i) => add('prop', i, 'Prop ' + (i + 1) + ': ' + String(s.mesh).split('.').pop()));
+    (L.spawns || []).forEach((s, i) => add('spawn', i, T('leveledit.rt.spawn', 'Spawn {n}', { n: (i + 1) })));
+    (L.rooms || []).forEach((s, i) => add('room', i, T('leveledit.rt.room_v1_x', 'Room {v1} ({x})', { v1: i + 1, x: s.size ? s.size.join(' x ') : '?' })));
+    (L.corridors || []).forEach((s, i) => add('corridor', i, T('leveledit.rt.corridor_2', 'Corridor {n}', { n: (i + 1) })));
+    (L.lanes || []).forEach((s, i) => add('lane', i, T('leveledit.rt.lane_2', 'Lane {n}', { n: (s.id || i + 1) })));
+    (L.props || []).forEach((s, i) => add('prop', i, T('leveledit.rt.prop_2', 'Prop {n}', { n: (i + 1) }) + ': ' + String(s.mesh).split('.').pop()));
     box.append(list); return; }
   box.append(el('h3', { textContent: ENTITY_LABEL[sel.kind] + (['spawn', 'prop', 'room', 'corridor', 'lane'].includes(sel.kind) ? ' ' + (sel.idx + 1) : '') }));
   const k = sel.kind;
-  const zf = () => numField('Height (z)', () => o.z, v => { if (v === undefined) delete o.z; else o.z = v; }, { placeholder: String(L.floorZ || 0), help: 'Empty: the level floorZ.' });
-  const mf = () => selField('Material', LC.MATERIALS.map(m => [m]), () => o.material || 'floor', v => { if (v === 'floor') delete o.material; else o.material = v; });
-  if (k === 'room') box.append(pair('Centre', () => o.center, v => { o.center = v; }, null, cs() / 2), pair('Size', () => o.size, v => { o.size = v; }, 'Edges snap to the grid when the map is built.', cs()), zf(), mf());
+  const zf = () => numField(T('leveledit.rt.height_z', 'Height (z)'), () => o.z, v => { if (v === undefined) delete o.z; else o.z = v; }, { placeholder: String(L.floorZ || 0), help: T('leveledit.rt.empty_the_level_floorz', 'Empty: the level floorZ.') });
+  const mf = () => selField(T('leveledit.rt.material', 'Material'), LC.MATERIALS.map(m => [m]), () => o.material || 'floor', v => { if (v === 'floor') delete o.material; else o.material = v; });
+  if (k === 'room') box.append(pair(T('leveledit.rt.centre', 'Centre'), () => o.center, v => { o.center = v; }, null, cs() / 2), pair(T('backups.rt.th_size', 'Size'), () => o.size, v => { o.size = v; }, T('leveledit.rt.edges_snap_to_the', 'Edges snap to the grid when the map is built.'), cs()), zf(), mf());
   else if (k === 'corridor') {
-    if (o.path) box.append(field('Path', el('textarea', { value: o.path.map(p => p.join(', ')).join('\n'), onchange: e => mutate(() => { o.path = parsePts(e.target.value, o.path); }) }), 'One "x, y" per line.'));
-    else box.append(pair('From', () => o.from, v => { o.from = v; }, null, cs() / 2), pair('To', () => o.to, v => { o.to = v; }, null, cs() / 2));
-    box.append(numField('Width', () => o.width, v => { o.width = v === undefined ? 3 * cs() : v; }, { step: cs(), min: cs(), help: 'Units (3 cells by default).' }), zf(), mf());
+    if (o.path) box.append(field(T('leveledit.rt.path', 'Path'), el('textarea', { value: o.path.map(p => p.join(', ')).join('\n'), onchange: e => mutate(() => { o.path = parsePts(e.target.value, o.path); }) }), T('leveledit.rt.one_x_y_per', 'One "x, y" per line.')));
+    else box.append(pair(T('leveledit.rt.from', 'From'), () => o.from, v => { o.from = v; }, null, cs() / 2), pair('To', () => o.to, v => { o.to = v; }, null, cs() / 2));
+    box.append(numField(T('leveledit.rt.width', 'Width'), () => o.width, v => { o.width = v === undefined ? 3 * cs() : v; }, { step: cs(), min: cs(), help: T('leveledit.rt.units_3_cells_by', 'Units (3 cells by default).') }), zf(), mf());
   } else if (k === 'lane') {
     box.append(textField('Id', () => o.id, v => { if (v) o.id = v; else delete o.id; }),
-      field('Path', el('textarea', { value: o.path.map(p => p.join(', ')).join('\n'), onchange: e => mutate(() => { o.path = parsePts(e.target.value, o.path); }) }), 'One "x, y" per line. Lanes extend half a width past their ends.'),
-      numField('Width', () => o.width, v => { o.width = v === undefined ? 3 * cs() : v; }, { step: cs(), min: cs() }), zf(), mf());
+      field(T('leveledit.rt.path', 'Path'), el('textarea', { value: o.path.map(p => p.join(', ')).join('\n'), onchange: e => mutate(() => { o.path = parsePts(e.target.value, o.path); }) }), T('leveledit.rt.one_x_y_per_2', 'One "x, y" per line. Lanes extend half a width past their ends.')),
+      numField(T('leveledit.rt.width', 'Width'), () => o.width, v => { o.width = v === undefined ? 3 * cs() : v; }, { step: cs(), min: cs() }), zf(), mf());
   } else if (k === 'prop') {
-    box.append(textField('Mesh', () => o.mesh, v => { o.mesh = v; }, '"cube" or a StaticMesh path from the kit.'), pair('Position', () => o.pos, v => { o.pos = v; }, null, cs() / 4),
-      numField('Height (z)', () => o.z, v => { if (v === undefined) delete o.z; else o.z = v; }, { placeholder: 'floor' }),
-      numField('Yaw (deg)', () => o.yaw, v => { o.yaw = v === undefined ? 0 : v; }, { step: 15 }),
-      numField('Scale', () => o.scale, v => { o.scale = v === undefined ? 1 : v; }, { step: 0.05, min: 0.05 }),
-      selField('Material', [['', '(mesh default)'], ...LC.MATERIALS.map(m => [m])], () => o.material || '', v => { if (v) o.material = v; else delete o.material; }, 'Applies to the cube; kit meshes keep their own look.'),
-      field('Collision', el('input', { type: 'checkbox', checked: o.collide !== false, onchange: e => mutate(() => { if (e.target.checked) delete o.collide; else o.collide = false; }) })));
+    box.append(textField(T('assets.mesh', 'Mesh'), () => o.mesh, v => { o.mesh = v; }, T('leveledit.rt.cube_or_a_staticmesh', '"cube" or a StaticMesh path from the kit.')), pair(T('leveledit.rt.position', 'Position'), () => o.pos, v => { o.pos = v; }, null, cs() / 4),
+      numField(T('leveledit.rt.height_z', 'Height (z)'), () => o.z, v => { if (v === undefined) delete o.z; else o.z = v; }, { placeholder: 'floor' }),
+      numField(T('leveledit.rt.yaw_deg', 'Yaw (deg)'), () => o.yaw, v => { o.yaw = v === undefined ? 0 : v; }, { step: 15 }),
+      numField(T('leveledit.rt.scale', 'Scale'), () => o.scale, v => { o.scale = v === undefined ? 1 : v; }, { step: 0.05, min: 0.05 }),
+      selField(T('leveledit.rt.material', 'Material'), [['', T('leveledit.rt.mesh_default', '(mesh default)')], ...LC.MATERIALS.map(m => [m])], () => o.material || '', v => { if (v) o.material = v; else delete o.material; }, T('leveledit.rt.applies_to_the_cube', 'Applies to the cube; kit meshes keep their own look.')),
+      field(T('leveledit.rt.collision', 'Collision'), el('input', { type: 'checkbox', checked: o.collide !== false, onchange: e => mutate(() => { if (e.target.checked) delete o.collide; else o.collide = false; }) })));
   } else {
-    box.append(pair('Position', () => o.pos, v => { o.pos = v; }, null, cs() / 2));
-    if (k === 'start') box.append(numField('Facing (deg)', () => o.yaw, v => { o.yaw = v === undefined ? 0 : v; }, { step: 15, help: '0 = east, 90 = north.' }));
-    if (k === 'spawn') box.append(textField('Lane (note)', () => o.lane, v => { if (v) o.lane = v; else delete o.lane; }, 'Informational in this version of the generator.'));
-    if (k === 'spawn') { const pth = A.info.paths.find(p => p.spawn === sel.idx); box.append(el('div', { className: 'le-note', textContent: pth ? (pth.ok ? `Path to the crystal: about ${pth.length} units.` : 'No path to the crystal from here.') : '' })); }
+    box.append(pair(T('leveledit.rt.position', 'Position'), () => o.pos, v => { o.pos = v; }, null, cs() / 2));
+    if (k === 'start') box.append(numField(T('leveledit.rt.facing_deg', 'Facing (deg)'), () => o.yaw, v => { o.yaw = v === undefined ? 0 : v; }, { step: 15, help: '0 = east, 90 = north.' }));
+    if (k === 'spawn') box.append(textField(T('leveledit.rt.lane_note', 'Lane (note)'), () => o.lane, v => { if (v) o.lane = v; else delete o.lane; }, T('leveledit.rt.informational_in_this_version', 'Informational in this version of the generator.')));
+    if (k === 'spawn') { const pth = A.info.paths.find(p => p.spawn === sel.idx); box.append(el('div', { className: 'le-note', textContent: pth ? (pth.ok ? T('leveledit.rt.path_to_the_crystal', 'Path to the crystal: about {length} units.', { length: pth.length }) : T('leveledit.rt.no_path_to_the', 'No path to the crystal from here.')) : '' })); }
   }
   box.append(el('div', { className: 'le-row', style: 'margin-top:10px' },
-    el('button', { textContent: 'Focus', onclick: () => focusAt(center(o, k)) }),
-    ['spawn', 'prop', 'room', 'corridor', 'lane'].includes(k) ? el('button', { textContent: 'Duplicate', onclick: () => mutate(() => { const c = clone(o); const S_ = cs(); const sh = x => [x[0] + S_, x[1] - S_]; if (c.pos) c.pos = sh(c.pos); if (c.center) c.center = sh(c.center); if (c.from) c.from = sh(c.from); if (c.to) c.to = sh(c.to); if (c.path) c.path = c.path.map(sh); const arr = { room: 'rooms', corridor: 'corridors', lane: 'lanes', spawn: 'spawns', prop: 'props' }[k]; L[arr].push(c); sel = { kind: k, idx: L[arr].length - 1 }; }) }) : null,
-    ['start', 'crystal'].includes(k) ? null : el('button', { textContent: 'Delete', onclick: deleteSel }),
-    el('button', { textContent: 'Select none', onclick: () => { sel = null; renderTab(); dirtyDraw = true; } })));
+    el('button', { textContent: T('leveledit.rt.focus', 'Focus'), onclick: () => focusAt(center(o, k)) }),
+    ['spawn', 'prop', 'room', 'corridor', 'lane'].includes(k) ? el('button', { textContent: T('builds.rt.duplicate', 'Duplicate'), onclick: () => mutate(() => { const c = clone(o); const S_ = cs(); const sh = x => [x[0] + S_, x[1] - S_]; if (c.pos) c.pos = sh(c.pos); if (c.center) c.center = sh(c.center); if (c.from) c.from = sh(c.from); if (c.to) c.to = sh(c.to); if (c.path) c.path = c.path.map(sh); const arr = { room: 'rooms', corridor: 'corridors', lane: 'lanes', spawn: 'spawns', prop: 'props' }[k]; L[arr].push(c); sel = { kind: k, idx: L[arr].length - 1 }; }) }) : null,
+    ['start', 'crystal'].includes(k) ? null : el('button', { textContent: T('settings.delete', 'Delete'), onclick: deleteSel }),
+    el('button', { textContent: T('leveledit.rt.select_none', 'Select none'), onclick: () => { sel = null; renderTab(); dirtyDraw = true; } })));
 }
 function parsePts(text, fallback) {
   const pts = text.split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => l.split(/[ ,;]+/).map(Number));
-  return pts.length >= 2 && pts.every(p => p.length >= 2 && p.every(Number.isFinite)) ? pts.map(p => [p[0], p[1]]) : (toast('Need at least two "x, y" lines', true), fallback);
+  return pts.length >= 2 && pts.every(p => p.length >= 2 && p.every(Number.isFinite)) ? pts.map(p => [p[0], p[1]]) : (toast(T('leveledit.rt.need_at_least_two', 'Need at least two "x, y" lines'), true), fallback);
 }
 function tabWaves(box) {
   L.waves = L.waves || {};
-  box.append(section('Waves'),
-    numField('Final wave', () => L.waves.final, v => { if (v === undefined) delete L.waves.final; else L.waves.final = Math.max(1, Math.min(100, Math.round(v))); }, { min: 1, max: 100, placeholder: 'skeleton default', help: 'The last wave (1-100). After it the level is won. Set on the Kismet variable FinalWaveNumber.' }),
-    section('Kismet tuning (optional)'));
-  for (const name of LC.WAVE_VARS) box.append(numField(name, () => L.waves[name], v => { if (v === undefined) delete L.waves[name]; else L.waves[name] = v; }, { step: 'any', placeholder: 'skeleton default' }));
+  box.append(section(T('dashboard.waves', 'Waves')),
+    numField(T('leveledit.rt.final_wave', 'Final wave'), () => L.waves.final, v => { if (v === undefined) delete L.waves.final; else L.waves.final = Math.max(1, Math.min(100, Math.round(v))); }, { min: 1, max: 100, placeholder: T('leveledit.rt.skeleton_default', 'skeleton default'), help: T('leveledit.rt.the_last_wave_1', 'The last wave (1-100). After it the level is won. Set on the Kismet variable FinalWaveNumber.') }),
+    section(T('leveledit.rt.kismet_tuning_optional', 'Kismet tuning (optional)')));
+  for (const name of LC.WAVE_VARS) box.append(numField(name, () => L.waves[name], v => { if (v === undefined) delete L.waves[name]; else L.waves[name] = v; }, { step: 'any', placeholder: T('leveledit.rt.skeleton_default', 'skeleton default') }));
   const extra = Object.keys(L.waves).filter(k => k !== 'final' && !LC.WAVE_VARS.includes(k));
-  for (const k of extra) box.append(el('div', { className: 'le-f' }, el('label', { textContent: k }), el('div', { className: 'le-row' }, el('input', { type: 'number', value: L.waves[k], step: 'any', style: 'flex:1;min-width:0', onchange: e => mutate(() => { L.waves[k] = num(e.target.value, L.waves[k]); }) }), el('button', { textContent: '×', title: 'Remove', onclick: () => mutate(() => { delete L.waves[k]; }) }))));
-  const kn = el('input', { type: 'text', placeholder: 'Any SeqVar_Int/Float VarName', style: 'flex:1;min-width:0' }), kv = el('input', { type: 'number', placeholder: 'value', step: 'any', style: 'width:80px' });
-  box.append(el('div', { className: 'le-row' }, kn, kv, el('button', { textContent: 'Add', onclick: () => { const k = kn.value.trim(); if (!/^[A-Za-z0-9_]{1,60}$/.test(k) || kv.value === '') { toast('Give a variable name and a number', true); return; } mutate(() => { L.waves[k] = num(kv.value, 0); }); } })));
-  box.append(el('div', { className: 'le-note', textContent: 'Unknown names are reported as warnings by the generator. Full per-wave enemy design is a wave script: use the Wave editor and set its map to this level.' }),
-    section('Mission text'),
-    field('Objective', el('textarea', { value: L.objective || '', onchange: e => mutate(() => { if (e.target.value) L.objective = e.target.value; else delete L.objective; }) }), 'Shown as the mission objective.'),
-    numField('Max tower units', () => L.maxTowerUnits, v => { if (v === undefined) delete L.maxTowerUnits; else L.maxTowerUnits = v; }, { min: 0, placeholder: 'skeleton default', help: 'The defense budget (DunDefMapInfo.MaxTowerUnits).' }));
-  box.append(el('div', { className: 'le-row', style: 'margin-top:10px' }, el('a', { href: '/wavedit.html', textContent: 'Open the Wave editor', style: 'color:var(--gold)' })),
-    el('div', { className: 'le-note', textContent: 'Tower building is unrestricted on generated maps (the stock allowance volumes are dropped): towers can be placed anywhere, also in the void.' }));
+  for (const k of extra) box.append(el('div', { className: 'le-f' }, el('label', { textContent: k }), el('div', { className: 'le-row' }, el('input', { type: 'number', value: L.waves[k], step: 'any', style: 'flex:1;min-width:0', onchange: e => mutate(() => { L.waves[k] = num(e.target.value, L.waves[k]); }) }), el('button', { textContent: '×', title: T('builds.rt.remove', 'Remove'), onclick: () => mutate(() => { delete L.waves[k]; }) }))));
+  const kn = el('input', { type: 'text', placeholder: T('leveledit.rt.any_seqvar_int_float', 'Any SeqVar_Int/Float VarName'), style: 'flex:1;min-width:0' }), kv = el('input', { type: 'number', placeholder: T('leveledit.rt.value', 'value'), step: 'any', style: 'width:80px' });
+  box.append(el('div', { className: 'le-row' }, kn, kv, el('button', { textContent: 'Add', onclick: () => { const k = kn.value.trim(); if (!/^[A-Za-z0-9_]{1,60}$/.test(k) || kv.value === '') { toast(T('leveledit.rt.give_a_variable_name', 'Give a variable name and a number'), true); return; } mutate(() => { L.waves[k] = num(kv.value, 0); }); } })));
+  box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.unknown_names_are_reported', 'Unknown names are reported as warnings by the generator. Full per-wave enemy design is a wave script: use the Wave editor and set its map to this level.') }),
+    section(T('leveledit.rt.mission_text', 'Mission text')),
+    field(T('leveledit.rt.objective', 'Objective'), el('textarea', { value: L.objective || '', onchange: e => mutate(() => { if (e.target.value) L.objective = e.target.value; else delete L.objective; }) }), T('leveledit.rt.shown_as_the_mission', 'Shown as the mission objective.')),
+    numField(T('leveledit.rt.max_tower_units', 'Max tower units'), () => L.maxTowerUnits, v => { if (v === undefined) delete L.maxTowerUnits; else L.maxTowerUnits = v; }, { min: 0, placeholder: T('leveledit.rt.skeleton_default', 'skeleton default'), help: T('leveledit.rt.the_defense_budget_dundefmapinfo', 'The defense budget (DunDefMapInfo.MaxTowerUnits).') }));
+  box.append(el('div', { className: 'le-row', style: 'margin-top:10px' }, el('a', { href: '/wavedit.html', textContent: T('leveledit.rt.open_the_wave_editor', 'Open the Wave editor'), style: 'color:var(--gold)' })),
+    el('div', { className: 'le-note', textContent: T('leveledit.rt.tower_building_is_unrestricted', 'Tower building is unrestricted on generated maps (the stock allowance volumes are dropped): towers can be placed anywhere, also in the void.') }));
 }
-function issueItem(sev, msg, at) { return el('div', { className: 'le-issue', title: at ? 'Show on the map' : '', onclick: () => { if (at) focusAt(at); } }, el('span', { className: sev === 'error' ? 'e' : 'w', textContent: (sev === 'error' ? 'Error: ' : 'Warning: ') + msg })); }
+function issueItem(sev, msg, at) { return el('div', { className: 'le-issue', title: at ? T('leveledit.rt.show_on_the_map', 'Show on the map') : '', onclick: () => { if (at) focusAt(at); } }, el('span', { className: sev === 'error' ? 'e' : 'w', textContent: (sev === 'error' ? T('leveledit.rt.error', 'Error: ') : T('leveledit.rt.warning', 'Warning: ')) + msg })); }
 function tabCheck(box) {
   const e = A.errors.length, w = A.warnings.length;
-  box.append(el('div', { className: 'le-box ' + (e ? 'err' : w ? 'wrn' : 'ok') }, el('b', { textContent: e ? `${e} problem${e > 1 ? 's' : ''} to fix before building` : 'No problems' }), w ? ` · ${w} warning${w > 1 ? 's' : ''}` : ''));
+  box.append(el('div', { className: 'le-box ' + (e ? 'err' : w ? 'wrn' : 'ok') }, el('b', { textContent: e ? T('leveledit.rt.e_problem_s_to', '{n, plural, one {# problem} other {# problems}} to fix before building', { n: e }) : T('leveledit.rt.no_problems', 'No problems') }), w ? ' · ' + T('leveledit.rt.n_warnings', '{n, plural, one {# warning} other {# warnings}}', { n: w }) : ''));
   const seen = new Set(), nk = m => m.replace(/\s+/g, '');
   for (const it of A.issues) { seen.add(nk(it.msg)); box.append(issueItem(it.sev, it.msg, it.at)); }
   if (srv) for (const m of srv.errors || []) if (!seen.has(nk(m))) box.append(issueItem('error', m));
   if (srv) for (const m of srv.warnings || []) if (!seen.has(nk(m))) box.append(issueItem('warning', m));
-  box.append(section('Navigation'));
+  box.append(section(T('leveledit.rt.navigation', 'Navigation')));
   const reach = A.info.paths;
-  if (!reach.length) box.append(el('div', { className: 'le-note', textContent: 'No spawn path yet (needs a crystal and at least one spawn on floor).' }));
-  for (const p of reach) box.append(el('div', { className: 'le-issue', onclick: () => { const s = L.spawns[p.spawn]; if (s) focusAt(s.pos); } }, el('span', { className: p.ok ? '' : 'e', textContent: `Spawn ${p.spawn + 1}: ` + (p.ok ? `reaches the crystal, about ${p.length} units` : 'CANNOT reach the crystal') })));
-  box.append(section('Budget'));
+  if (!reach.length) box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.no_spawn_path_yet', 'No spawn path yet (needs a crystal and at least one spawn on floor).') }));
+  for (const p of reach) box.append(el('div', { className: 'le-issue', onclick: () => { const s = L.spawns[p.spawn]; if (s) focusAt(s.pos); } }, el('span', { className: p.ok ? '' : 'e', textContent: p.ok ? T('leveledit.rt.spawn_reaches', 'Spawn {n}: reaches the crystal, about {length} units', { n: p.spawn + 1, length: p.length }) : T('leveledit.rt.spawn_cannot_reach', 'Spawn {n}: CANNOT reach the crystal', { n: p.spawn + 1 }) })));
+  box.append(section(T('leveledit.rt.budget', 'Budget')));
   box.append(el('div', { className: 'le-bar' }, el('i', { style: `width:${Math.min(100, A.info.budget * 100)}%;background:${A.info.cells > LC.MAX_CELLS ? 'var(--red)' : A.info.budget > 1 ? 'var(--gold)' : 'var(--green)'}` })),
-    el('div', { className: 'le-note', textContent: `${A.info.cells} walkable cells, recommended up to ${LC.BUDGET_CELLS}, hard limit ${LC.MAX_CELLS}. Footprint: ${A.info.bounds ? `${A.info.bounds.maxx - A.info.bounds.minx} x ${A.info.bounds.maxy - A.info.bounds.miny} units (limit ${LC.MAX_FOOTPRINT})` : '-'}.` }));
-  box.append(section('Generator'));
-  box.append(el('div', { className: 'le-box ' + (!srv ? '' : srv.ok ? 'ok' : 'err') }, !srv ? 'Checking with the generator rules…' : srv.ok ? `Generator check passed (${srv.generator.cells} cells, ${srv.generator.spawnPoints} spawn point(s), file ${srv.file}.upk).` : 'The generator would refuse this level.'));
-  box.append(el('div', { className: 'le-note', textContent: 'The same rules as "node tools/mapgen-cli.js check". The full navigation graph and package are verified when you build (validator result on the Build tab).' }));
+    el('div', { className: 'le-note', textContent: T('leveledit.rt.walkable_cells', '{cells, plural, one {# walkable cell} other {# walkable cells}}, recommended up to {budget}, hard limit {max}. Footprint: {footprint}.', { cells: A.info.cells, budget: LC.BUDGET_CELLS, max: LC.MAX_CELLS, footprint: A.info.bounds ? T('leveledit.rt.footprint', '{w} x {h} units (limit {limit})', { w: A.info.bounds.maxx - A.info.bounds.minx, h: A.info.bounds.maxy - A.info.bounds.miny, limit: LC.MAX_FOOTPRINT }) : '-' }) }));
+  box.append(section(T('leveledit.rt.generator', 'Generator')));
+  box.append(el('div', { className: 'le-box ' + (!srv ? '' : srv.ok ? 'ok' : 'err') }, !srv ? T('leveledit.rt.checking_with_the_generator', 'Checking with the generator rules…') : srv.ok ? T('leveledit.rt.generator_check_passed_cells', 'Generator check passed ({cells} cells, {spawnPoints, plural, one {# spawn point} other {# spawn points}}, file {file}.upk).', { cells: srv.generator.cells, spawnPoints: srv.generator.spawnPoints, file: srv.file }) : T('leveledit.rt.the_generator_would_refuse', 'The generator would refuse this level.')));
+  box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.the_same_rules_as', 'The same rules as "node tools/mapgen-cli.js check". The full navigation graph and package are verified when you build (validator result on the Build tab).') }));
 }
 function tabBuild(box) {
   const cmd = LC.mapCommand(L);
-  box.append(section('Build'),
-    el('div', { className: 'le-note', textContent: 'Writes DD_<id>.upk into data\\maps-out (never into the game folder). Takes a few seconds.' }),
-    el('div', { className: 'le-row' }, el('button', { id: 'bBuild', className: 'primary', textContent: 'Build map', disabled: !A.ok, onclick: doBuild }),
-      el('span', { className: 'le-note', textContent: A.ok ? '' : 'Fix the problems on the Check tab first.' })));
+  box.append(section(T('assets.build', 'Build')),
+    el('div', { className: 'le-note', textContent: T('leveledit.rt.build_note', 'Writes DD_ID.upk into data\\maps-out (never into the game folder). Takes a few seconds.') }),
+    el('div', { className: 'le-row' }, el('button', { id: 'bBuild', className: 'primary', textContent: T('leveledit.build_map', 'Build map'), disabled: !A.ok, onclick: doBuild }),
+      el('span', { className: 'le-note', textContent: A.ok ? '' : T('leveledit.rt.fix_the_problems_on_2', 'Fix the problems on the Check tab first.') })));
   if (buildInfo) {
     box.append(el('div', { className: 'le-box ' + (buildInfo.error ? 'err' : buildInfo.build && buildInfo.build.validatorOk ? 'ok' : 'wrn') },
-      el('b', { textContent: buildInfo.error ? 'Build failed' : `Built ${buildInfo.built} in ${buildInfo.seconds} s` }), buildInfo.error ? el('pre', { className: 'le-log', textContent: buildInfo.error }) : el('pre', { className: 'le-log', textContent: (buildInfo.log || []).join('\n') })));
+      el('b', { textContent: buildInfo.error ? T('leveledit.rt.build_failed', 'Build failed') : T('leveledit.rt.built_built_in_seconds', 'Built {built} in {seconds} s', { built: buildInfo.built, seconds: buildInfo.seconds }) }), buildInfo.error ? el('pre', { className: 'le-log', textContent: buildInfo.error }) : el('pre', { className: 'le-log', textContent: (buildInfo.log || []).join('\n') })));
   }
-  box.append(section('Map command'), el('div', { className: 'le-code', textContent: cmd }),
-    el('div', { className: 'le-row', style: 'margin-top:6px' }, el('button', { textContent: 'Copy', onclick: () => copyText(cmd) })),
-    el('div', { className: 'le-note', textContent: 'Type it in the game console (the loader\'s map command) after the map is installed and the game was started. as=CAMPFF borrows the Foundries and Forges mission settings.' }));
-  box.append(section('Built maps'));
-  if (!S.builds.length) box.append(el('div', { className: 'le-note', textContent: 'Nothing built yet.' }));
+  box.append(section(T('leveledit.rt.map_command', 'Map command')), el('div', { className: 'le-code', textContent: cmd }),
+    el('div', { className: 'le-row', style: 'margin-top:6px' }, el('button', { textContent: T('docs.rt.copy', 'Copy'), onclick: () => copyText(cmd) })),
+    el('div', { className: 'le-note', textContent: T('leveledit.rt.type_it_in_the', 'Type it in the game console (the loader\'s map command) after the map is installed and the game was started. as=CAMPFF borrows the Foundries and Forges mission settings.') }));
+  box.append(section(T('leveledit.rt.built_maps', 'Built maps')));
+  if (!S.builds.length) box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.nothing_built_yet', 'Nothing built yet.') }));
   for (const b of S.builds) {
     const inst = S.installed.find(i => i.file === b.file);
-    const row = el('div', { className: 'le-box' }, el('div', {}, el('b', { textContent: b.file }), el('span', { className: 'le-badge ' + (b.validatorOk ? 'ok' : 'bad'), textContent: b.validatorOk ? 'validator OK' : 'validator failed' }), inst ? el('span', { className: 'le-badge ok', textContent: 'installed' }) : null, b.stage !== 4 ? el('span', { className: 'le-badge', textContent: 'stage ' + b.stage }) : null),
+    const row = el('div', { className: 'le-box' }, el('div', {}, el('b', { textContent: b.file }), el('span', { className: 'le-badge ' + (b.validatorOk ? 'ok' : 'bad'), textContent: b.validatorOk ? T('leveledit.rt.validator_ok', 'validator OK') : T('leveledit.rt.validator_failed', 'validator failed') }), inst ? el('span', { className: 'le-badge ok', textContent: 'installed' }) : null, b.stage !== 4 ? el('span', { className: 'le-badge', textContent: 'stage ' + b.stage }) : null),
       el('div', { className: 'le-note', textContent: `${(b.bytes / 1048576).toFixed(1)} MB · ${new Date(b.mtime).toLocaleString()}${b.nav ? ` · ${b.nav.polys} nav polys` : ''}` }),
       el('div', { className: 'le-code', textContent: b.mapCommand }),
       el('div', { className: 'le-row', style: 'margin-top:6px' },
-        el('button', { textContent: 'Install to game…', disabled: !writable() || !b.validatorOk || b.stage !== 4 || !S.cookedExists, title: writable() ? 'Copy into UDKGame\\CookedPCConsole' : 'Close the game first', onclick: () => doInstall(b) }),
-        el('button', { textContent: 'Copy command', onclick: () => copyText(b.mapCommand) }),
-        el('button', { textContent: 'Delete build', onclick: async () => { if (await ask('Delete build', `Delete the built files of ${b.file} from data\\maps-out? An installed copy in the game folder stays.`, 'Delete')) { try { const r = await api('/api/leveledit/builds/delete', { file: b.file }); S.builds = r.builds; renderTab(); } catch (e) { toast(e.message, true); } } } })));
+        el('button', { textContent: T('leveledit.rt.install_to_game', 'Install to game…'), disabled: !writable() || !b.validatorOk || b.stage !== 4 || !S.cookedExists, title: writable() ? T('leveledit.rt.copy_into_udkgame_cookedpcconsole', 'Copy into UDKGame\\CookedPCConsole') : T('history.rt.close_game_first', 'Close the game first'), onclick: () => doInstall(b) }),
+        el('button', { textContent: T('leveledit.rt.copy_command', 'Copy command'), onclick: () => copyText(b.mapCommand) }),
+        el('button', { textContent: T('leveledit.rt.delete_build', 'Delete build'), onclick: async () => { if (await ask(T('leveledit.rt.delete_build', 'Delete build'), T('leveledit.rt.delete_the_built_files', 'Delete the built files of {file} from data\\maps-out? An installed copy in the game folder stays.', { file: b.file }), T('settings.delete', 'Delete'))) { try { const r = await api('/api/leveledit/builds/delete', { file: b.file }); S.builds = r.builds; renderTab(); } catch (e) { toast(e.message, true); } } } })));
     box.append(row);
   }
-  box.append(section('Installed in the game'));
-  if (!S.cookedExists) box.append(el('div', { className: 'le-note', textContent: 'UDKGame\\CookedPCConsole was not found: the tool is not inside a game folder, so install is unavailable.' }));
-  if (!S.installed.length) box.append(el('div', { className: 'le-note', textContent: 'No map installed by this tool.' }));
-  for (const i of S.installed) box.append(el('div', { className: 'le-box' }, el('div', {}, el('b', { textContent: i.file }), i.present ? null : el('span', { className: 'le-badge bad', textContent: 'file missing' }), i.modified ? el('span', { className: 'le-badge bad', textContent: 'changed since install' }) : null),
+  box.append(section(T('leveledit.rt.installed_in_the_game', 'Installed in the game')));
+  if (!S.cookedExists) box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.udkgame_cookedpcconsole_was_not', 'UDKGame\\CookedPCConsole was not found: the tool is not inside a game folder, so install is unavailable.') }));
+  if (!S.installed.length) box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.no_map_installed_by', 'No map installed by this tool.') }));
+  for (const i of S.installed) box.append(el('div', { className: 'le-box' }, el('div', {}, el('b', { textContent: i.file }), i.present ? null : el('span', { className: 'le-badge bad', textContent: T('leveledit.rt.file_missing', 'file missing') }), i.modified ? el('span', { className: 'le-badge bad', textContent: T('leveledit.rt.changed_since_install', 'changed since install') }) : null),
     el('div', { className: 'le-code', textContent: i.mapCommand }),
-    el('div', { className: 'le-row', style: 'margin-top:6px' }, el('button', { textContent: 'Remove from game…', disabled: !writable(), title: writable() ? '' : 'Close the game first', onclick: () => doUninstall(i) }), el('button', { textContent: 'Copy command', onclick: () => copyText(i.mapCommand) }))));
-  box.append(el('div', { className: 'le-note', textContent: 'Install copies the .upk next to the stock maps. It is refused while the game runs (a map file added during a session is not found: start the game afterwards), it never replaces a file this tool did not install, and Remove deletes only files listed in data\\leveledit\\installed.json. Towers can be built anywhere on generated maps; no menu entry exists yet, load with the map command.' }));
+    el('div', { className: 'le-row', style: 'margin-top:6px' }, el('button', { textContent: T('leveledit.rt.remove_from_game', 'Remove from game…'), disabled: !writable(), title: writable() ? '' : T('history.rt.close_game_first', 'Close the game first'), onclick: () => doUninstall(i) }), el('button', { textContent: T('leveledit.rt.copy_command', 'Copy command'), onclick: () => copyText(i.mapCommand) }))));
+  box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.install_copies_the_upk', 'Install copies the .upk next to the stock maps. It is refused while the game runs (a map file added during a session is not found: start the game afterwards), it never replaces a file this tool did not install, and Remove deletes only files listed in data\\leveledit\\installed.json. Towers can be built anywhere on generated maps; no menu entry exists yet, load with the map command.') }));
 }
-async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast('Select the text and press Ctrl+C', true); } }
+async function copyText(t) { try { await navigator.clipboard.writeText(t); toast(T('ui.copiedshort', 'Copied')); } catch { toast(T('leveledit.rt.select_the_text_and', 'Select the text and press Ctrl+C'), true); } }
 async function doBuild() {
   if (!A.ok) return;
-  const btn = $('#bBuild'); if (btn) { btn.disabled = true; btn.textContent = 'Building…'; }
+  const btn = $('#bBuild'); if (btn) { btn.disabled = true; btn.textContent = T('leveledit.rt.building', 'Building…'); }
   $('#buildBtn').disabled = true;
-  try { buildInfo = await api('/api/leveledit/build', { level: L }); S.builds = buildInfo.builds; toast('Built ' + buildInfo.built); }
-  catch (e) { buildInfo = { error: e.message }; toast('Build failed', true); }
+  try { buildInfo = await api('/api/leveledit/build', { level: L }); S.builds = buildInfo.builds; toast(T('leveledit.rt.built', 'Built {built}', { built: buildInfo.built })); }
+  catch (e) { buildInfo = { error: e.message }; toast(T('leveledit.rt.build_failed', 'Build failed'), true); }
   tab = 'build'; store.set('tab', tab); renderTab(); setStatus();
 }
 async function doInstall(b) {
-  if (!(await ask('Install to game', [`Copy ${b.file}.upk (${(b.bytes / 1048576).toFixed(1)} MB) into UDKGame\\CookedPCConsole?`, 'Only that one new file is added. Nothing else in the game folder changes, and an existing file that this tool did not install is never replaced. You can remove it again with the Remove button.', 'Start the game after this: a map added while the game is running is not found.'], 'Install'))) return;
-  try { const r = await api('/api/leveledit/install', { file: b.file }); S.installed = r.installed_list; toast('Installed. ' + r.note); renderTab(); }
+  if (!(await ask(T('leveledit.rt.install_to_game_2', 'Install to game'), [T('leveledit.rt.copy_file_upk_v1', 'Copy {file}.upk ({v1} MB) into UDKGame\\CookedPCConsole?', { file: b.file, v1: (b.bytes / 1048576).toFixed(1) }), T('leveledit.rt.only_that_one_new', 'Only that one new file is added. Nothing else in the game folder changes, and an existing file that this tool did not install is never replaced. You can remove it again with the Remove button.'), T('leveledit.rt.start_the_game_after', 'Start the game after this: a map added while the game is running is not found.')], T('workshop.rt.install', 'Install')))) return;
+  try { const r = await api('/api/leveledit/install', { file: b.file }); S.installed = r.installed_list; toast(T('leveledit.rt.installed', 'Installed. {note}', { note: r.note })); renderTab(); }
   catch (e) { toast(e.message, true); }
 }
 async function doUninstall(i) {
-  if (!(await ask('Remove from game', `Delete UDKGame\\CookedPCConsole\\${i.file}.upk? Only this generated file is removed.`, 'Remove'))) return;
+  if (!(await ask(T('leveledit.rt.remove_from_game_2', 'Remove from game'), T('leveledit.rt.delete_udkgame_cookedpcconsole_file', 'Delete UDKGame\\CookedPCConsole\\{file}.upk? Only this generated file is removed.', { file: i.file }), T('builds.rt.remove', 'Remove')))) return;
   try {
     let r;
     try { r = await api('/api/leveledit/uninstall', { file: i.file }); }
-    catch (e) { if (e.data && e.data.modified && await ask('File was changed', 'The file differs from what the tool installed. Remove it anyway? A copy is kept in data\\leveledit\\backups.', 'Remove anyway')) r = await api('/api/leveledit/uninstall', { file: i.file, force: true }); else throw e; }
-    S.installed = r.installed_list; toast('Removed ' + i.file); renderTab();
+    catch (e) { if (e.data && e.data.modified && await ask(T('leveledit.rt.file_was_changed', 'File was changed'), T('leveledit.rt.the_file_differs_from', 'The file differs from what the tool installed. Remove it anyway? A copy is kept in data\\leveledit\\backups.'), T('leveledit.rt.remove_anyway', 'Remove anyway'))) r = await api('/api/leveledit/uninstall', { file: i.file, force: true }); else throw e; }
+    S.installed = r.installed_list; toast(T('leveledit.rt.removed', 'Removed {file}', { file: i.file })); renderTab();
   } catch (e) { toast(e.message, true); }
 }
 function tabJson(box) {
   const ta = el('textarea', { className: 'le-json', value: JSON.stringify(L, null, 2), spellcheck: false });
-  box.append(section('Level JSON'), el('div', { className: 'le-note', textContent: 'The schema of docs/maps-schema.md: this is what "node tools/mapgen-cli.js build" reads. Edit it here and press Apply, or paste a level from elsewhere.' }), ta,
+  box.append(section(T('leveledit.rt.level_json', 'Level JSON')), el('div', { className: 'le-note', textContent: T('leveledit.rt.the_schema_of_docs', 'The schema of docs/maps-schema.md: this is what "node tools/mapgen-cli.js build" reads. Edit it here and press Apply, or paste a level from elsewhere.') }), ta,
     el('div', { className: 'le-row', style: 'margin-top:6px' },
-      el('button', { className: 'primary', textContent: 'Apply', title: 'Replace the level with this text (undoable)', onclick: async () => { try { const r = await api('/api/leveledit/import', { text: ta.value }); mutate(() => { L = clone(r.level); sel = null; }); fit(); toast('Level applied' + (r.check.ok ? '' : ': ' + r.check.errors.length + ' problem(s) to fix')); } catch (e) { toast(e.message, true); } } }),
-      el('button', { textContent: 'Copy', onclick: () => copyText(JSON.stringify(L, null, 2)) }),
-      el('button', { textContent: 'Download', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(L, null, 2) + '\n'], { type: 'application/json' })), download: (L.id || 'level') + '.json' }); document.body.append(a); a.click(); a.remove(); } }),
-      el('label', { className: 'le-badge', style: 'cursor:pointer;padding:3px 10px', textContent: 'Import file…' }, el('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { const r = await api('/api/leveledit/import', { text: await f.text() }); if (!(await confirmDiscard())) return; setLevel(r.level, null); setDirty(true); toast('Imported ' + f.name); } catch (er) { toast(er.message, true); } } }))));
-  box.append(el('div', { className: 'le-note', textContent: 'Command line: node tools/mapgen-cli.js check|preview|build <file>.json. Download this level and run it there for a scripted build.' }));
+      el('button', { className: 'primary', textContent: T('dashboard.rt.apply', 'Apply'), title: T('leveledit.rt.replace_the_level_with', 'Replace the level with this text (undoable)'), onclick: async () => { try { const r = await api('/api/leveledit/import', { text: ta.value }); mutate(() => { L = clone(r.level); sel = null; }); fit(); toast(T('leveledit.rt.level_applied', 'Level applied') + (r.check.ok ? '' : ': ' + T('leveledit.rt.problem_s_to_fix', '{length, plural, one {# problem} other {# problems}} to fix', { length: r.check.errors.length }))); } catch (e) { toast(e.message, true); } } }),
+      el('button', { textContent: T('docs.rt.copy', 'Copy'), onclick: () => copyText(JSON.stringify(L, null, 2)) }),
+      el('button', { textContent: T('devtools.rt.download', 'Download'), onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(L, null, 2) + '\n'], { type: 'application/json' })), download: (L.id || 'level') + '.json' }); document.body.append(a); a.click(); a.remove(); } }),
+      el('label', { className: 'le-badge', style: 'cursor:pointer;padding:3px 10px', textContent: T('leveledit.rt.import_file', 'Import file…') }, el('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { const r = await api('/api/leveledit/import', { text: await f.text() }); if (!(await confirmDiscard())) return; setLevel(r.level, null); setDirty(true); toast(T('leveledit.rt.imported', 'Imported {name}', { name: f.name })); } catch (er) { toast(er.message, true); } } }))));
+  box.append(el('div', { className: 'le-note', textContent: T('leveledit.rt.cli_note', 'Command line: node tools/mapgen-cli.js check|preview|build FILE.json. Download this level and run it there for a scripted build.') }));
 }
 
 // ---- runtime level scripts
-const RT_EXAMPLE = { format: 'forge-level', version: 1, name: 'cover_blocks', title: 'Cover blocks', description: 'Two cubes of cover next to the crystal, one lamp removed.', map: { file: 'DD_Lev_02', tag: '' }, spawn: [{ id: 'c1', mesh: 'cube', pos: [0, 0, 'floor'], yaw: 0, scale: [1, 0.25, 0.5], material: 'wood' }], remove: [] };
+const RT_EXAMPLE = { format: 'forge-level', version: 1, name: 'cover_blocks', title: T('leveledit.rt.cover_blocks', 'Cover blocks'), description: T('leveledit.rt.two_cubes_of_cover', 'Two cubes of cover next to the crystal, one lamp removed.'), map: { file: 'DD_Lev_02', tag: '' }, spawn: [{ id: 'c1', mesh: 'cube', pos: [0, 0, 'floor'], yaw: 0, scale: [1, 0.25, 0.5], material: 'wood' }], remove: [] };
 function rtUpdate(text) {
   rt.text = text; clearTimeout(rtUpdate.t);
   rtUpdate.t = setTimeout(async () => {
-    let script; try { script = JSON.parse(text); } catch (e) { rt.result = { errors: ['Not valid JSON: ' + e.message], warnings: [] }; if (tab === 'runtime') renderRtResult(); return; }
+    let script; try { script = JSON.parse(text); } catch (e) { rt.result = { errors: [T('leveledit.rt.not_valid_json', 'Not valid JSON: {message}', { message: e.message })], warnings: [] }; if (tab === 'runtime') renderRtResult(); return; }
     try { rt.result = await api('/api/leveledit/runtime/validate', { script }); } catch (e) { rt.result = { errors: [e.message], warnings: [] }; }
     if (tab === 'runtime') renderRtResult();
   }, 300);
@@ -885,39 +886,39 @@ function rtUpdate(text) {
 function renderRtResult() {
   const b = $('#rtResult'); if (!b) return; b.textContent = '';
   const r = rt.result; if (!r) return;
-  b.append(el('div', { className: 'le-box ' + (r.errors.length ? 'err' : r.warnings.length ? 'wrn' : 'ok') }, el('b', { textContent: r.errors.length ? `${r.errors.length} problem(s)` : `Valid: ${r.stats ? r.stats.spawn : 0} spawn, ${r.stats ? r.stats.remove : 0} remove` }),
+  b.append(el('div', { className: 'le-box ' + (r.errors.length ? 'err' : r.warnings.length ? 'wrn' : 'ok') }, el('b', { textContent: r.errors.length ? T('leveledit.rt.n_problems', '{n, plural, one {# problem} other {# problems}}', { n: r.errors.length }) : T('leveledit.rt.valid_spawn_remove', 'Valid: {spawn} spawn, {remove} remove', { spawn: r.stats ? r.stats.spawn : 0, remove: r.stats ? r.stats.remove : 0 }) }),
     ...r.errors.map(m => el('div', { className: 'e', textContent: m })), ...r.warnings.map(m => el('div', { className: 'w', textContent: m }))));
 }
 function tabRuntime(box) {
   if (!rt.text) rt.text = JSON.stringify(RT_EXAMPLE, null, 2);
   const ta = el('textarea', { className: 'le-json', style: 'min-height:260px', value: rt.text, spellcheck: false, oninput: e => rtUpdate(e.target.value) });
-  box.append(section('Runtime level scripts'),
+  box.append(section(T('leveledit.rt.runtime_level_scripts', 'Runtime level scripts')),
     el('div', { className: 'le-note', textContent: 'A runtime script ("forge-level", MODDING.md) spawns or removes props in an EXISTING map when it loads: ForgeMods\\levels\\<name>.json. The format and checks are done; the in-game Lua runner is not written yet, so saving and copying a script is safe but does nothing in the game until it is.' }),
     ta, el('div', { id: 'rtResult' }),
     el('div', { className: 'le-row' },
-      el('button', { textContent: 'Props of this level → spawn list', title: 'Convert the props you placed in the editor into spawn entries (z = floor)', onclick: () => { let s; try { s = JSON.parse(ta.value); } catch { s = clone(RT_EXAMPLE); } s.spawn = (L.props || []).map((p, i) => { const o = { id: 'p' + (i + 1), mesh: p.mesh, pos: [p.pos[0], p.pos[1], isNum(p.z) ? p.z : 'floor'], yaw: p.yaw || 0, scale: p.scale === undefined ? 1 : p.scale }; if (p.material) o.material = p.material; if (p.collide === false) o.collide = false; return o; }); ta.value = JSON.stringify(s, null, 2); rtUpdate(ta.value); } }),
-      el('button', { textContent: 'Example', onclick: () => { ta.value = JSON.stringify(RT_EXAMPLE, null, 2); rtUpdate(ta.value); } })),
+      el('button', { textContent: T('leveledit.rt.props_of_this_level', 'Props of this level → spawn list'), title: T('leveledit.rt.convert_the_props_you', 'Convert the props you placed in the editor into spawn entries (z = floor)'), onclick: () => { let s; try { s = JSON.parse(ta.value); } catch { s = clone(RT_EXAMPLE); } s.spawn = (L.props || []).map((p, i) => { const o = { id: 'p' + (i + 1), mesh: p.mesh, pos: [p.pos[0], p.pos[1], isNum(p.z) ? p.z : 'floor'], yaw: p.yaw || 0, scale: p.scale === undefined ? 1 : p.scale }; if (p.material) o.material = p.material; if (p.collide === false) o.collide = false; return o; }); ta.value = JSON.stringify(s, null, 2); rtUpdate(ta.value); } }),
+      el('button', { textContent: T('leveledit.rt.example', 'Example'), onclick: () => { ta.value = JSON.stringify(RT_EXAMPLE, null, 2); rtUpdate(ta.value); } })),
     el('div', { className: 'le-row', style: 'margin-top:6px' },
-      el('button', { className: 'primary', textContent: 'Save script', onclick: () => rtSave(false) }),
-      el('button', { textContent: 'Save and copy to game', disabled: !writable(), title: writable() ? 'Also copy to ForgeMods\\levels of the builds that have a ForgeMods folder' : 'Close the game first', onclick: () => rtSave(true) })),
-    section('Saved scripts'));
-  if (!S.runtime.length) box.append(el('div', { className: 'le-note', textContent: 'None yet.' }));
+      el('button', { className: 'primary', textContent: T('wavedit.save_script', 'Save script'), onclick: () => rtSave(false) }),
+      el('button', { textContent: T('leveledit.rt.save_and_copy_to', 'Save and copy to game'), disabled: !writable(), title: writable() ? T('leveledit.rt.also_copy_to_forgemods', 'Also copy to ForgeMods\\levels of the builds that have a ForgeMods folder') : T('history.rt.close_game_first', 'Close the game first'), onclick: () => rtSave(true) })),
+    section(T('wavedit.saved_scripts', 'Saved scripts')));
+  if (!S.runtime.length) box.append(el('div', { className: 'le-note', textContent: T('devtools.rt.none_yet', 'None yet.') }));
   for (const s of S.runtime) box.append(el('div', { className: 'le-box' }, el('div', {}, el('b', { textContent: s.name }), s.deployed && s.deployed['32'] ? el('span', { className: 'le-badge ok', textContent: 'game 32' }) : null, s.deployed && s.deployed['64'] ? el('span', { className: 'le-badge ok', textContent: 'game 64' }) : null),
-    el('div', { className: 'le-note', textContent: s.damaged ? 'damaged file' : `${s.map || '-'} · ${s.spawn} spawn · ${s.remove} remove` }),
+    el('div', { className: 'le-note', textContent: s.damaged ? T('leveledit.rt.damaged_file', 'damaged file') : T('leveledit.rt.map_spawn_spawn_remove', '{map} · {spawn} spawn · {remove} remove', { map: s.map || '-', spawn: s.spawn, remove: s.remove }) }),
     el('div', { className: 'le-row' },
-      el('button', { textContent: 'Open', onclick: async () => { try { const r = await api('/api/leveledit/runtime?name=' + encodeURIComponent(s.name)); rt.text = JSON.stringify(r.script, null, 2); renderTab(); rtUpdate(rt.text); } catch (e) { toast(e.message, true); } } }),
-      el('button', { textContent: 'Copy to game', disabled: !writable(), onclick: async () => { try { const r = await api('/api/leveledit/runtime/deploy', { name: s.name }); S.runtime = r.runtime; toast('Copied to ' + (r.deployed.done.join(' + ') || 'no build (no ForgeMods folder)')); renderTab(); } catch (e) { toast(e.message, true); } } }),
-      el('button', { textContent: 'Remove from game', disabled: !writable(), onclick: async () => { try { const r = await api('/api/leveledit/runtime/undeploy', { name: s.name }); S.runtime = r.runtime; toast('Removed from the game'); renderTab(); } catch (e) { toast(e.message, true); } } }),
-      el('button', { textContent: 'Delete', onclick: async () => { if (!(await ask('Delete script', `Delete "${s.name}" from the library${writable() ? ' and the game' : ''}?`, 'Delete'))) return; try { const r = await api('/api/leveledit/runtime/delete', { name: s.name, removeDeployed: writable() }); S.runtime = r.runtime; renderTab(); } catch (e) { toast(e.message, true); } } }))));
+      el('button', { textContent: T('leveledit.rt.open_2', 'Open'), onclick: async () => { try { const r = await api('/api/leveledit/runtime?name=' + encodeURIComponent(s.name)); rt.text = JSON.stringify(r.script, null, 2); renderTab(); rtUpdate(rt.text); } catch (e) { toast(e.message, true); } } }),
+      el('button', { textContent: T('leveledit.rt.copy_to_game', 'Copy to game'), disabled: !writable(), onclick: async () => { try { const r = await api('/api/leveledit/runtime/deploy', { name: s.name }); S.runtime = r.runtime; toast(T('leveledit.rt.copied_to', 'Copied to ') + (r.deployed.done.join(' + ') || T('leveledit.rt.no_build_no_forgemods', 'no build (no ForgeMods folder)'))); renderTab(); } catch (e) { toast(e.message, true); } } }),
+      el('button', { textContent: T('leveledit.rt.remove_from_game_2', 'Remove from game'), disabled: !writable(), onclick: async () => { try { const r = await api('/api/leveledit/runtime/undeploy', { name: s.name }); S.runtime = r.runtime; toast(T('leveledit.rt.removed_from_the_game', 'Removed from the game')); renderTab(); } catch (e) { toast(e.message, true); } } }),
+      el('button', { textContent: T('settings.delete', 'Delete'), onclick: async () => { if (!(await ask(T('leveledit.rt.delete_script', 'Delete script'), T('leveledit.rt.delete_name_from_the_2', 'Delete "{name}" from the library{game}?', { name: s.name, game: writable() ? T('leveledit.rt.and_the_game', ' and the game') : '' }), T('settings.delete', 'Delete')))) return; try { const r = await api('/api/leveledit/runtime/delete', { name: s.name, removeDeployed: writable() }); S.runtime = r.runtime; renderTab(); } catch (e) { toast(e.message, true); } } }))));
   renderRtResult(); if (!rt.result) rtUpdate(rt.text);
 }
 const isNum = LC.isNum;
 async function rtSave(deploy) {
-  let script; try { script = JSON.parse($('#leTab textarea').value); } catch (e) { toast('Not valid JSON: ' + e.message, true); return; }
+  let script; try { script = JSON.parse($('#leTab textarea').value); } catch (e) { toast(T('leveledit.rt.not_valid_json', 'Not valid JSON: {message}', { message: e.message }), true); return; }
   const go = async ow => api('/api/leveledit/runtime/save', { script, overwrite: ow, deploy, builds: ['32', '64'] });
   try {
-    let r; try { r = await go(false); } catch (e) { if (e.data && e.data.exists && await ask('Replace?', `A script named "${script.name}" exists. Replace it? (The old one is backed up.)`, 'Replace')) r = await go(true); else throw e; }
-    S.runtime = r.runtime; toast('Saved ' + r.saved + (r.deployed ? ' and copied to ' + (r.deployed.done.join(' + ') || 'no build') : '')); renderTab();
+    let r; try { r = await go(false); } catch (e) { if (e.data && e.data.exists && await ask(T('leveledit.rt.replace', 'Replace?'), T('leveledit.rt.a_script_named_name', 'A script named "{name}" exists. Replace it? (The old one is backed up.)', { name: script.name }), T('mods.rt.replace', 'Replace'))) r = await go(true); else throw e; }
+    S.runtime = r.runtime; toast(r.deployed ? T('leveledit.rt.saved_copied', 'Saved {saved} and copied to {where}', { saved: r.saved, where: r.deployed.done.join(' + ') || T('leveledit.rt.no_build', 'no build') }) : T('leveledit.rt.saved_script', 'Saved {saved}', { saved: r.saved })); renderTab();
   } catch (e) { toast(e.message, true); }
 }
 
@@ -932,22 +933,22 @@ async function boot() {
   $('#saveLevel').onclick = () => saveLevel(false);
   $('#dupLevel').onclick = () => saveLevel(true);
   $('#buildBtn').onclick = doBuild;
-  $('#newLevel').onclick = async () => { if (await confirmDiscard()) { setLevel(LC.newLevel(), null); toast('New level'); } };
-  $('#loadSample').onclick = async () => { const s = S.samples.find(x => x.name === $('#sampleSel').value); if (s && await confirmDiscard()) { setLevel(s.level, null); setDirty(true); toast('Opened sample ' + s.name + ' (save it under your own name)'); } };
+  $('#newLevel').onclick = async () => { if (await confirmDiscard()) { setLevel(LC.newLevel(), null); toast(T('leveledit.new_level', 'New level')); } };
+  $('#loadSample').onclick = async () => { const s = S.samples.find(x => x.name === $('#sampleSel').value); if (s && await confirmDiscard()) { setLevel(s.level, null); setDirty(true); toast(T('leveledit.rt.opened_sample', 'Opened sample {name} (save it under your own name)', { name: s.name })); } };
   $('#kitSearch').oninput = renderKit; $('#kitCat').onchange = renderKit;
   new ResizeObserver(resize).observe($('#leWrap'));
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-  try { S = await api('/api/leveledit/state'); } catch (e) { toast('The tool server did not answer: ' + e.message, true); S = { gameRunning: false, samples: [], library: [], builds: [], installed: [], skeletons: [], runtime: [], cookedExists: false }; }
+  try { S = await api('/api/leveledit/state'); } catch (e) { toast(T('leveledit.rt.the_tool_server_did', 'The tool server did not answer: {message}', { message: e.message }), true); S = { gameRunning: false, samples: [], library: [], builds: [], installed: [], skeletons: [], runtime: [], cookedExists: false }; }
   const d = store.get('draft', null);
-  if (d && d.level && typeof d.level === 'object') { L = d.level; loadedName = d.name || null; setDirty(false); toast('Restored your last session'); }
+  if (d && d.level && typeof d.level === 'object') { L = d.level; loadedName = d.name || null; setDirty(false); toast(T('leveledit.rt.restored_your_last_session', 'Restored your last session')); }
   renderLibrary(); setTool(tool); recompute(); fit(); renderTab(); setStatus(); loadKit();
   window.addEventListener('resize', () => { resize(); });
   whenForge(f => {
-    for (const [keys, label] of [[['Ctrl', 'S'], 'Save the level'], [['Ctrl', 'Z'], 'Undo'], [['Ctrl', 'Y'], 'Redo'], [['Space'], 'Hold to pan'], [['+', '-'], 'Zoom in and out'], [['0'], 'Fit the level'], [['Delete'], 'Delete the selection'], [['Esc'], 'Cancel and deselect'], [['[', ']'], 'Rotate'], [['Arrow keys'], 'Nudge the selection (Shift for a quarter cell)']]) f.registerShortcut({ keys, label, group: 'Level editor' });
-    f.registerCommand({ id: 'le-save', title: 'Level editor: save level', group: 'Level editor', run: () => $('#saveLevel').click() });
-    f.registerCommand({ id: 'le-build', title: 'Level editor: build map', group: 'Level editor', keywords: 'package generate', run: () => $('#buildBtn').click() });
-    f.registerCommand({ id: 'le-new', title: 'Level editor: new level', group: 'Level editor', run: () => $('#newLevel').click() });
-    f.registerCommand({ id: 'le-fit', title: 'Level editor: fit the level in view', group: 'Level editor', run: () => fit() });
+    for (const [keys, label] of [[['Ctrl', 'S'], T('leveledit.rt.save_the_level', 'Save the level')], [['Ctrl', 'Z'], T('settings.rt.undo', 'Undo')], [['Ctrl', 'Y'], T('leveledit.redo', 'Redo')], [['Space'], T('leveledit.rt.hold_to_pan', 'Hold to pan')], [['+', '-'], T('leveledit.rt.zoom_in_and_out', 'Zoom in and out')], [['0'], T('leveledit.rt.fit_the_level', 'Fit the level')], [[T('settings.delete', 'Delete')], T('leveledit.rt.delete_the_selection', 'Delete the selection')], [['Esc'], T('leveledit.rt.cancel_and_deselect', 'Cancel and deselect')], [['[', ']'], T('leveledit.rt.rotate', 'Rotate')], [[T('leveledit.rt.arrow_keys', 'Arrow keys')], T('leveledit.rt.nudge_the_selection_shift', 'Nudge the selection (Shift for a quarter cell)')]]) f.registerShortcut({ keys, label, group: T('nav.leveledit.t', 'Level editor') });
+    f.registerCommand({ id: 'le-save', title: T('leveledit.rt.level_editor_save_level', 'Level editor: save level'), group: T('nav.leveledit.t', 'Level editor'), run: () => $('#saveLevel').click() });
+    f.registerCommand({ id: 'le-build', title: T('leveledit.rt.level_editor_build_map', 'Level editor: build map'), group: T('nav.leveledit.t', 'Level editor'), keywords: 'package generate', run: () => $('#buildBtn').click() });
+    f.registerCommand({ id: 'le-new', title: T('leveledit.rt.level_editor_new_level', 'Level editor: new level'), group: T('nav.leveledit.t', 'Level editor'), run: () => $('#newLevel').click() });
+    f.registerCommand({ id: 'le-fit', title: T('leveledit.rt.level_editor_fit_the', 'Level editor: fit the level in view'), group: T('nav.leveledit.t', 'Level editor'), run: () => fit() });
     renderLibrary();
   });
   requestAnimationFrame(frame);

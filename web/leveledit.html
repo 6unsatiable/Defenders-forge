@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Level editor</title>
+<title data-i18n="leveledit.defender_s_forge_level">Defender's Forge — Level editor</title>
 <link rel="stylesheet" href="style.css">
 <style>
 header{flex-wrap:wrap;row-gap:6px}.brand{white-space:nowrap}
@@ -18,7 +18,7 @@ main.le>aside,main.le>section{min-height:0;min-width:0}
 .le-tool.on{color:var(--gold);border-color:var(--gold2);background:#2a2214}
 .le-opt{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:6px 8px;align-items:center;font-size:12px}
 .le-opt input,.le-opt select{width:100%}
-.le-opt label{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.le-opt label{color:var(--dim);overflow-wrap:anywhere}
 .le-opt .full{grid-column:1/3}
 .le-hint{color:var(--dim);font-size:11px;line-height:1.4}
 .le-list{display:flex;flex-direction:column;gap:3px;max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:3px;background:#10121a}
@@ -49,7 +49,7 @@ main.le>aside,main.le>section{min-height:0;min-width:0}
 .le-tabs button .n.w{background:#3a3020;color:var(--gold)}
 #leTab{flex:1;overflow-y:auto;padding:8px 12px 30px}
 .le-f{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}
-.le-f label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.le-f label{overflow-wrap:anywhere}
 .le-f input[type=text],.le-f input[type=number],.le-f select,.le-f textarea{width:100%}
 .le-f textarea{min-height:60px;resize:vertical;font:12px Consolas,monospace}
 .le-f .h{grid-column:2;color:var(--dim);font-size:11px;margin-top:-4px}
@@ -97,56 +97,57 @@ dialog.le-dlg .le-row{margin-top:12px;justify-content:flex-end}
 #leTools .ui-empty-icon{display:none}
 #leTools>*{flex-shrink:0}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Level editor</b><small id="sub">Paint a map, check it, build it</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="nav.leveledit.t">Level editor</b><small id="sub" data-i18n="leveledit.paint_a_map_check">Paint a map, check it, build it</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
-  <button id="undo" class="ghost" title="Undo (Ctrl+Z)" disabled>Undo</button>
-  <button id="redo" class="ghost" title="Redo (Ctrl+Y)" disabled>Redo</button>
-  <button id="saveLevel" title="Save the level to the editor library (data\leveledit\levels)">Save level</button>
-  <button id="buildBtn" class="primary" title="Generate the map package into data\maps-out (the game folder is not touched)">Build map</button>
+  <button id="undo" class="ghost" title="Undo (Ctrl+Z)" disabled data-i18n="settings.rt.undo" data-i18n-attr="title:leveledit.undo_ctrl_z">Undo</button>
+  <button id="redo" class="ghost" title="Redo (Ctrl+Y)" disabled data-i18n="leveledit.redo" data-i18n-attr="title:leveledit.redo_ctrl_y">Redo</button>
+  <button id="saveLevel" title="Save the level to the editor library (data\leveledit\levels)" data-i18n="leveledit.save_level" data-i18n-attr="title:leveledit.save_the_level_to">Save level</button>
+  <button id="buildBtn" class="primary" title="Generate the map package into data\maps-out (the game folder is not touched)" data-i18n="leveledit.build_map" data-i18n-attr="title:leveledit.generate_the_map_package">Build map</button>
 </header>
 <main class="le">
   <aside id="leTools">
-    <h3>Tools</h3>
-    <div class="le-tools" id="toolGrid" role="toolbar" aria-label="Tools"></div>
-    <h3 id="optTitle">Tool options</h3>
+    <h3 data-i18n="leveledit.tools">Tools</h3>
+    <div class="le-tools" id="toolGrid" role="toolbar" aria-label="Tools" data-i18n-attr="aria-label:leveledit.tools"></div>
+    <h3 id="optTitle" data-i18n="leveledit.tool_options">Tool options</h3>
     <div class="le-opt" id="toolOpts"></div>
     <div class="le-hint" id="toolHint"></div>
-    <h3>Prop kit</h3>
-    <div class="le-row"><input id="kitSearch" type="text" placeholder="Search props…" style="flex:1;min-width:0"><select id="kitCat" title="Category"></select></div>
-    <div class="le-list" id="kitList" aria-label="Props"></div>
+    <h3 data-i18n="leveledit.prop_kit">Prop kit</h3>
+    <div class="le-row"><input id="kitSearch" type="text" placeholder="Search props…" style="flex:1;min-width:0" data-i18n-attr="placeholder:leveledit.search_props"><select id="kitCat" title="Category" data-i18n-attr="title:leveledit.category"></select></div>
+    <div class="le-list" id="kitList" aria-label="Props" data-i18n-attr="aria-label:leveledit.props"></div>
     <div class="le-hint" id="kitNote"></div>
-    <h3>Levels</h3>
-    <div class="le-row"><select id="sampleSel" style="flex:1;min-width:0" title="Sample levels"></select><button id="loadSample">Open sample</button></div>
-    <div class="le-list" id="libList" aria-label="Saved levels"></div>
-    <div class="le-row"><button id="newLevel">New level</button><button id="dupLevel" title="Save a copy under a new name">Save as…</button></div>
+    <h3 data-i18n="leveledit.levels">Levels</h3>
+    <div class="le-row"><select id="sampleSel" style="flex:1;min-width:0" title="Sample levels" data-i18n-attr="title:leveledit.sample_levels"></select><button id="loadSample" data-i18n="leveledit.open_sample">Open sample</button></div>
+    <div class="le-list" id="libList" aria-label="Saved levels" data-i18n-attr="aria-label:leveledit.saved_levels"></div>
+    <div class="le-row"><button id="newLevel" data-i18n="leveledit.new_level">New level</button><button id="dupLevel" title="Save a copy under a new name" data-i18n="settings.save_as" data-i18n-attr="title:leveledit.save_a_copy_under">Save as…</button></div>
   </aside>
   <section id="leStage">
     <div id="leWrap">
-      <canvas id="cv" tabindex="0" aria-label="Level map, top down. North is up."></canvas>
+      <canvas id="cv" tabindex="0" aria-label="Level map, top down. North is up." data-i18n-attr="aria-label:leveledit.level_map_top_down"></canvas>
       <div class="le-float" id="leTop">
-        <button id="zoomOut" title="Zoom out (-)">−</button><button id="zoomIn" title="Zoom in (+)">+</button><button id="zoomFit" title="Fit the level (0)">Fit</button>
-        <label title="Grid lines"><input type="checkbox" id="vGrid" checked> Grid</label>
-        <label title="Orange: the path every spawn point takes to the crystal"><input type="checkbox" id="vPaths" checked> Paths</label>
-        <label title="Hatched red: floor that no spawn can reach"><input type="checkbox" id="vIslands" checked> Islands</label>
-        <label title="Show the floor the way the lighting setting will look in the game"><input type="checkbox" id="vLight" checked> Lighting</label>
-        <label title="Coordinates and sizes of props"><input type="checkbox" id="vLabels" checked> Labels</label>
+        <button id="zoomOut" title="Zoom out (-)" data-i18n-attr="title:leveledit.zoom_out">−</button><button id="zoomIn" title="Zoom in (+)" data-i18n-attr="title:leveledit.zoom_in">+</button><button id="zoomFit" title="Fit the level (0)" data-i18n-attr="title:leveledit.fit_the_level_0">Fit</button>
+        <label title="Grid lines" data-i18n-attr="title:leveledit.grid_lines"><input type="checkbox" id="vGrid" checked> <span data-i18n="leveledit.grid">Grid</span></label>
+        <label title="Orange: the path every spawn point takes to the crystal" data-i18n-attr="title:leveledit.orange_the_path_every"><input type="checkbox" id="vPaths" checked> <span data-i18n="leveledit.paths">Paths</span></label>
+        <label title="Hatched red: floor that no spawn can reach" data-i18n-attr="title:leveledit.hatched_red_floor_that"><input type="checkbox" id="vIslands" checked> <span data-i18n="leveledit.islands">Islands</span></label>
+        <label title="Show the floor the way the lighting setting will look in the game" data-i18n-attr="title:leveledit.show_the_floor_the"><input type="checkbox" id="vLight" checked> <span data-i18n="leveledit.rt.lighting">Lighting</span></label>
+        <label title="Coordinates and sizes of props" data-i18n-attr="title:leveledit.coordinates_and_sizes_of"><input type="checkbox" id="vLabels" checked> <span data-i18n="leveledit.labels">Labels</span></label>
         <span style="flex:1"></span>
         <span class="le-note" id="floatNote" style="background:#0d0f16dd;padding:3px 8px;border-radius:7px;margin:0"></span>
       </div>
     </div>
-    <div id="leBar"><span>x <b id="bX">–</b> y <b id="bY">–</b></span><span>cell <b id="bC">–</b></span><span>zoom <b id="bZ">–</b></span><span id="bCells">–</span><span id="bValid">–</span></div>
+    <div id="leBar"><span>x <b id="bX">–</b> y <b id="bY">–</b></span><span><span data-i18n="leveledit.cell">cell</span> <b id="bC">–</b></span><span><span data-i18n="leveledit.zoom">zoom</span> <b id="bZ">–</b></span><span id="bCells">–</span><span id="bValid">–</span></div>
   </section>
   <aside id="leInsp">
     <div class="le-tabs" id="leTabs" role="tablist"></div>
     <div id="leTab" role="tabpanel" tabindex="-1"></div>
   </aside>
 </main>
-<dialog class="le-dlg" id="dlg"><h3 id="dlgTitle" style="color:var(--gold);font:700 15px var(--font-display,Georgia,serif)"></h3><div id="dlgBody"></div><div class="le-row"><button id="dlgNo">Cancel</button><button id="dlgYes" class="primary">OK</button></div></dialog>
+<dialog class="le-dlg" id="dlg"><h3 id="dlgTitle" style="color:var(--gold);font:700 15px var(--font-display,Georgia,serif)"></h3><div id="dlgBody"></div><div class="le-row"><button id="dlgNo" data-i18n="ui.cancel">Cancel</button><button id="dlgYes" class="primary">OK</button></div></dialog>
 <div id="toast"></div>
 <script src="leveledit-core.js"></script>
 <script src="leveledit-page.js"></script>

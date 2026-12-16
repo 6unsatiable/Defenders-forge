@@ -1,8 +1,14 @@
-# Defender's Forge: project status (version 0.7.1, 2026-12-16)
+# Defender's Forge: project status (version 0.8.0, 2026-12-16)
 
 Honest summary: everything listed under "Built" exists and passes its offline tests. "Verified in the real game" lists only what was
 
-Follow-up 2026-12-16 (performance, two windows, leaving, Frostdale; details in `docs/feature-matrix.md`): all 47 mods together cost 1.1 ms per frame in a busy wave (was 5.2 to 5.7 ms, self-test cost check now passes); the loader got faster property and function calls and a CPU-time limit for "the mod ran too long"; new `forgeleave`; Frostdale's modal box is dismissed with a real click (`smoke.js --frostdale`, both builds, the level has no boss). Smoke test 147 checks (both builds), pair 35, boots 10. The starter package `forge-starter-2.1.forgemod` (0.7.1) holds these mod versions.
+Review 2026-12-16: an independent pass over the 13 promoted mods fixed the replay double record with subtitles on, the subtitle boss dedupe and history tags, the speedrun export and wave display, and `hudedit reset all` (details in CHANGELOG.md). Live sanity run with 61 mods on both builds: self-test 0 FAIL (32-bit 15 PASS; 64-bit 14 PASS, 1 WARN on total cost, about 1.5 to 1.9 ms per frame against the 1.5 ms warning limit). `forge.netdriver` was added to the workshop checker's API list; the shared `Console.InputKey` hook is known.
+
+Accessibility and content 2026-12-16: `forgepad`, `colorblind`, `hudlayout2`, `subtitles` and `forgepack` were tested in the game and are live in both builds (61 mods); the ten `contrib/levels` maps were each played for one wave (10 on 32-bit, 3 on 64-bit) and are shipped as JSON only. Not verified: a physical controller, equipping pack items, the boss subtitle line, tower placement on the new maps. They are in the starter package `forge-starter-2.3.forgemod`.
+
+Gameplay mods 2026-12-16: `bounties`, `newgameplus`, `bestiary`, `arenawaves`, `towerlab` (partial), `lootrain`, `heroquests`, `speedrun` were tested in the game and are now live in both builds (56 mods, about 1.3 to 1.4 ms per frame in a wave). Not counted on a multiplayer client. Details at the top of `docs/feature-matrix.md`.
+
+Follow-up 2026-12-16 (performance, two windows, leaving, Frostdale; details in `docs/feature-matrix.md`): all 47 mods of that round together cost 1.1 ms per frame in a busy wave (was 5.2 to 5.7 ms, self-test cost check now passes); the loader got faster property and function calls and a CPU-time limit for "the mod ran too long"; new `forgeleave`; Frostdale's modal box is dismissed with a real click (`smoke.js --frostdale`, both builds, the level has no boss). Smoke test 147 checks (both builds), pair 35, boots 10. The starter package `forge-starter-2.1.forgemod` (0.7.1) holds these mod versions.
 actually run in Dungeon Defenders on this PC. Anything not in that list should be treated as untested in the game.
 
 ## Built
@@ -13,7 +19,7 @@ actually run in Dungeon Defenders on this PC. Anything not in that list should b
 | Mods page (32 / 64-bit) | `web/mods.html`, `server/mods.js`, `server/builds.js` | install, switch, copy / sync between builds |
 | Missions editor | `web/missions.html`, `server/missions.js` | custom campaign entries written to the package |
 | Loader (dinput8 proxy + Lua 5.4) | `loader/proxy.cpp` | one source for 32 and 64-bit; `forge.fs` bridge files (write perf / selftest / mp, read modset); hooks, `forge.call`, structs, settings, safe mode, boot guard, key and mouse input, crash log |
-| Lua mods (47: the 46 below plus `levels`, runtime level scripts) | `Binaries/Win32|Win64/ForgeMods/mods` | godmode, glowunlock, skipmovies, hud, cheats, customitems, heroprofiles, maps, forgenet, forgemult, forgemenu, chaos, loot, bossevents, dashboard, damagemeter, combathud, forgekeys, runmods, lootfilter, layout, hostpanel, the infrastructure mods perfprobe, replay, waves, crashguard, selftest and the quality-of-life mods itemsorter, shoppinglist, blueprint, effoverlay, minimap, heroswap, resume, the progression mods forgeprogress, perks, achievements, roguelike, challenges, and the content mods commondefs, customenemies, customheroes, pvpscore, spectate, friends and the multiplayer helper forgejoin (both builds identical; all 47 are in the starter package 1.9) |
+| Lua mods (61: the ones below plus `levels`, `forgelogo` and the 13 listed in the last rows) | `Binaries/Win32|Win64/ForgeMods/mods` | godmode, glowunlock, skipmovies, hud, cheats, customitems, heroprofiles, maps, forgenet, forgemult, forgemenu, chaos, loot, bossevents, dashboard, damagemeter, combathud, forgekeys, runmods, lootfilter, layout, hostpanel, the infrastructure mods perfprobe, replay, waves, crashguard, selftest and the quality-of-life mods itemsorter, shoppinglist, blueprint, effoverlay, minimap, heroswap, resume, the progression mods forgeprogress, perks, achievements, roguelike, challenges, and the content mods commondefs, customenemies, customheroes, pvpscore, spectate, friends and the multiplayer helper forgejoin (both builds identical; all 47 are in the starter package 1.9) |
 | Run modifiers, loot filter, defense layout | `Binaries/Win32|Win64/ForgeMods/mods/runmods.lua`, `lootfilter.lua`, `layout.lua`, `forgemenu.lua` | draft / hardcore / endless / daily, filter + markers + goblin, item box search and compare, layout save / load; see MODDING.md |
 | Save backups | `web/backups.html`, `server/ext/savebackup.js` | backup when the game starts, keep last N, checked restore (the sandbox has no file access, so not a mod) |
 | Workshop page | `web/workshop.html`, `server/ext/workshop.js` | package cards, install / update / uninstall, offline index, static compatibility checker, safe-mode switch (the online index fetch is opt-in and off) |
@@ -27,7 +33,10 @@ actually run in Dungeon Defenders on this PC. Anything not in that list should b
 | Dev tools | `web/devtools.html`, `server/ext/devtools.js` | log and crash viewer, Lua console, mod scaffolds, bug-report bundle |
 | History and setup | `web/history.html`, `server/ext/history.js` | save snapshots, diff, restore, stat tracker, rule presets, setup export / import, first-run wizard |
 | Documentation | `docs/`, `web/docs.html`, `server/ext/docs.js`, `MODDING.md` | guides, cookbook (17 example mods), API reference, search |
-| Packages | `packages/forge-starter-2.1.forgemod`, `packages/index.json` | all 47 mods; installs cleanly into an empty 32 and 64-bit tree |
+| Packages | `packages/forge-starter-2.3.forgemod`, `packages/index.json` | all 61 mods; installs into an empty 32 and 64-bit tree after accepting the `load(` review note of `maps`, `layout`, `shoppinglist` (their own functions) |
+| Quests, modes, accessibility, content | `bounties`, `newgameplus`, `bestiary`, `arenawaves`, `towerlab`, `lootrain`, `heroquests`, `speedrun`, `forgepad`, `colorblind`, `hudlayout2`, `subtitles`, `forgepack`; `contrib/levels` (10 maps) | verified or partly verified per row in `docs/feature-matrix.md`; multiplayer progress on a client does not work |
+| Interface languages | `web/i18n.js`, `web/lang/` | English plus es, de, fr, pt-BR, ru, zh-CN (machine-assisted, not reviewed by native speakers) |
+| Main menu logo | `forgelogo.lua`, `tools/build-logo.js` | verified in the 32-bit game only |
 | Executables | `build-exe/`, `dist/` | Windows `.exe` and Linux binary (Node single-executable apps) |
 
 ## Verified in the real game (this machine, earlier sessions)
@@ -79,7 +88,7 @@ QA round, group 1 core gameplay mods (2026-12-15, night; 32-bit in full, 64-bit 
 Not verified in that round: multiplayer for these mods, `glowunlock` / `skipmovies` switched off, `EmeraldCity` / `Frostdale`, run modifiers Volatile / Hyper Horde / Elite Hunters and boss Mini boss re-runs, the loot marker beam on screen, `loot build <name>`; other mods that key tables by `path()` (perks, customheroes, effoverlay, spectate, minimap, replay, itemsorter, friends) were not audited.
 
 ## Verified offline only
-`node tests/all.js <empty dir outside the game>` runs 37 suites (about 5000 checks; last run 2026-12-16, 0.7.1: all ok, exit 0): packages, mods (32/64), save sync, end to end, workshop,
+`node tests/all.js <empty dir outside the game>` runs 51 test and check runs (about 70,000 checks; last run 2026-12-16, 0.8.0: all ok, exit 0): packages, mods (32/64), save sync, end to end, workshop,
 builds library, dashboard, settings, dev tools, docs, history, missions, save load and backup, wave editor, balance, mod index, mod CLI, profiler and replay pages, ForgeNet and content-mod logic (the last two need a Lua 5.4 interpreter, skipped without one).
 Pages were smoke-tested in the Browser pane on throwaway servers. The Windows executable was started on a spare port and answered
 `/`, `/workshop.html`, `/builds.html`, `/dashboard.html` and `/api/mods` (final build of this version).
@@ -107,6 +116,7 @@ Pages were smoke-tested in the Browser pane on throwaway servers. The Windows ex
 - Release 0.6.0 packaging (2026-12-16): `packages/forge-starter-2.0.forgemod` (all 47 mods, adds `levels`; byte-for-byte the files of both builds; 1.8 removed), `packages/index.json`, `docs/site-index`, docs site, assets and executables regenerated; `node tests/all.js` 35 suites all ok. Installed only by offline tests into throwaway trees, never through the Workshop page and never into the real game folder.
 
 - Release 0.7.1 packaging (2026-12-16): `packages/forge-starter-2.1.forgemod` (all 47 mods, byte-for-byte the files of both builds; 2.0 removed), `packages/index.json`, `docs/site-index`, docs site, assets and executables regenerated; `node tests/all.js` 37 suites all ok. Installed only by offline tests, never into the real game folders.
+- Release 0.8.0 packaging (2026-12-16): `packages/forge-starter-2.3.forgemod` (all 61 mods, byte-for-byte the files of both builds, written with the tool's own package export; 2.1 and the unreleased 2.2 removed), `packages/index.json`, `docs/site-index`, docs site, assets and executables regenerated; 51 runs ok. Installed only into throwaway trees, never through the Workshop page.
 
 ## Known gaps
 - 0.7.1: `ClientTravel("MenuLevel")` was once ignored right after a join; not reproduced in two pair runs and the cause is unproven. `forgeleave` (`ForgeJoin.leave`) repeats the request (up to 5 tries, console `disconnect` from the third) until the menu level is loaded, so it is reliable in practice but not explained. The 1.1 ms per frame figure is one scenario (30 enemies, CAMPDW easy). Linux executable never run; real network, 3+ players still unverified.

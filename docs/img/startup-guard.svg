@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-label="What the loader does when the game starts: write the boot marker, wait for the engine tables, install the hook, load mods; after the boot check seconds without a crash the marker is deleted; a marker left behind means the next start can enter safe mode, and a crash report lets the crash guard switch off the mod that was running.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8b455"/></marker></defs>
+<style>
+text{font-family:'Segoe UI',Helvetica,Arial,sans-serif;fill:#e8e6df;font-size:13px}
+.t{font-family:Georgia,'Times New Roman',serif;font-size:14px;fill:#e8b455;font-weight:700}
+.s{fill:#8d91a3;font-size:11.5px}
+.box{fill:#14161e;stroke:#c8862f;stroke-width:1.5}
+.bad{fill:#14161e;stroke:#d9695f;stroke-width:1.5}
+.ok{fill:#14161e;stroke:#5fb878;stroke-width:1.5}
+.ln{fill:none;stroke:#e8b455;stroke-width:1.6}
+</style>
+<rect width="960" height="330" rx="12" fill="#0c0d12" stroke="#282c3a"/>
+<rect class="box" x="20" y="36" width="170" height="96" rx="10"/><text class="t" x="105" y="62" text-anchor="middle">1. DLL attaches</text><text class="s" x="105" y="84" text-anchor="middle">log + crash logger,</text><text class="s" x="105" y="100" text-anchor="middle">video files hidden,</text><text class="s" x="105" y="116" text-anchor="middle">Background ini edit</text>
+<rect class="box" x="214" y="36" width="170" height="96" rx="10"/><text class="t" x="299" y="62" text-anchor="middle">2. Boot marker</text><text class="s" x="299" y="84" text-anchor="middle">forge.booting written,</text><text class="s" x="299" y="100" text-anchor="middle">guard checks the last</text><text class="s" x="299" y="116" text-anchor="middle">run, timer starts</text>
+<rect class="box" x="408" y="36" width="170" height="96" rx="10"/><text class="t" x="493" y="62" text-anchor="middle">3. Find the engine</text><text class="s" x="493" y="84" text-anchor="middle">name and object tables,</text><text class="s" x="493" y="100" text-anchor="middle">layout checks (64-bit</text><text class="s" x="493" y="116" text-anchor="middle">signature scan)</text>
+<rect class="box" x="602" y="36" width="170" height="96" rx="10"/><text class="t" x="687" y="62" text-anchor="middle">4. Hook and load</text><text class="s" x="687" y="84" text-anchor="middle">detour installed, mods</text><text class="s" x="687" y="100" text-anchor="middle">run in file order,</text><text class="s" x="687" y="116" text-anchor="middle">hot reload watches them</text>
+<rect class="ok" x="796" y="36" width="144" height="96" rx="10"/><text class="t" x="868" y="62" text-anchor="middle">5. Boot ok</text><text class="s" x="868" y="84" text-anchor="middle">after 20 s (default)</text><text class="s" x="868" y="100" text-anchor="middle">the marker is deleted</text>
+<path class="ln" d="M190 84H212" marker-end="url(#a)"/><path class="ln" d="M384 84H406" marker-end="url(#a)"/><path class="ln" d="M578 84H600" marker-end="url(#a)"/><path class="ln" d="M772 84H794" marker-end="url(#a)"/>
+<rect class="bad" x="214" y="196" width="250" height="100" rx="10"/><text class="t" x="339" y="222" text-anchor="middle">Marker left behind</text><text class="s" x="339" y="244" text-anchor="middle">the last start never got past the boot check:</text><text class="s" x="339" y="260" text-anchor="middle">warning in forge.log; AutoSafeMode=1 starts</text><text class="s" x="339" y="276" text-anchor="middle">this run with no mods (safe mode)</text>
+<rect class="bad" x="500" y="196" width="250" height="100" rx="10"/><text class="t" x="625" y="222" text-anchor="middle">Crash in the boot window</text><text class="s" x="625" y="244" text-anchor="middle">crash-*.txt names the mod that was running;</text><text class="s" x="625" y="260" text-anchor="middle">the crash guard switches it off for the next</text><text class="s" x="625" y="276" text-anchor="middle">runs (crashguard.json); restore by hand</text>
+<path class="ln" d="M299 132V194" marker-end="url(#a)"/><path class="ln" d="M687 132V194" marker-end="url(#a)"/>
+</svg>

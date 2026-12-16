@@ -28,6 +28,11 @@
   ];
   window.FORGE_PAGES = PAGES;
   const F = (window.Forge = window.Forge || {});
+  const T = F.t || ((k, d) => d); // i18n.js loads first; English text is the fallback either way
+  const pid = href => (href === '/' ? 'items' : href.replace(/^\//, '').replace(/\.html$/, ''));
+  F.pageTitle = p => T('nav.' + pid(p[0]) + '.t', p[1]);
+  F.pageHint = p => T('nav.' + pid(p[0]) + '.d', p[2]);
+  F.groupName = g => T('nav.group.' + g.toLowerCase(), g);
   if (!F._q) { F._q = []; F.ready = fn => { F._q.push(fn); }; } // replaced by ui.js once it has loaded
 
   const CSS =
@@ -42,6 +47,7 @@
     '#siteNav a.nav-a:hover{color:var(--text,#e8e6df);background:var(--panel2,#1b1e29)}' +
     '#siteNav a.nav-a:focus-visible{outline:2px solid var(--focus,#ffd983);outline-offset:1px}' +
     '#siteNav a.nav-a.cur{color:var(--gold,#e8b455);border-color:var(--gold-line,#6a5126);background:var(--gold-soft,#2a2214);font-weight:600}' +
+    '#siteNav .nav-lang{flex:none;background:var(--panel,#14161e);border:1px solid var(--line,#282c3a);border-radius:99px;color:var(--dim,#8d91a3);padding:4px 8px;font-size:12px;max-width:150px;cursor:pointer}#siteNav .nav-lang:hover{border-color:var(--gold2,#c8862f);color:var(--text,#e8e6df)}#siteNav .nav-lang:focus-visible{outline:2px solid var(--focus,#ffd983);outline-offset:2px}' +
     '#siteNav .nav-find,#siteNav .nav-menu{flex:none;display:inline-flex;align-items:center;gap:8px;background:var(--panel,#14161e);border:1px solid var(--line,#282c3a);border-radius:99px;color:var(--dim,#8d91a3);padding:4px 11px;font-size:12px;cursor:pointer;transition:border-color .12s,color .12s}' +
     '#siteNav .nav-find:hover,#siteNav .nav-menu:hover{border-color:var(--gold2,#c8862f);color:var(--text,#e8e6df);background:var(--panel,#14161e)}' +
     '#siteNav .nav-find:focus-visible,#siteNav .nav-menu:focus-visible{outline:2px solid var(--focus,#ffd983);outline-offset:2px}' +
@@ -68,31 +74,33 @@
     let here = location.pathname;
     if (here === '/index.html') here = '/';
 
-    const nav = el('nav'); nav.id = 'siteNav'; nav.setAttribute('aria-label', 'Editor pages');
+    const nav = el('nav'); nav.id = 'siteNav'; nav.setAttribute('aria-label', T('nav.aria', 'Editor pages'));
     const scroll = el('div', 'nav-scroll'); scroll.id = 'siteNavList';
     let curLabel = '', grp = null, grpName = null;
     for (const [href, label, title, group] of PAGES) {
       if (group !== grpName) {
-        grpName = group; grp = el('div', 'nav-grp'); grp.setAttribute('role', 'group'); grp.setAttribute('aria-label', group);
-        const gl = el('span', 'nav-gl', group); gl.setAttribute('aria-hidden', 'true'); grp.appendChild(gl); scroll.appendChild(grp);
+        grpName = group; grp = el('div', 'nav-grp'); grp.setAttribute('role', 'group'); grp.setAttribute('aria-label', F.groupName(group));
+        const gl = el('span', 'nav-gl', F.groupName(group)); gl.setAttribute('aria-hidden', 'true'); grp.appendChild(gl); scroll.appendChild(grp);
       }
-      const a = el('a', 'nav-a', label); a.href = href; a.title = title;
-      if (href === here) { a.setAttribute('aria-current', 'page'); a.classList.add('cur'); grp.classList.add('here'); curLabel = label; }
+      const tl = F.pageTitle([href, label]); const a = el('a', 'nav-a', tl); a.href = href; a.title = F.pageHint([href, label, title]);
+      if (href === here) { a.setAttribute('aria-current', 'page'); a.classList.add('cur'); grp.classList.add('here'); curLabel = tl; }
       grp.appendChild(a);
     }
     const mac = /Mac|iPhone|iPad/.test((navigator.platform || '') + (navigator.userAgent || ''));
     const find = el('button', 'nav-find');
-    find.type = 'button'; find.setAttribute('aria-label', 'Search pages and actions'); find.title = 'Search pages and actions (' + (mac ? 'Cmd' : 'Ctrl') + '+K)';
-    find.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.500-4.500"/></svg><span>Search</span><kbd>' + (mac ? '⌘K' : 'Ctrl K') + '</kbd>';
+    find.type = 'button'; find.setAttribute('aria-label', T('nav.search.aria', 'Search pages and actions')); find.title = T('nav.search.title', 'Search pages and actions ({key})', { key: (mac ? 'Cmd' : 'Ctrl') + '+K' });
+    find.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.500-4.500"/></svg><span>' + T('nav.search', 'Search') + '</span><kbd>' + (mac ? '⌘K' : 'Ctrl K') + '</kbd>';
     find.addEventListener('click', () => { nav.classList.remove('open'); F.ready(f => f.palette && f.palette.open()); });
-    const menu = el('button', 'nav-menu', 'Menu');
+    const menu = el('button', 'nav-menu', T('nav.menu', 'Menu'));
     menu.type = 'button'; menu.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-controls', 'siteNavList');
     const hereEl = el('span', 'nav-here', curLabel);
     const setOpen = on => { nav.classList.toggle('open', on); menu.setAttribute('aria-expanded', String(on)); };
     menu.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { setOpen(false); menu.focus(); } });
     document.addEventListener('click', e => { if (nav.classList.contains('open') && !nav.contains(e.target)) setOpen(false); });
-    nav.append(hereEl, scroll, find, menu);
+    const lang = el('select', 'nav-lang'); lang.setAttribute('aria-label', T('nav.language', 'Language')); lang.title = T('nav.language', 'Language');
+    if (F.i18n) F.i18n.mountSwitcher(lang);
+    nav.append(hereEl, scroll, find, lang, menu);
 
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     if (header && header.parentNode) header.parentNode.insertBefore(nav, header.nextSibling);
@@ -120,14 +128,14 @@
     if (main) {
       if (!main.id) main.id = 'main';
       main.setAttribute('tabindex', '-1'); main.style.outline = 'none';
-      const skip = el('a', 'skip-link', 'Skip to main content'); skip.href = '#' + main.id;
+      const skip = el('a', 'skip-link', T('nav.skip', 'Skip to main content')); skip.href = '#' + main.id;
       skip.addEventListener('click', e => { e.preventDefault(); main.focus(); });
       document.body.insertBefore(skip, document.body.firstChild);
     }
 
     // shared design system (components, shortcuts, friendly errors)
     if (!document.querySelector('link[href$="ui.css"]')) { const l = el('link'); l.rel = 'stylesheet'; l.href = '/ui.css'; document.head.appendChild(l); }
-    for (const src of ['/brand.js', '/ui.js']) {
+    for (const src of ['/i18n.js', '/brand.js', '/ui.js']) {
       if (document.querySelector('script[src$="' + src + '"]')) continue;
       const s = document.createElement('script'); s.src = src; s.async = false; document.head.appendChild(s);
     }

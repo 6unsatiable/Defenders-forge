@@ -1,0 +1,185 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "The Ring",
+ "id": "FG_Ring",
+ "objective": "Enemies circle the wall: close the gaps before they reach the heart!",
+ "waves": {
+  "final": 12,
+  "FirstWaveBuildTime": 70,
+  "EnemyNumMultiplier": 1
+ },
+ "rooms": [
+  {
+   "center": [
+    0,
+    0
+   ],
+   "size": [
+    1024,
+    1024
+   ]
+  }
+ ],
+ "lanes": [
+  {
+   "id": "ring",
+   "width": 384,
+   "path": [
+    [
+     -1600,
+     -1600
+    ],
+    [
+     1600,
+     -1600
+    ],
+    [
+     1600,
+     1600
+    ],
+    [
+     -1600,
+     1600
+    ],
+    [
+     -1600,
+     -1600
+    ]
+   ]
+  },
+  {
+   "id": "spokeE",
+   "width": 384,
+   "path": [
+    [
+     64,
+     64
+    ],
+    [
+     1600,
+     64
+    ]
+   ]
+  },
+  {
+   "id": "spokeW",
+   "width": 384,
+   "path": [
+    [
+     64,
+     64
+    ],
+    [
+     -1600,
+     64
+    ]
+   ]
+  },
+  {
+   "id": "spokeN",
+   "width": 384,
+   "path": [
+    [
+     64,
+     64
+    ],
+    [
+     64,
+     1600
+    ]
+   ]
+  },
+  {
+   "id": "spokeS",
+   "width": 384,
+   "path": [
+    [
+     64,
+     64
+    ],
+    [
+     64,
+     -1600
+    ]
+   ]
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   -192,
+   64
+  ],
+  "yaw": 0
+ },
+ "crystal": {
+  "pos": [
+   64,
+   64
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    -1600,
+    -1600
+   ]
+  },
+  {
+   "pos": [
+    1600,
+    1600
+   ]
+  },
+  {
+   "pos": [
+    1600,
+    -1600
+   ]
+  },
+  {
+   "pos": [
+    -1600,
+    1600
+   ]
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    320,
+    320
+   ],
+   "scale": 0.4,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -192,
+    -320
+   ],
+   "scale": 0.4,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    320,
+    -320
+   ],
+   "scale": 0.4,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -192,
+    320
+   ],
+   "scale": 0.4,
+   "material": "floor"
+  }
+ ]
+}

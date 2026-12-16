@@ -46,7 +46,7 @@ function ask(title, lines, yes, opts = {}) {
   return new Promise(resolve => {
     const done = v => { d.close(); resolve(v); };
     d.replaceChildren(el('h3', { textContent: title }), ...lines.map(l => el('p', { textContent: l })),
-      el('div', { className: 'presets' }, el('button', { textContent: 'Cancel', onclick: () => done(false) }),
+      el('div', { className: 'presets' }, el('button', { textContent: Forge.t('ui.cancel', 'Cancel'), onclick: () => done(false) }),
         el('button', { className: opts.danger ? '' : 'primary', textContent: yes, onclick: () => done(true) })));
     d.oncancel = () => resolve(false);
     d.showModal();
@@ -98,21 +98,21 @@ async function viewTimeline(v) {
   $('#status').className = 'pill' + (tl.running ? ' dirty' : '');
   const wrap = el('div', { className: 'wrap' });
   // on-demand snapshot
-  const note = el('input', { type: 'text', className: 'grow', placeholder: 'Optional note', maxLength: 200 });
-  const snapBtn = el('button', { className: 'primary', textContent: 'Snapshot now', onclick: () => act(async () => { await api('/api/history/snapshot', { note: note.value }); note.value = ''; await render(); }, 'Snapshot saved') });
+  const note = el('input', { type: 'text', className: 'grow', placeholder: Forge.t('history.rt.optional_note', 'Optional note'), maxLength: 200 });
+  const snapBtn = el('button', { className: 'primary', textContent: Forge.t('history.rt.snapshot_now', 'Snapshot now'), onclick: () => act(async () => { await api('/api/history/snapshot', { note: note.value }); note.value = ''; await render(); }, Forge.t('history.rt.snapshot_saved', 'Snapshot saved')) });
   wrap.append(card('Snapshots', 'A snapshot copies your hero saves (32-bit and 64-bit) into the tool\'s own folder. It never touches the game. Saves made by the save editor are listed here too.', el('div', { className: 'bar' }, note, snapBtn)));
   wrap.append(settingsCard(tl));
   // compare bar
   const cmp = el('div', { className: 'bar' },
     el('span', { className: 'grow', textContent: S.picked.length ? `Selected: ${S.picked.length} of 2 to compare` : 'Tick two entries to compare them, or use "Compare with now" on one.', style: 'color:var(--dim)' }),
-    el('button', { textContent: 'Compare selected', disabled: S.picked.length !== 2, onclick: () => runDiff(S.picked[0], S.picked[1]) }),
-    el('button', { className: 'ghost', textContent: 'Clear', disabled: !S.picked.length, onclick: () => { S.picked = []; S.diff = null; render(); } }));
+    el('button', { textContent: Forge.t('history.rt.compare_selected', 'Compare selected'), disabled: S.picked.length !== 2, onclick: () => runDiff(S.picked[0], S.picked[1]) }),
+    el('button', { className: 'ghost', textContent: Forge.t('settings.rt.clear', 'Clear'), disabled: !S.picked.length, onclick: () => { S.picked = []; S.diff = null; render(); } }));
   wrap.append(cmp);
   if (S.diff) wrap.append(diffCard(S.diff));
   const list = el('div', { style: 'display:flex;flex-direction:column;gap:8px' });
   const cur = tl.current;
-  list.append(entryRow({ id: 'current', kind: 'current', ts: Date.now(), label: 'Your save right now', note: '', builds: cur.builds, summary: cur.summary }, true));
-  if (!tl.entries.length) list.append(emptyState({ icon: 'shield', title: 'No snapshots yet', text: 'A snapshot is a safe copy of your hero saves. Press "Snapshot now" to make the first one, then compare it with later ones or restore it.', compact: true }));
+  list.append(entryRow({ id: 'current', kind: 'current', ts: Date.now(), label: Forge.t('history.rt.save_now', 'Your save right now'), note: '', builds: cur.builds, summary: cur.summary }, true));
+  if (!tl.entries.length) list.append(emptyState({ icon: 'shield', title: Forge.t('history.rt.no_snaps_title', 'No snapshots yet'), text: Forge.t('history.rt.no_snaps_text', 'A snapshot is a safe copy of your hero saves. Press "Snapshot now" to make the first one, then compare it with later ones or restore it.'), compact: true }));
   for (const e of tl.entries) list.append(entryRow(e));
   wrap.append(list);
   v.replaceChildren(wrap);
@@ -123,7 +123,7 @@ function settingsCard(tl) {
   const every = el('input', { type: 'number', min: L.minIntervalMin[0], max: L.minIntervalMin[1], step: 1, value: s0.minIntervalMin });
   const keep = el('input', { type: 'number', min: L.keepAuto[0], max: L.keepAuto[1], step: 1, value: s0.keepAuto });
   const e1 = el('div', { className: 'err' }), e2 = el('div', { className: 'err' });
-  const save = el('button', { className: 'primary', textContent: 'Save settings' }), reset = el('button', { textContent: 'Reset to defaults' });
+  const save = el('button', { className: 'primary', textContent: Forge.t('history.rt.save_settings', 'Save settings') }), reset = el('button', { textContent: Forge.t('history.rt.reset_defaults', 'Reset to defaults') });
   const read = () => ({ autoSnapshot: auto.checked, minIntervalMin: every.valueAsNumber, keepAuto: keep.valueAsNumber });
   const valid = () => {
     const x = read(); let ok = true;
@@ -137,25 +137,25 @@ function settingsCard(tl) {
   save.onclick = () => valid() && act(async () => { await api('/api/history/settings', read()); await render(); }, 'Settings saved');
   reset.onclick = () => act(async () => { await api('/api/history/settings/reset', {}); await render(); }, 'Settings reset to defaults');
   const f = el('div', { className: 'form' },
-    el('div', { className: 'f' }, el('label', { className: 'check' }, auto, 'Take snapshots automatically'), el('small', { textContent: 'When your save changed, a snapshot is added while this tool is open.' })),
-    (() => { const w = field('Minimum minutes between automatic snapshots', every, 'Default ' + d.minIntervalMin + '. Stops a busy session from filling the list.'); w.querySelector('.err').replaceWith(e1); return w; })(),
-    (() => { const w = field('Automatic snapshots to keep', keep, 'Default ' + d.keepAuto + '. The oldest automatic ones are deleted; manual ones and save-editor backups are never deleted.'); w.querySelector('.err').replaceWith(e2); return w; })());
-  const c = card('Automatic snapshots', 'Settings are saved on this computer and apply immediately.', f, el('div', { className: 'bar' }, save, reset));
+    el('div', { className: 'f' }, el('label', { className: 'check' }, auto, Forge.t('history.rt.auto_snap', 'Take snapshots automatically')), el('small', { textContent: Forge.t('history.rt.auto_snap_note', 'When your save changed, a snapshot is added while this tool is open.') })),
+    (() => { const w = field(Forge.t('history.rt.min_minutes', 'Minimum minutes between automatic snapshots'), every, Forge.t('history.rt.min_minutes_help', 'Default {n}. Stops a busy session from filling the list.', { n: d.minIntervalMin })); w.querySelector('.err').replaceWith(e1); return w; })(),
+    (() => { const w = field(Forge.t('history.rt.keep_auto', 'Automatic snapshots to keep'), keep, Forge.t('history.rt.keep_auto_help', 'Default {n}. The oldest automatic ones are deleted; manual ones and save-editor backups are never deleted.', { n: d.keepAuto })); w.querySelector('.err').replaceWith(e2); return w; })());
+  const c = card(Forge.t('history.rt.auto_snaps_title', 'Automatic snapshots'), Forge.t('history.rt.auto_snaps_note', 'Settings are saved on this computer and apply immediately.'), f, el('div', { className: 'bar' }, save, reset));
   valid();
   return c;
 }
 function entryRow(e, isCurrent) {
   const has = e.builds.includes(build);
   const picked = S.picked.includes(e.id);
-  const cb = el('input', { type: 'checkbox', checked: picked, disabled: !has, title: has ? 'Tick to compare' : 'No ' + build + '-bit save in this entry', onchange: () => {
+  const cb = el('input', { type: 'checkbox', checked: picked, disabled: !has, title: has ? Forge.t('history.rt.tick_compare', 'Tick to compare') : Forge.t('history.rt.no_build_save', 'No {build}-bit save in this entry', { build }), onchange: () => {
     S.picked = cb.checked ? [...S.picked, e.id].slice(-2) : S.picked.filter(x => x !== e.id); render(); } });
-  const note = isCurrent ? null : el('input', { className: 'note-in', value: e.note || '', placeholder: 'Add a note…', maxLength: 200,
+  const note = isCurrent ? null : el('input', { className: 'note-in', value: e.note || '', placeholder: Forge.t('history.rt.add_note', 'Add a note…'), maxLength: 200,
     onchange: ev => act(() => api('/api/history/note', { id: e.id, note: ev.target.value }), 'Note saved') });
   const acts = el('div', { className: 'acts' });
   if (!isCurrent) {
-    acts.append(el('button', { textContent: 'Compare with now', disabled: !has, onclick: () => runDiff(e.id, 'current') }));
-    acts.append(el('button', { textContent: 'Restore…', disabled: !e.builds.length || S.tl.running, title: S.tl.running ? 'Close the game first' : 'Back up your current save, then put this one back', onclick: () => doRestore(e) }));
-    if (/^s-/.test(e.id)) acts.append(el('button', { className: 'ghost', textContent: 'Delete', onclick: async () => { if (await ask('Delete this snapshot?', ['Your current save is not affected. This cannot be undone.'], 'Delete', { danger: true })) act(async () => { await api('/api/history/delete', { id: e.id }); S.picked = S.picked.filter(x => x !== e.id); await render(); }, 'Snapshot deleted'); } }));
+    acts.append(el('button', { textContent: Forge.t('history.rt.compare_now', 'Compare with now'), disabled: !has, onclick: () => runDiff(e.id, 'current') }));
+    acts.append(el('button', { textContent: Forge.t('history.rt.restore_dots', 'Restore…'), disabled: !e.builds.length || S.tl.running, title: S.tl.running ? Forge.t('history.rt.close_game_first', 'Close the game first') : Forge.t('history.rt.restore_tip', 'Back up your current save, then put this one back'), onclick: () => doRestore(e) }));
+    if (/^s-/.test(e.id)) acts.append(el('button', { className: 'ghost', textContent: Forge.t('ui.delete', 'Delete'), onclick: async () => { if (await ask(Forge.t('history.rt.del_snap_title', 'Delete this snapshot?'), [Forge.t('history.rt.del_snap_msg', 'Your current save is not affected. This cannot be undone.')], Forge.t('ui.delete', 'Delete'), { danger: true })) act(async () => { await api('/api/history/delete', { id: e.id }); S.picked = S.picked.filter(x => x !== e.id); await render(); }, Forge.t('history.rt.snap_deleted', 'Snapshot deleted')); } }));
   }
   const sums = Object.keys(e.summary || {}).sort().map(b => el('div', { className: 'sum' }, el('span', { className: 'tag', textContent: b + '-bit' }), heroLine(e.summary[b])));
   return el('div', { className: 'entry' + (picked ? ' sel' : '') }, isCurrent ? el('span') : cb,
@@ -173,17 +173,17 @@ function diffCard(d) {
   for (const h of d.heroes) {
     body.append(el('h4', {}, h.name, el('span', { className: 'tag', style: 'margin-left:8px', textContent: h.status === 'same' ? 'no changes' : h.status === 'changed' ? 'changed' : h.status === 'added' ? 'only in the second' : 'only in the first' })));
     if (h.changes.length) {
-      const t = el('table'); t.append(el('tr', {}, el('th', { textContent: 'Stat' }), el('th', { textContent: 'Before' }), el('th', { textContent: 'After' })));
+      const t = el('table'); t.append(el('tr', {}, el('th', { textContent: Forge.t('history.rt.th_stat', 'Stat') }), el('th', { textContent: Forge.t('history.rt.th_before', 'Before') }), el('th', { textContent: Forge.t('history.rt.th_after', 'After') })));
       for (const c of h.changes) t.append(el('tr', {}, el('td', { textContent: LABELS[c.field] || c.field }), el('td', { textContent: c.from }), el('td', { className: c.to > c.from ? 'up' : 'down', textContent: c.to + (typeof c.to === 'number' ? ` (${c.to > c.from ? '+' : ''}${Math.round((c.to - c.from) * 100) / 100})` : '') })));
       body.append(t);
     }
     if (h.equipped) itemLists(body, h.equipped, 'Equipped');
   }
-  if (!d.heroes.length) body.append(emptyState({ icon: 'scroll', title: 'No heroes in either save', text: 'Play until the game saves once, then take a snapshot.', compact: true }));
+  if (!d.heroes.length) body.append(emptyState({ icon: 'scroll', title: Forge.t('history.rt.no_heroes_title', 'No heroes in either save'), text: Forge.t('history.rt.no_heroes_text', 'Play until the game saves once, then take a snapshot.'), compact: true }));
   body.append(el('h4', { textContent: `Item box (${d.boxCount[0]} → ${d.boxCount[1]} items)` }));
   itemLists(body, d.box, 'Item box');
-  if (!d.box.added.length && !d.box.removed.length) body.append(el('div', { className: 'same', textContent: 'Item box is the same.' }));
-  return el('div', { className: 'card' }, el('div', { className: 'bar' }, el('h3', { className: 'grow', textContent: 'Comparison' }), el('button', { className: 'ghost', textContent: 'Close', onclick: () => { S.diff = null; render(); } })), body);
+  if (!d.box.added.length && !d.box.removed.length) body.append(el('div', { className: 'same', textContent: Forge.t('history.rt.box_same', 'Item box is the same.') }));
+  return el('div', { className: 'card' }, el('div', { className: 'bar' }, el('h3', { className: 'grow', textContent: Forge.t('history.rt.comparison', 'Comparison') }), el('button', { className: 'ghost', textContent: Forge.t('ui.close', 'Close'), onclick: () => { S.diff = null; render(); } })), body);
 }
 function itemLists(body, x, what) {
   for (const [list, cls, sign] of [[x.added, 'add', '+'], [x.removed, 'rem', '−']]) {
@@ -193,7 +193,7 @@ function itemLists(body, x, what) {
 }
 async function doRestore(e) {
   const builds = e.builds;
-  if (!(await ask('Restore this snapshot?', [`${e.label}, ${fmtTime(e.ts)}.`, `This puts back the ${builds.map(b => b + '-bit').join(' and ')} hero save. Your current save is backed up first, and "Undo last save" on My items can bring it back.`], 'Restore'))) return;
+  if (!(await ask(Forge.t('history.rt.restore_title', 'Restore this snapshot?'), [e.label + ', ' + fmtTime(e.ts) + '.', Forge.t('history.rt.restore_msg', 'This puts back the {builds} hero save. Your current save is backed up first, and "Undo last save" on My items can bring it back.', { builds: builds.map(b => Forge.t('history.rt.bit', '{n}-bit', { n: b })).join(Forge.t('history.rt.and', ' and ')) })], Forge.t('ui.restore', 'Restore')))) return;
   const r = await act(() => api('/api/history/restore', { id: e.id, builds }), 'Restored. Your previous save was backed up.');
   if (r) render();
 }
@@ -207,12 +207,12 @@ async function viewProgress(v) {
   const wrap = el('div', { className: 'wrap' });
   const sel = el('select', { onchange: () => { S.metric = sel.value; localStorage.setItem('histMetric', S.metric); draw(); } },
     ...Object.entries(METRICS).map(([k, l]) => el('option', { value: k, textContent: l, selected: k === S.metric })));
-  const canvas = el('canvas', { id: 'chart' }), legend = el('div', { className: 'legend' }), tip = el('div', { className: 'note', textContent: 'Hover a point for details.' });
+  const canvas = el('canvas', { id: 'chart' }), legend = el('div', { className: 'legend' }), tip = el('div', { className: 'note', textContent: Forge.t('history.rt.hover_point', 'Hover a point for details.') });
   wrap.append(card('Progress over time', 'Each point is one snapshot or save-editor backup of the ' + build + '-bit save. "Best item power" is the sum of an item\'s stat modifiers, ignoring the shop.',
     field('Show', sel), canvas, legend, tip));
   const tbl = el('table', { className: 't' }, el('tr', {}, ...['When', 'Entry', 'Heroes', 'Items', 'Best item', 'Power'].map(h => el('th', { textContent: h }))));
   for (const p of [...st.points].reverse()) tbl.append(el('tr', {}, el('td', { textContent: p.id === 'current' ? 'Now' : fmtTime(p.ts) }), el('td', { textContent: p.label }), el('td', { textContent: Object.entries(p.heroes).map(([n, l]) => `${n} L${l}`).join(', ') }), el('td', { textContent: p.items }), el('td', { textContent: p.best }), el('td', { textContent: p.bestPower })));
-  wrap.append(card('Data', 'The same numbers as the chart.', st.points.length ? tbl : emptyState({ icon: 'scroll', title: 'No data yet', text: 'Take a snapshot on the Timeline tab to start the history.', compact: true })));
+  wrap.append(card(Forge.t('history.rt.data', 'Data'), Forge.t('history.rt.data_note', 'The same numbers as the chart.'), st.points.length ? tbl : emptyState({ icon: 'scroll', title: Forge.t('history.rt.no_data', 'No data yet'), text: Forge.t('history.rt.no_data_text', 'Take a snapshot on the Timeline tab to start the history.'), compact: true })));
   v.replaceChildren(wrap);
   const m = localStorage.getItem('histMetric'); if (METRICS[m]) { S.metric = m; sel.value = m; }
   let hit = [];
@@ -266,7 +266,7 @@ async function viewRules(v) {
   $('#status').textContent = plural(data.presets.length, 'preset'); $('#status').className = 'pill';
   const wrap = el('div', { className: 'wrap' });
   const dead = data.rules.every(r => r.dead);
-  if (dead) wrap.append(el('div', { className: 'warnbox', textContent: 'Dungeon Defenders does not read these ini multipliers, so the game ignores them. You can still keep presets, compare and share them; applying reports which settings the game would not use.' }));
+  if (dead) wrap.append(el('div', { className: 'warnbox', textContent: Forge.t('history.rt.dead_rules', 'Dungeon Defenders does not read these ini multipliers, so the game ignores them. You can still keep presets, compare and share them; applying reports which settings the game would not use.') }));
   if (!S.preset || !data.presets.some(p => p.name === S.preset)) S.preset = data.presets[0]?.name;
   const chosen = data.presets.find(p => p.name === S.preset);
   const list = el('div', { className: 'bar' }, ...data.presets.map(p => el('button', { className: 'chip' + (p.name === S.preset ? ' on' : ''), textContent: p.name + (p.builtin ? '' : ' •'), title: p.note || '', onclick: () => { S.preset = p.name; S.editing = null; render(); } })));
@@ -278,16 +278,16 @@ async function viewRules(v) {
     cmpTable.append(el('tr', { className: same ? '' : 'diffrow' }, el('td', { textContent: r.label }), el('td', { textContent: r.current ?? 'not set' }), el('td', { textContent: want ?? 'unchanged' }), el('td', { className: 'same', textContent: r.dead ? 'no effect in game' : '' })));
   }
   const acts = el('div', { className: 'bar' },
-    el('button', { className: 'primary', textContent: 'Apply preset', disabled: !chosen || data.running, onclick: () => applyPreset(chosen) }),
-    el('button', { textContent: 'Edit as a copy…', disabled: !chosen, onclick: () => { S.editing = { name: chosen.builtin ? chosen.name + ' copy' : chosen.name, note: chosen.note, values: { ...chosen.values }, overwrite: !chosen.builtin }; render(); } }),
-    el('button', { textContent: 'Export…', disabled: !chosen, onclick: async () => { const j = await api('/api/history/presets/export?names=' + encodeURIComponent(chosen.name)); download(`rules-preset-${chosen.name.replace(/\W+/g, '-')}.json`, JSON.stringify(j, null, 1)); } }),
-    el('button', { textContent: 'Delete', disabled: !chosen || chosen.builtin, title: chosen && chosen.builtin ? 'Built-in presets cannot be deleted' : '', onclick: async () => { if (await ask('Delete preset ' + chosen.name + '?', ['This cannot be undone.'], 'Delete', { danger: true })) act(async () => { await api('/api/history/presets/delete', { name: chosen.name }); S.preset = null; await render(); }, 'Preset deleted'); } }),
+    el('button', { className: 'primary', textContent: Forge.t('history.rt.apply_preset', 'Apply preset'), disabled: !chosen || data.running, onclick: () => applyPreset(chosen) }),
+    el('button', { textContent: Forge.t('history.rt.edit_copy', 'Edit as a copy…'), disabled: !chosen, onclick: () => { S.editing = { name: chosen.builtin ? Forge.t('history.rt.copy_suffix', '{name} copy', { name: chosen.name }) : chosen.name, note: chosen.note, values: { ...chosen.values }, overwrite: !chosen.builtin }; render(); } }),
+    el('button', { textContent: Forge.t('devtools.rt.export', 'Export…'), disabled: !chosen, onclick: async () => { const j = await api('/api/history/presets/export?names=' + encodeURIComponent(chosen.name)); download(`rules-preset-${chosen.name.replace(/\W+/g, '-')}.json`, JSON.stringify(j, null, 1)); } }),
+    el('button', { textContent: Forge.t('ui.delete', 'Delete'), disabled: !chosen || chosen.builtin, title: chosen && chosen.builtin ? Forge.t('history.rt.builtin_nodel', 'Built-in presets cannot be deleted') : '', onclick: async () => { if (await ask(Forge.t('history.rt.del_preset_title', 'Delete preset {name}?', { name: chosen.name }), [Forge.t('history.rt.cannot_undo', 'This cannot be undone.')], Forge.t('ui.delete', 'Delete'), { danger: true })) act(async () => { await api('/api/history/presets/delete', { name: chosen.name }); S.preset = null; await render(); }, Forge.t('history.rt.preset_deleted', 'Preset deleted')); } }),
     el('span', { className: 'grow' }),
-    el('button', { textContent: 'Save current values as preset…', onclick: () => { S.editing = { name: '', note: '', values: Object.fromEntries(data.rules.filter(r => r.current !== null && r.current !== undefined).map(r => [r.id, String(r.current)])), overwrite: false }; render(); } }),
-    el('button', { textContent: 'Import…', onclick: () => $('#presetFile').click() }));
+    el('button', { textContent: Forge.t('history.rt.save_as_preset', 'Save current values as preset…'), onclick: () => { S.editing = { name: '', note: '', values: Object.fromEntries(data.rules.filter(r => r.current !== null && r.current !== undefined).map(r => [r.id, String(r.current)])), overwrite: false }; render(); } }),
+    el('button', { textContent: Forge.t('settings.rt.import', 'Import') + '…', onclick: () => $('#presetFile').click() }));
   const file = el('input', { type: 'file', id: 'presetFile', accept: '.json', hidden: true, onchange: async ev => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
-    let j; try { j = JSON.parse(await f.text()); } catch { return toast('That file is not valid JSON.', true); }
+    let j; try { j = JSON.parse(await f.text()); } catch { return toast(Forge.t('history.rt.bad_json', 'That file is not valid JSON.'), true); }
     act(async () => { const r = await api('/api/history/presets/import', { data: j }); await render(); return r; }, r => `Imported ${r.added.length}${r.skipped.length ? ', skipped ' + r.skipped.join(', ') : ''}`);
   } });
   wrap.append(card('Game rules presets', 'Built-in presets cannot be changed; edit a copy to make your own (user presets are marked •). Applying sets the values in the tool; use "Apply to game" on the main page to write them into the game while it is closed.',
@@ -304,13 +304,13 @@ function validRule(r, val) {
 }
 function presetEditor(data) {
   const e = S.editing;
-  const name = el('input', { type: 'text', value: e.name, maxLength: 40, placeholder: 'e.g. Weekend raid' }), note = el('input', { type: 'text', value: e.note || '', maxLength: 120 });
+  const name = el('input', { type: 'text', value: e.name, maxLength: 40, placeholder: Forge.t('history.rt.ph_preset', 'e.g. Weekend raid') }), note = el('input', { type: 'text', value: e.note || '', maxLength: 120 });
   const nameErr = el('div', { className: 'err' });
   const inputs = {}, errs = {};
-  const save = el('button', { className: 'primary', textContent: 'Save preset' });
+  const save = el('button', { className: 'primary', textContent: Forge.t('history.rt.save_preset', 'Save preset') });
   const form = el('div', { className: 'form' });
   for (const r of data.rules) {
-    const inp = el('input', { type: 'text', value: e.values[r.id] ?? '', placeholder: r.kind === 'bool' ? 'true / false' : 'unchanged' });
+    const inp = el('input', { type: 'text', value: e.values[r.id] ?? '', placeholder: r.kind === 'bool' ? 'true / false' : Forge.t('history.rt.unchanged', 'unchanged') });
     const err = el('div', { className: 'err' }); inputs[r.id] = inp; errs[r.id] = err;
     const w = field(r.label, inp, 'Leave empty to leave this rule alone.'); w.querySelector('.err').replaceWith(err); form.append(w);
   }
@@ -328,21 +328,21 @@ function presetEditor(data) {
     if (!check()) return;
     const values = Object.fromEntries(Object.entries(inputs).filter(([, i]) => i.value.trim()).map(([k, i]) => [k, i.value.trim()]));
     const exists = data.presets.some(p => p.name === name.value.trim());
-    if (exists && !(await ask('Replace preset ' + name.value.trim() + '?', ['A preset with this name exists. Its values will be replaced.'], 'Replace'))) return;
+    if (exists && !(await ask(Forge.t('history.rt.replace_preset_title', 'Replace preset {name}?', { name: name.value.trim() }), [Forge.t('history.rt.replace_preset_msg', 'A preset with this name exists. Its values will be replaced.')], Forge.t('mods.rt.replace', 'Replace')))) return;
     act(async () => { await api('/api/history/presets/save', { name: name.value.trim(), note: note.value, values, overwrite: exists }); S.preset = name.value.trim(); S.editing = null; await render(); }, 'Preset saved');
   };
   const nameWrap = field('Preset name', name, 'Shown on the buttons above.'); nameWrap.querySelector('.err').replaceWith(nameErr);
   const c = card('Edit preset', 'Empty fields are left unchanged when the preset is applied.', el('div', { className: 'form' }, nameWrap, field('Description', note)), form,
-    el('div', { className: 'bar' }, save, el('button', { textContent: 'Cancel', onclick: () => { S.editing = null; render(); } })));
+    el('div', { className: 'bar' }, save, el('button', { textContent: Forge.t('ui.cancel', 'Cancel'), onclick: () => { S.editing = null; render(); } })));
   check();
   return c;
 }
 async function applyPreset(p) {
-  if (!(await ask('Apply preset ' + p.name + '?', ['Rules not in the preset go back to their default. Nothing is written to the game until you press "Apply to game" on the main page.'], 'Apply'))) return;
+  if (!(await ask(Forge.t('history.rt.apply_preset_title', 'Apply preset {name}?', { name: p.name }), [Forge.t('history.rt.apply_preset_msg', 'Rules not in the preset go back to their default. Nothing is written to the game until you press "Apply to game" on the main page.')], Forge.t('settings.rt.apply', 'Apply')))) return;
   const r = await act(() => api('/api/history/presets/apply', { name: p.name }));
   if (!r) return;
-  if (r.noEffect.length) toast(`Applied ${r.applied.length}. ${r.noEffect.length} setting(s) have no effect in this game, so the tool kept none of them.`, r.applied.length === 0);
-  else toast(`Applied ${r.applied.length} setting(s).` + (r.failed.length ? ' Problems: ' + r.failed.map(f => f.id + ': ' + f.error).join('; ') : ''), r.failed.length > 0);
+  if (r.noEffect.length) toast(Forge.t('history.rt.applied_noeffect', 'Applied {n}. {m} setting(s) have no effect in this game, so the tool kept none of them.', { n: r.applied.length, m: r.noEffect.length }), r.applied.length === 0);
+  else toast(Forge.t('history.rt.applied_n', '{n, plural, one {Applied # setting.} other {Applied # settings.}}', { n: r.applied.length }) + (r.failed.length ? ' ' + Forge.t('history.rt.problems', 'Problems: {list}', { list: r.failed.map(f => f.id + ': ' + f.error).join('; ') }) : ''), r.failed.length > 0);
   render();
 }
 function download(name, text) {
@@ -352,29 +352,29 @@ function download(name, text) {
 
 // ---- export / import setup ----
 function viewSetup(v) {
-  $('#status').textContent = 'Setup file'; $('#status').className = 'pill';
+  $('#status').textContent = Forge.t('history.rt.setup_file', 'Setup file'); $('#status').className = 'pill';
   const wrap = el('div', { className: 'wrap' });
   const box = (label, help, checked = true) => { const i = el('input', { type: 'checkbox', checked }); return { i, node: el('div', { className: 'f' }, el('label', { className: 'check' }, i, label), el('small', { textContent: help })) }; };
   const parts = { presets: box('Rules presets you made', 'Your own presets (the built-in ones are always there).'), mods: box('Which mods are switched on', 'The on/off list of mods, for each build. The mod files themselves are not included.'),
     forge: box('Loader settings', 'SkipLauncher, SkipIntro and Bridge from forge.ini, for each build.'), packages: box('Installed packages list', 'Package names and versions, so a new computer knows what to install. No files.'),
     saves: box('My hero saves (includes your heroes and items)', 'Off by default. Only tick this to move your characters to another computer.', false) };
-  const exp = el('button', { className: 'primary', textContent: 'Export my whole setup', onclick: () => act(async () => {
+  const exp = el('button', { className: 'primary', textContent: Forge.t('history.rt.export_setup', 'Export my whole setup'), onclick: () => act(async () => {
     const j = await api('/api/history/setup/export?saves=' + (parts.saves.i.checked ? 1 : 0));
     if (!parts.presets.i.checked) j.presets = {};
     for (const b of Object.values(j.builds)) { if (!parts.mods.i.checked) b.mods = {}; if (!parts.forge.i.checked) b.forge = {}; if (!parts.packages.i.checked) b.packages = []; }
     if (!parts.saves.i.checked) delete j.saves;
     const d = new Date(), p = n => String(n).padStart(2, '0');
     download(`forge-setup-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.json`, JSON.stringify(j, null, 1));
-  }, 'Setup file saved to your downloads') });
-  wrap.append(card('Export my whole setup', 'One file with your settings. No game files are ever included.', el('div', { className: 'form' }, ...Object.values(parts).map(x => x.node)), el('div', { className: 'bar' }, exp)));
-  const imp = card('Import a setup', 'Choose a file to see exactly what would change. Nothing is applied until you press Apply.');
+  }, Forge.t('history.rt.setup_saved', 'Setup file saved to your downloads')) });
+  wrap.append(card(Forge.t('history.rt.export_setup', 'Export my whole setup'), Forge.t('history.rt.export_note', 'One file with your settings. No game files are ever included.'), el('div', { className: 'form' }, ...Object.values(parts).map(x => x.node)), el('div', { className: 'bar' }, exp)));
+  const imp = card(Forge.t('history.rt.import_setup', 'Import a setup'), Forge.t('history.rt.import_note', 'Choose a file to see exactly what would change. Nothing is applied until you press Apply.'));
   const file = el('input', { type: 'file', accept: '.json', hidden: true, onchange: async ev => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
-    let j; try { j = JSON.parse(await f.text()); } catch { return toast('That file is not valid JSON.', true); }
+    let j; try { j = JSON.parse(await f.text()); } catch { return toast(Forge.t('history.rt.bad_json', 'That file is not valid JSON.'), true); }
     const r = await act(() => api('/api/history/setup/preview', { bundle: j })); if (!r) return;
     S.bundle = j; S.preview = r; render();
   } });
-  imp.append(el('div', { className: 'bar' }, el('button', { textContent: 'Choose setup file…', onclick: () => file.click() })), file);
+  imp.append(el('div', { className: 'bar' }, el('button', { textContent: Forge.t('history.rt.choose_setup', 'Choose setup file…'), onclick: () => file.click() })), file);
   wrap.append(imp);
   if (S.preview) wrap.append(previewCard(S.preview, S.bundle));
   v.replaceChildren(wrap);
@@ -384,7 +384,7 @@ function previewCard(pv, bundle) {
   const sect = (key, title, rows, checked = true) => {
     const i = el('input', { type: 'checkbox', checked: checked && rows.length > 0, disabled: !rows.length }); sel[key] = i;
     body.append(el('h4', {}, el('label', { className: 'check' }, i, title)));
-    const t = el('table'); for (const r of rows) t.append(r); body.append(rows.length ? t : el('div', { className: 'same', textContent: 'Nothing in the file.' }));
+    const t = el('table'); for (const r of rows) t.append(r); body.append(rows.length ? t : el('div', { className: 'same', textContent: Forge.t('history.rt.nothing_in_file', 'Nothing in the file.') }));
   };
   const tr = (...c) => el('tr', {}, ...c.map(x => el('td', { className: x && x.cls, textContent: x && x.t !== undefined ? x.t : x })));
   sect('presets', 'Rules presets', pv.presets.map(p => tr(p.name, { t: { new: 'new', same: 'already the same', differs: 'differs from yours (kept unless "overwrite" is ticked)', builtin: 'built-in name, skipped' }[p.status], cls: p.status === 'new' ? 'up' : 'same' })));
@@ -398,17 +398,17 @@ function previewCard(pv, bundle) {
   const savesRows = Object.entries(pv.saves).map(([b, s]) => tr(b + '-bit', heroLine(s.summary), { t: s.now ? 'replaces: ' + heroLine(s.now) : 'no save here yet', cls: 'down' }));
   sect('saves', 'Hero saves (your current save is backed up first)', savesRows, false);
   const over = el('input', { type: 'checkbox' });
-  const apply = el('button', { className: 'primary', textContent: 'Apply selected', onclick: async () => {
+  const apply = el('button', { className: 'primary', textContent: Forge.t('history.rt.apply_selected', 'Apply selected'), onclick: async () => {
     const parts = Object.fromEntries(Object.entries(sel).map(([k, i]) => [k, i.checked]));
-    if (!Object.values(parts).some(Boolean)) return toast('Tick at least one section.', true);
-    if (!(await ask('Apply this setup?', ['Close the game first. Hero saves are backed up before they are replaced.'], 'Apply'))) return;
+    if (!Object.values(parts).some(Boolean)) return toast(Forge.t('history.rt.tick_section', 'Tick at least one section.'), true);
+    if (!(await ask(Forge.t('history.rt.apply_setup_title', 'Apply this setup?'), [Forge.t('history.rt.apply_setup_msg', 'Close the game first. Hero saves are backed up before they are replaced.')], Forge.t('settings.rt.apply', 'Apply')))) return;
     const r = await act(() => api('/api/history/setup/import', { bundle, parts, overwritePresets: over.checked }));
     if (!r) return;
-    toast(`Done: ${r.presets.length} preset(s), ${r.mods} mod switch(es), ${r.settings} setting(s), ${r.packages.length} package(s), ${r.saves.length} save(s).` + (r.skipped.length ? ' Skipped: ' + r.skipped.join('; ') : ''));
+    toast(Forge.t('history.rt.setup_done', 'Done: {presets} preset(s), {mods} mod switch(es), {settings} setting(s), {packages} package(s), {saves} save(s).', { presets: r.presets.length, mods: r.mods, settings: r.settings, packages: r.packages.length, saves: r.saves.length }) + (r.skipped.length ? ' ' + Forge.t('history.rt.skipped', 'Skipped: {list}', { list: r.skipped.join('; ') }) : ''));
     S.preview = null; S.bundle = null; render();
   } });
   return card('Preview', 'This is what the file would do here.', body, el('label', { className: 'check' }, over, 'Overwrite presets that have the same name'),
-    el('div', { className: 'bar', style: 'margin-top:8px' }, apply, el('button', { textContent: 'Cancel', onclick: () => { S.preview = null; render(); } })));
+    el('div', { className: 'bar', style: 'margin-top:8px' }, apply, el('button', { textContent: Forge.t('ui.cancel', 'Cancel'), onclick: () => { S.preview = null; render(); } })));
 }
 
 // ---- updates ----
@@ -421,25 +421,25 @@ async function viewUpdates(v) {
   for (const r of u.rows) t.append(el('tr', {}, el('td', { textContent: r.build + '-bit' }), el('td', { textContent: r.name + ' (' + r.id + ')' }), el('td', { textContent: r.installed }),
     el('td', { className: r.status === 'update' ? 'up' : 'same', textContent: r.latest || '—' }),
     el('td', { className: 'same', textContent: r.status === 'update' ? (r.candidate.installable ? 'update available' : 'listed in the workshop index, file not downloaded') : r.status === 'current' ? 'up to date' : 'no newer copy found' }),
-    el('td', {}, r.status === 'update' && r.candidate.installable ? el('button', { className: 'primary', textContent: 'Update', disabled: S.tl && S.tl.running, onclick: () => installUpdate(r) }) : null)));
+    el('td', {}, r.status === 'update' && r.candidate.installable ? el('button', { className: 'primary', textContent: Forge.t('history.rt.update', 'Update'), disabled: S.tl && S.tl.running, onclick: () => installUpdate(r) }) : null)));
   wrap.append(card('Installed packages', 'Compares what is installed with the files in the packages folder and the workshop library. This never goes online.',
-    u.rows.length ? t : emptyState({ icon: 'plug', title: 'No packages installed', text: 'Install mods from the Mods or Workshop page; their updates are listed here.', compact: true }),
-    el('div', { className: 'bar', style: 'margin-top:8px' }, el('button', { className: 'primary', textContent: 'Update all', disabled: !n, onclick: async () => {
-      if (!(await ask('Update ' + plural(n, 'package') + '?', ['Each package is installed over the old version. Close the game first.'], 'Update all'))) return;
+    u.rows.length ? t : emptyState({ icon: 'plug', title: Forge.t('history.rt.no_pkgs_title', 'No packages installed'), text: Forge.t('history.rt.no_pkgs_text', 'Install mods from the Mods or Workshop page; their updates are listed here.'), compact: true }),
+    el('div', { className: 'bar', style: 'margin-top:8px' }, el('button', { className: 'primary', textContent: Forge.t('history.rt.update_all', 'Update all'), disabled: !n, onclick: async () => {
+      if (!(await ask(Forge.t('history.rt.update_n_title', '{n, plural, one {Update # package?} other {Update # packages?}}', { n }), [Forge.t('history.rt.update_n_msg', 'Each package is installed over the old version. Close the game first.')], Forge.t('history.rt.update_all', 'Update all')))) return;
       for (const r of u.rows.filter(r => r.status === 'update' && r.candidate.installable)) await installUpdate(r, true);
       render();
-    } }), el('button', { textContent: 'Check again', onclick: render }))));
+    } }), el('button', { textContent: Forge.t('history.rt.check_again', 'Check again'), onclick: render }))));
   if (u.available.length) {
     const t2 = el('table', { className: 't' }, el('tr', {}, ...['Package', 'Version', 'From', 'Missing in', ''].map(h => el('th', { textContent: h }))));
     for (const a of u.available) t2.append(el('tr', {}, el('td', { textContent: a.name + ' (' + a.id + ')' }), el('td', { textContent: a.version }), el('td', { textContent: a.source }), el('td', { textContent: a.missingIn.map(b => b + '-bit').join(', ') }),
-      el('td', {}, ...(a.installable ? a.missingIn.map(b => el('button', { textContent: 'Install ' + b + '-bit', onclick: () => installUpdate({ build: b, id: a.id, name: a.name, candidate: { source: a.source, file: a.file, version: a.version } }) })) : []))));
+      el('td', {}, ...(a.installable ? a.missingIn.map(b => el('button', { textContent: Forge.t('history.rt.install_bit', 'Install {n}-bit', { n: b }), onclick: () => installUpdate({ build: b, id: a.id, name: a.name, candidate: { source: a.source, file: a.file, version: a.version } }) })) : []))));
     wrap.append(card('Available but not installed', 'Packages found offline that this build does not have yet.', t2));
   }
   v.replaceChildren(wrap);
 }
 async function installUpdate(r, quiet) {
   const out = await installFlow('/api/history/updates/install', { build: r.build, id: r.id, source: r.candidate.source, file: r.candidate.file });
-  if (out && !quiet) { toast(`${r.name} ${out.version} installed (${r.build}-bit).`); render(); }
+  if (out && !quiet) { toast(Forge.t('history.rt.pkg_installed', '{name} {version} installed ({build}-bit).', { name: r.name, version: out.version, build: r.build })); render(); }
   return out;
 }
 
@@ -461,7 +461,7 @@ async function installFlow(url, body, quiet) {
 }
 async function installStarter(b) {
   const r = await installFlow('/api/history/wizard/starter', { build: b });
-  if (r) { toast('Starter package installed'); render(); }
+  if (r) { toast(Forge.t('history.rt.starter_installed', 'Starter package installed')); render(); }
 }
 async function viewWizard(v) {
   const w = S.wiz = await api('/api/history/setup/status');
@@ -469,7 +469,7 @@ async function viewWizard(v) {
   const wrap = el('div', { className: 'wrap' });
   const bs = Object.values(w.builds);
   const present = bs.filter(b => b.exe);
-  wrap.append(w.first ? el('div', { className: 'warnbox', textContent: 'Welcome to Defender\'s Forge. This checks your game folder and gets the mod loader ready. Every step is optional and nothing is changed until you press its button.' }) : null);
+  wrap.append(w.first ? el('div', { className: 'warnbox', textContent: Forge.t('history.rt.welcome', "Welcome to Defender's Forge. This checks your game folder and gets the mod loader ready. Every step is optional and nothing is changed until you press its button.") }) : null);
   // 1 detect
   wrap.append(card('1. Your game', 'Where the tool found Dungeon Defenders.', el('div', { className: 'mono', textContent: w.game }),
     el('div', { style: 'margin-top:6px' }, ...bs.map(b => el('span', { className: 'tag', textContent: `${b.build}-bit: ${b.exe ? 'found' : 'not found'}` })))));
@@ -478,7 +478,7 @@ async function viewWizard(v) {
     el('div', { className: 'd' }, el('b', { textContent: b.build + '-bit loader' }), el('small', { textContent: !b.exe ? 'No game here.' : { missing: 'Not installed.', current: 'Installed and up to date.', installed: 'Installed.', older: 'Installed; the bundled build is newer.', different: 'Installed; it differs from the bundled build.' }[b.loader] + (b.bundledLoader ? '' : ' (no bundled build to install)') })),
     b.exe && b.bundledLoader && b.loader !== 'current' ? el('button', { className: 'primary', textContent: b.loader === 'missing' ? 'Install' : 'Update', disabled: w.running, title: w.running ? 'Close the game first' : '', onclick: async () => {
       const replace = b.loader !== 'missing';
-      if (replace && !(await ask('Replace the ' + b.build + '-bit loader?', ['The current dinput8.dll is copied to the tool\'s loader-backup folder first.'], 'Replace'))) return;
+      if (replace && !(await ask(Forge.t('history.rt.replace_loader_title', 'Replace the {build}-bit loader?', { build: b.build }), [Forge.t('history.rt.replace_loader_msg', "The current dinput8.dll is copied to the tool's loader-backup folder first.")], Forge.t('mods.rt.replace', 'Replace')))) return;
       act(async () => { await api('/api/history/wizard/loader', { build: b.build, replace }); await render(); }, 'Loader installed');
     } }) : null));
   wrap.append(card('2. Loader', 'The loader (dinput8.dll) lets the game run Lua mods. Replaced files are backed up first.', ...loaderRows));
@@ -492,20 +492,20 @@ async function viewWizard(v) {
       return el('label', { className: 'check' }, i, el('span', {}, `${k} = ${defVals[k]}`, el('small', { style: 'display:block;color:var(--dim)', textContent: `${defHelp[k]} Now: ${b.settings ? b.settings[k] : 'not set'}.` }))); });
     const starter = b.starter;
     cards3.push(el('div', { className: 'f' }, el('div', { className: 'lbl', textContent: b.build + '-bit' }), ...rows,
-      el('div', { className: 'bar' }, el('button', { textContent: 'Apply defaults', disabled: w.running, onclick: () => {
-        const keys = defs.filter(k => boxes[b.build][k].checked); if (!keys.length) return toast('Tick at least one setting.', true);
+      el('div', { className: 'bar' }, el('button', { textContent: Forge.t('history.rt.apply_defaults', 'Apply defaults'), disabled: w.running, onclick: () => {
+        const keys = defs.filter(k => boxes[b.build][k].checked); if (!keys.length) return toast(Forge.t('history.rt.tick_setting', 'Tick at least one setting.'), true);
         act(async () => { await api('/api/history/wizard/defaults', { build: b.build, keys }); await render(); }, 'Defaults applied'); } }),
       starter ? el('button', { className: starter.installed ? '' : 'primary', textContent: starter.installed ? 'Starter installed' : `Install ${starter.id} ${starter.version}`, disabled: starter.installed || w.running,
-        onclick: () => installStarter(b.build) }) : el('span', { className: 'note', textContent: 'No starter package found.' }))));
+        onclick: () => installStarter(b.build) }) : el('span', { className: 'note', textContent: Forge.t('history.rt.no_starter', 'No starter package found.') }))));
   }
   wrap.append(card('3. Defaults and starter package', 'Pick what to apply for each build. Ticked settings are put back to their default value.', el('div', { className: 'form' }, ...cards3)));
   // 4 health
   const checks = w.checks.map(c => el('div', { className: 'chk' }, el('span', { className: 'led ' + c.status }), el('div', { className: 'd' }, el('b', { textContent: c.label }), el('small', { textContent: c.detail }))));
   const bad = w.checks.filter(c => c.status === 'bad').length, warn = w.checks.filter(c => c.status === 'warn').length;
   wrap.append(card('4. Health checklist', bad ? plural(bad, 'problem') + ' to fix.' : warn ? plural(warn, 'thing') + ' worth a look.' : 'Everything looks good.', ...checks,
-    el('div', { className: 'bar', style: 'margin-top:8px' }, el('button', { textContent: 'Check again', onclick: render }),
+    el('div', { className: 'bar', style: 'margin-top:8px' }, el('button', { textContent: Forge.t('history.rt.check_again', 'Check again'), onclick: render }),
       el('button', { className: 'primary', textContent: w.done ? 'Setup finished (mark again)' : 'Finish setup', onclick: () => act(async () => { await api('/api/history/wizard/done', { done: true }); await render(); }, 'Setup marked as done. The welcome prompt will not appear again.') }),
-      w.done ? el('button', { className: 'ghost', textContent: 'Show the welcome prompt again', onclick: () => act(async () => { await api('/api/history/wizard/done', { done: false }); await render(); }, 'The prompt will appear next time the main page opens') }) : null)));
+      w.done ? el('button', { className: 'ghost', textContent: Forge.t('history.rt.show_welcome', 'Show the welcome prompt again'), onclick: () => act(async () => { await api('/api/history/wizard/done', { done: false }); await render(); }, Forge.t('history.rt.welcome_next', 'The prompt will appear next time the main page opens')) }) : null)));
   v.replaceChildren(wrap);
 }
 

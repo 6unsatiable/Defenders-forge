@@ -2,6 +2,7 @@
 // Central Settings page. Reads /api/settings (schema read from the mods' Lua source + stored values) and writes through
 // /api/settings/set. The server decides how (settings.ini when the game is off, the test bridge when it runs).
 const $ = s => document.querySelector(s);
+const T = (k, d, v) => Forge.t(k, d, v);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
@@ -14,10 +15,10 @@ async function api(url, body) {
   return out;
 }
 function toast(msg, bad, undo) {
-  if (window.Forge && Forge.toast) return Forge.toast(msg, undo ? { type: bad ? 'bad' : 'ok', action: { label: 'Undo', onClick: undo } } : !!bad);
+  if (window.Forge && Forge.toast) return Forge.toast(msg, undo ? { type: bad ? 'bad' : 'ok', action: { label: T('settings.rt.undo', 'Undo'), onClick: undo } } : !!bad);
   const t = $('#toast');
   t.replaceChildren(el('span', { textContent: msg }));
-  if (undo) t.append(el('button', { textContent: 'Undo', onclick: () => { t.className = ''; undo(); } }));
+  if (undo) t.append(el('button', { textContent: T('settings.rt.undo', 'Undo'), onclick: () => { t.className = ''; undo(); } }));
   t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', bad ? 8000 : undo ? 9000 : 3500);
 }
@@ -30,7 +31,7 @@ let onlyMod = false;
 let capturing = null;    // key capture in progress
 const rows = new Map();  // "mod.key" -> { row, s, m, update() }
 
-const fmtVal = (s, v) => s.type === 'bool' ? (v ? 'on' : 'off') : s.type === 'number' ? String(+(+v).toPrecision(6)) : String(v);
+const fmtVal = (s, v) => s.type === 'bool' ? (v ? T('settings.rt.on', 'On') : T('settings.rt.off', 'Off')) : s.type === 'number' ? String(+(+v).toPrecision(6)) : String(v);
 const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a)) : a === b;
 const hay = (m, s) => (m.label + ' ' + m.mod + ' ' + s.key + ' ' + s.label + ' ' + (s.desc || '') + ' ' + (s.group || '') + ' ' + (s.options || []).join(' ')).toLowerCase();
 const terms = () => query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -54,19 +55,19 @@ function hl(text) {
 let undoStack = null;
 async function send(changes, label) {
   const r = await api('/api/settings/set', { build, changes });
-  if (r.rejected && r.rejected.length) throw new Error(r.rejected.slice(0, 2).map(x => `${x.mod}.${x.key} ${x.why}`).join('; '));
-  const how = r.via === 'live' ? 'applied in the running game' : r.via === 'file' ? 'saved to settings.ini' : 'nothing to change';
+  if (r.rejected && r.rejected.length) throw new Error(r.rejected.slice(0, 2).map(x => x.mod + '.' + x.key + ' ' + x.why).join('; '));
+  const how = r.via === 'live' ? T('settings.rt.via_live', 'applied in the running game') : r.via === 'file' ? T('settings.rt.via_file', 'saved to settings.ini') : T('settings.rt.via_none', 'nothing to change');
   if (r.applied.length) {
     const back = r.applied.map(a => ({ mod: a.mod, key: a.key, value: a.previous === undefined ? null : a.previous }));
-    toast(`${label || 'Changed'}: ${how}`, false, () => run(() => send(back, 'Undone')).then(() => refresh(true)));
-  } else toast(`${label || 'Changed'}: already so`, false);
+    toast(T('settings.rt.changed_how', '{label}: {how}', { label: label || T('settings.rt.changed', 'Changed'), how }), false, () => run(() => send(back, T('settings.rt.undone', 'Undone'))).then(() => refresh(true)));
+  } else toast(T('settings.rt.already', '{label}: already so', { label: label || T('settings.rt.changed', 'Changed') }), false);
   return r;
 }
 async function run(fn) { try { return await fn(); } catch (e) { toast(e.message, true); await refresh(true).catch(() => {}); } }
 
 async function setOpt(entry, value) {
   const { s, m } = entry;
-  const r = await run(() => send([{ mod: m.mod, key: s.key, value }], value === null ? `${s.label} reset` : s.label));
+  const r = await run(() => send([{ mod: m.mod, key: s.key, value }], value === null ? T('settings.rt.label_reset', '{label} reset', { label: s.label }) : s.label));
   if (!r) return;
   const a = r.applied.find(x => x.mod === m.mod && x.key === s.key);
   if (a) {
@@ -106,12 +107,12 @@ function control(entry, locked) {
       const cb = el('input', { type: 'checkbox', disabled: dis, onchange: () => put(cb.checked), ariaLabel: s.label });
       const state = el('span', { className: 'val' });
       wrap.append(el('label', { className: 'sw' }, cb, el('i')), state);
-      sync = () => { cb.checked = !!s.value; state.textContent = s.value ? 'On' : 'Off'; };
+      sync = () => { cb.checked = !!s.value; state.textContent = s.value ? T('settings.rt.on', 'On') : T('settings.rt.off', 'Off'); };
       break;
     }
     case 'slider': {
       const r = el('input', { type: 'range', min: s.min, max: s.max, step: s.step, disabled: dis, ariaLabel: s.label });
-      const n = el('input', { type: 'number', min: s.min, max: s.max, step: s.step, disabled: dis, ariaLabel: s.label + ' value' });
+      const n = el('input', { type: 'number', min: s.min, max: s.max, step: s.step, disabled: dis, ariaLabel: T('settings.rt.value_of', '{label} value', { label: s.label }) });
       r.oninput = () => { n.value = r.value; };
       r.onchange = () => put(+r.value);
       n.onchange = () => { if (n.value === '' || !isFinite(+n.value)) { sync(); return; } put(Math.max(s.min, Math.min(s.max, +n.value))); };
@@ -144,7 +145,7 @@ function control(entry, locked) {
     }
     case 'color': {
       const c = el('input', { type: 'color', className: 'col', disabled: dis, ariaLabel: s.label });
-      const t = el('input', { type: 'text', disabled: dis, maxLength: 11, style: 'max-width:110px', ariaLabel: s.label + ' (text)' });
+      const t = el('input', { type: 'text', disabled: dis, maxLength: 11, style: 'max-width:110px', ariaLabel: T('settings.rt.text_of', '{label} (text)', { label: s.label }) });
       c.onchange = () => put(fromHex(c.value, s.default));
       t.onchange = () => put(t.value.trim());
       wrap.append(c, t);
@@ -152,7 +153,7 @@ function control(entry, locked) {
       break;
     }
     case 'key': {
-      const b = el('button', { type: 'button', className: 'keyb', disabled: dis, ariaLabel: s.label + ': click to set a key' });
+      const b = el('button', { type: 'button', className: 'keyb', disabled: dis, ariaLabel: T('settings.rt.set_key_aria', '{label}: click to set a key', { label: s.label }) });
       const stop = () => { capturing = null; b.classList.remove('cap'); sync(); document.removeEventListener('keydown', onKey, true); b.removeEventListener('blur', stop); };
       const onKey = e => {
         e.preventDefault(); e.stopPropagation();
@@ -161,10 +162,10 @@ function control(entry, locked) {
         if (!k) return;
         stop(); put(k);
       };
-      b.onclick = () => { if (capturing) return; capturing = entry; b.classList.add('cap'); b.textContent = 'Press a key… (Esc cancels)'; document.addEventListener('keydown', onKey, true); b.addEventListener('blur', stop); };
-      const clr = el('button', { type: 'button', className: 'ghost', textContent: 'Clear', disabled: dis, title: 'No key', onclick: () => put('') });
+      b.onclick = () => { if (capturing) return; capturing = entry; b.classList.add('cap'); b.textContent = T('settings.rt.press_key', 'Press a key… (Esc cancels)'); document.addEventListener('keydown', onKey, true); b.addEventListener('blur', stop); };
+      const clr = el('button', { type: 'button', className: 'ghost', textContent: T('settings.rt.clear', 'Clear'), disabled: dis, title: T('settings.rt.no_key', 'No key'), onclick: () => put('') });
       wrap.append(b, clr);
-      sync = () => { if (!b.classList.contains('cap')) b.textContent = s.value === '' ? '(none)' : s.value; };
+      sync = () => { if (!b.classList.contains('cap')) b.textContent = s.value === '' ? T('settings.rt.none', '(none)') : s.value; };
       break;
     }
     default: {
@@ -187,7 +188,7 @@ function optionRow(m, s, locked) {
   lab.append(dfl);
   const inv = el('div', { className: 'inv' });
   lab.append(inv);
-  const rs = el('button', { className: 'rs', textContent: '↺', title: 'Back to the default', ariaLabel: 'Reset ' + s.label, onclick: () => setOpt(entry, null) });
+  const rs = el('button', { className: 'rs', textContent: '↺', title: T('settings.rt.back_default', 'Back to the default'), ariaLabel: T('settings.rt.reset_label', 'Reset {label}', { label: s.label }), onclick: () => setOpt(entry, null) });
   const row = el('div', { className: 'opt' + (locked ? ' locked' : '') });
   const c = control(entry, locked);
   row.append(lab, c, rs);
@@ -195,9 +196,9 @@ function optionRow(m, s, locked) {
   entry.update = () => {
     row.classList.toggle('mod', !!s.modified);
     row.classList.toggle('stored', !!s.stored);
-    dfl.textContent = s.inferred ? 'Not declared by any mod file (value from settings.ini)' : (s.modified ? 'Changed. Default: ' : 'Default: ') + fmtVal(s, s.default) +
-      (s.min !== undefined && s.max !== undefined && s.min !== null ? `  (range ${s.min} to ${s.max})` : '');
-    inv.textContent = s.invalid ? s.invalid + ' (the game uses the default)' : '';
+    dfl.textContent = s.inferred ? T('settings.rt.not_declared', 'Not declared by any mod file (value from settings.ini)') : (s.modified ? T('settings.rt.changed_default', 'Changed. Default: {value}', { value: fmtVal(s, s.default) }) : T('settings.rt.default', 'Default: {value}', { value: fmtVal(s, s.default) })) +
+      (s.min !== undefined && s.max !== undefined && s.min !== null ? '  ' + T('settings.rt.range', '(range {min} to {max})', { min: s.min, max: s.max }) : '');
+    inv.textContent = s.invalid ? T('settings.rt.invalid', '{msg} (the game uses the default)', { msg: s.invalid }) : '';
     entry.sync();
   };
   entry.update();
@@ -206,6 +207,7 @@ function optionRow(m, s, locked) {
 }
 
 // ---------------------------------------------------------------- groups
+const GENERAL = () => T('settings.rt.general', 'General');
 function groupsOf(m, list) {
   const named = new Map();
   const plain = [];
@@ -213,17 +215,17 @@ function groupsOf(m, list) {
   if (!named.size && m.settings.length >= 6) {   // no explicit groups: group by key prefix (boss_*, rush_*), the rest under General
     const pre = new Map();
     for (const s of m.settings) { const p = s.key.includes('_') ? s.key.split('_')[0] : null; if (p) pre.set(p, (pre.get(p) || 0) + 1); }
-    const out = new Map([['General', []]]);
+    const out = new Map([[GENERAL(), []]]);
     for (const s of list) {
       const p = s.key.includes('_') ? s.key.split('_')[0] : null;
-      const g = p && pre.get(p) >= 2 ? p[0].toUpperCase() + p.slice(1) : 'General';
+      const g = p && pre.get(p) >= 2 ? p[0].toUpperCase() + p.slice(1) : GENERAL();
       if (!out.has(g)) out.set(g, []);
       out.get(g).push(s);
     }
     return [...out].filter(([, v]) => v.length);
   }
   const out = [];
-  if (plain.length) out.push([named.size ? 'General' : '', plain]);
+  if (plain.length) out.push([named.size ? GENERAL() : '', plain]);
   for (const [g, v] of named) out.push([g, v]);
   return out;
 }
@@ -245,23 +247,23 @@ function renderSide() {
     const it = el('div', { className: 'mi' + (m.mod === sel && !query ? ' sel' : '') + (n === 0 ? ' empty' : ''), role: 'option', tabIndex: 0, ariaSelected: m.mod === sel,
       onclick: () => { if (query) { query = ''; $('#q').value = ''; } sel = m.mod; renderPanel(); renderSide(); },
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); it.click(); } } },
-      el('div', { className: 'n' }, m.label, el('small', {}, m.mod + (m.inferred ? ' (stored only)' : ''))),
-      m.modified ? el('span', { className: 'badge mod', title: m.modified + ' changed from default', textContent: m.modified }) : null,
-      query || onlyMod ? el('span', { className: 'badge hit', title: 'matching options', textContent: n }) : el('span', { className: 'badge', title: 'options', textContent: m.settings.length }));
+      el('div', { className: 'n' }, m.label, el('small', {}, m.mod + (m.inferred ? ' ' + T('settings.rt.stored_only', '(stored only)') : ''))),
+      m.modified ? el('span', { className: 'badge mod', title: T('settings.rt.changed_from_default', '{n} changed from default', { n: m.modified }), textContent: m.modified }) : null,
+      query || onlyMod ? el('span', { className: 'badge hit', title: T('settings.rt.matching', 'matching options'), textContent: n }) : el('span', { className: 'badge', title: T('settings.rt.options', 'options'), textContent: m.settings.length }));
     list.append(it);
   }
   list.scrollTop = pos;
-  $('#foot').textContent = `${S.counts.mods} mods, ${S.counts.settings} options, ${S.counts.modified} changed`;
+  $('#foot').textContent = T('settings.rt.foot', '{mods} mods, {options} options, {changed} changed', { mods: S.counts.mods, options: S.counts.settings, changed: S.counts.modified });
 }
 
 function renderNotes() {
   const n = $('#notes');
   n.replaceChildren();
   if (S.note) n.append(el('div', { className: 'note bad' }, S.note));
-  if (!S.loaderInstalled) n.append(el('div', { className: 'note' }, `The ${S.build}-bit mod loader is not installed here; settings are still stored in its settings.ini and apply once it is.`));
-  if (S.writeMode === 'live') n.append(el('div', { className: 'note' }, 'The game is running: changes go to the game through the test bridge and apply at once.', el('small', {}, 'The game only answers while its window is in the foreground.')));
+  if (!S.loaderInstalled) n.append(el('div', { className: 'note' }, T('settings.rt.no_loader', 'The {build}-bit mod loader is not installed here; settings are still stored in its settings.ini and apply once it is.', { build: S.build })));
+  if (S.writeMode === 'live') n.append(el('div', { className: 'note' }, T('settings.rt.live_note', 'The game is running: changes go to the game through the test bridge and apply at once.'), el('small', {}, T('settings.rt.live_small', 'The game only answers while its window is in the foreground.'))));
   if (S.warnings.length) {
-    const d = el('details', { className: 'note' }, el('summary', {}, `${S.warnings.length} mod source note(s): some options could not be read from the Lua files`));
+    const d = el('details', { className: 'note' }, el('summary', {}, T('settings.rt.source_notes', '{n, plural, one {# mod source note} other {# mod source notes}}: some options could not be read from the Lua files', { n: S.warnings.length })));
     d.append(...S.warnings.slice(0, 20).map(w => el('small', {}, w)));
     n.append(d);
   }
@@ -274,40 +276,40 @@ function renderPanel() {
   const locked = !S.canWrite;
   const searching = terms().length > 0 || onlyMod;
   const mods = searching ? S.mods : S.mods.filter(m => m.mod === sel);
-  if (!S.mods.length) { panel.append(window.Forge && Forge.empty ? Forge.empty({ icon: 'plug', title: 'No mod options yet', text: `No mod in the ${S.build}-bit mods folder has declared settings. Options show up here as soon as a Lua mod calls forge.settings.declare.`, actions: [{ label: 'Open Mods', href: 'mods.html', primary: true }, { label: 'Browse Workshop', href: 'workshop.html' }] }) : el('div', { className: 'none' }, `No mod declares settings yet in the ${S.build}-bit mods folder.`)); return; }
+  if (!S.mods.length) { panel.append(window.Forge && Forge.empty ? Forge.empty({ icon: 'plug', title: T('settings.rt.empty_title', 'No mod options yet'), text: T('settings.rt.empty_text', 'No mod in the {build}-bit mods folder has declared settings. Options show up here as soon as a Lua mod calls forge.settings.declare.', { build: S.build }), actions: [{ label: T('settings.rt.open_mods', 'Open Mods'), href: 'mods.html', primary: true }, { label: T('settings.rt.browse_workshop', 'Browse Workshop'), href: 'workshop.html' }] }) : el('div', { className: 'none' }, T('settings.rt.empty_plain', 'No mod declares settings yet in the {build}-bit mods folder.', { build: S.build }))); return; }
   let shown = 0;
   for (const m of mods) {
     const list = m.settings.filter(s => visible(m, s));
     if (!list.length && searching) continue;
     shown += list.length;
-    const head = el('h2', { className: 'mt' }, ...[].concat(hl(m.label)), el('small', {}, `${m.mod}${m.file ? ' · ' + m.file : ''} · ${m.settings.length} options${m.modified ? ' · ' + m.modified + ' changed' : ''}`));
+    const head = el('h2', { className: 'mt' }, ...[].concat(hl(m.label)), el('small', {}, m.mod + (m.file ? ' · ' + m.file : '') + ' · ' + T('settings.rt.n_options', '{n, plural, one {# option} other {# options}}', { n: m.settings.length }) + (m.modified ? ' · ' + T('settings.rt.n_changed', '{n} changed', { n: m.modified }) : '')));
     panel.append(head);
     const tools = el('div', { className: 'mh' },
-      el('button', { className: 'ghost', textContent: 'Reset this mod', disabled: locked || !m.settings.some(s => s.stored), title: 'Remove every stored value of this mod (back to defaults)', onclick: () => resetMod(m) }),
-      el('button', { className: 'ghost', textContent: 'Export this mod', title: 'Download this mod\'s settings', onclick: () => exportJson(m.mod) }));
+      el('button', { className: 'ghost', textContent: T('settings.rt.reset_mod', 'Reset this mod'), disabled: locked || !m.settings.some(s => s.stored), title: T('settings.rt.reset_mod_tip', 'Remove every stored value of this mod (back to defaults)'), onclick: () => resetMod(m) }),
+      el('button', { className: 'ghost', textContent: T('settings.rt.export_mod', 'Export this mod'), title: T('settings.rt.export_mod_tip', "Download this mod's settings"), onclick: () => exportJson(m.mod) }));
     panel.append(tools);
     for (const [g, items] of groupsOf(m, list)) {
       if (g) panel.append(el('div', { className: 'grp', textContent: g }));
       for (const s of items) panel.append(optionRow(m, s, locked));
     }
   }
-  if (!shown) panel.append(el('div', { className: 'none' }, searching ? 'No option matches.' : 'This mod has no options.'));
+  if (!shown) panel.append(el('div', { className: 'none' }, searching ? T('settings.rt.no_option_matches', 'No option matches.') : T('settings.rt.no_options', 'This mod has no options.')));
 }
 
 function renderBar() {
   const g = $('#pGame'), w = $('#pWrite');
-  g.textContent = S.gameRunning ? 'Game: running' : 'Game: not running'; g.className = 'pill ' + (S.gameRunning ? 'warn' : '');
-  w.textContent = S.writeMode === 'live' ? 'Changes: live in the game' : S.writeMode === 'file' ? 'Changes: saved to settings.ini' : 'Changes: blocked';
+  g.textContent = S.gameRunning ? T('dashboard.rt.game_running', 'Game: running') : T('dashboard.rt.game_not_running', 'Game: not running'); g.className = 'pill ' + (S.gameRunning ? 'warn' : '');
+  w.textContent = S.writeMode === 'live' ? T('settings.rt.write_live', 'Changes: live in the game') : S.writeMode === 'file' ? T('settings.rt.write_file', 'Changes: saved to settings.ini') : T('settings.rt.write_blocked', 'Changes: blocked');
   w.className = 'pill ' + (S.writeMode === 'blocked' ? 'bad' : 'ok');
   $('#build').value = S.build;
   const p = $('#prof'), keep = p.value;
-  p.replaceChildren(el('option', { value: '', textContent: '(choose…)' }));
-  if (S.profiles.length) p.append(el('optgroup', { label: 'Your profiles' }, ...S.profiles.map(x => el('option', { value: 'p:' + x.id, textContent: (x.active ? '★ ' : '') + x.name + `  (${x.options})` }))));
-  p.append(el('optgroup', { label: 'Built-in presets' }, ...S.builtin.map(x => el('option', { value: 'b:' + x.id, textContent: x.name, title: x.desc }))));
+  p.replaceChildren(el('option', { value: '', textContent: T('settings.rt.choose', '(choose…)') }));
+  if (S.profiles.length) p.append(el('optgroup', { label: T('settings.rt.your_profiles', 'Your profiles') }, ...S.profiles.map(x => el('option', { value: 'p:' + x.id, textContent: (x.active ? '★ ' : '') + x.name + `  (${x.options})` }))));
+  p.append(el('optgroup', { label: T('settings.rt.presets', 'Built-in presets') }, ...S.builtin.map(x => el('option', { value: 'b:' + x.id, textContent: x.name, title: x.desc }))));
   p.value = keep && [...p.options].some(o => o.value === keep) ? keep : (S.profiles.find(x => x.active) ? 'p:' + S.profiles.find(x => x.active).id : '');
   const dis = !S.canWrite;
   for (const id of ['#profApply', '#btnResetAll', '#btnImport']) $(id).disabled = dis;
-  $('#btnCopy').textContent = 'Copy to ' + (S.build === '32' ? '64' : '32') + '-bit';
+  $('#btnCopy').textContent = S.build === '32' ? T('settings.rt.copy_to_64', 'Copy to 64-bit') : T('settings.rt.copy_to_32', 'Copy to 32-bit');
 }
 
 function renderAll() { renderBar(); renderNotes(); renderSide(); renderPanel(); }
@@ -332,31 +334,31 @@ function dialog(title, body, buttons) {
   if (!d.open) d.showModal();
   return d;
 }
-const closeBtn = { text: 'Close' };
+const closeBtn = { text: T('ui.close', 'Close') };
 function changeTable(items) {
-  const t = el('table', { className: 'tableish' }, el('tr', {}, el('th', { textContent: 'Option' }), el('th', { textContent: 'Now' }), el('th', { textContent: 'New' })));
-  for (const c of items.slice(0, 300)) t.append(el('tr', {}, el('td', { textContent: `${c.mod}.${c.key}` }), el('td', { textContent: c.from === null || c.from === undefined ? '(default)' : String(c.from) }), el('td', { textContent: c.to === null || c.to === undefined ? '(default)' : String(c.to) })));
+  const t = el('table', { className: 'tableish' }, el('tr', {}, el('th', { textContent: T('settings.rt.th_option', 'Option') }), el('th', { textContent: T('settings.rt.th_now', 'Now') }), el('th', { textContent: T('settings.rt.th_new', 'New') })));
+  for (const c of items.slice(0, 300)) t.append(el('tr', {}, el('td', { textContent: `${c.mod}.${c.key}` }), el('td', { textContent: c.from === null || c.from === undefined ? T('settings.rt.default_word', '(default)') : String(c.from) }), el('td', { textContent: c.to === null || c.to === undefined ? T('settings.rt.default_word', '(default)') : String(c.to) })));
   return el('div', { className: 'scroll' }, t);
 }
 function previewBody(r, intro) {
   const b = el('div', {}, el('p', { textContent: intro }));
-  b.append(el('p', { textContent: `${r.changes.length} option(s) would change, ${r.unchanged} already match.` }));
+  b.append(el('p', { textContent: T('settings.rt.would_change', '{n, plural, one {# option would change} other {# options would change}}, {m} already match.', { n: r.changes.length, m: r.unchanged }) }));
   if (r.changes.length) b.append(changeTable(r.changes));
-  if (r.rejected && r.rejected.length) b.append(el('p', { style: 'color:var(--red)', textContent: `${r.rejected.length} entry/entries skipped: ` + r.rejected.slice(0, 5).map(x => `${x.mod}.${x.key} (${x.why})`).join(', ') + (r.rejected.length > 5 ? '…' : '') }));
+  if (r.rejected && r.rejected.length) b.append(el('p', { style: 'color:var(--red)', textContent: T('settings.rt.skipped', '{n, plural, one {# entry skipped} other {# entries skipped}}', { n: r.rejected.length }) + ': ' + r.rejected.slice(0, 5).map(x => `${x.mod}.${x.key} (${x.why})`).join(', ') + (r.rejected.length > 5 ? '…' : '') }));
   return b;
 }
 
 async function resetMod(m) {
   const r = await run(() => api('/api/settings/reset', { build, mod: m.mod, dryRun: true }));
   if (!r) return;
-  dialog(`Reset ${m.label}?`, el('p', { textContent: `${r.count} stored value(s) of this mod are removed; the mod uses its defaults again.` }), [closeBtn,
-    { text: 'Reset', primary: true, onclick: async () => { const x = await run(() => api('/api/settings/reset', { build, mod: m.mod })); if (x) { toast(`${m.label} reset (${x.via === 'live' ? 'in the game' : 'settings.ini'})`); await refresh(true); } } }]);
+  dialog(T('settings.rt.reset_title', 'Reset {name}?', { name: m.label }), el('p', { textContent: T('settings.rt.reset_msg', '{n, plural, one {# stored value of this mod is removed} other {# stored values of this mod are removed}}; the mod uses its defaults again.', { n: r.count }) }), [closeBtn,
+    { text: T('settings.rt.reset', 'Reset'), primary: true, onclick: async () => { const x = await run(() => api('/api/settings/reset', { build, mod: m.mod })); if (x) { toast(T('settings.rt.mod_reset', '{name} reset ({where})', { name: m.label, where: x.via === 'live' ? T('settings.rt.in_game', 'in the game') : 'settings.ini' })); await refresh(true); } } }]);
 }
 function resetAll() {
   run(() => api('/api/settings/reset', { build, dryRun: true })).then(r => {
     if (!r) return;
-    dialog('Reset every option?', el('p', { textContent: `${r.count} stored value(s) across all mods are removed. A copy of settings.ini is kept in data\\settings-backups.` }), [closeBtn,
-      { text: 'Reset all', primary: true, onclick: async () => { const x = await run(() => api('/api/settings/reset', { build })); if (x) { toast('Everything is back to defaults'); await refresh(true); } } }]);
+    dialog(T('settings.rt.reset_all_title', 'Reset every option?'), el('p', { textContent: T('settings.rt.reset_all_msg', '{n, plural, one {# stored value across all mods is removed} other {# stored values across all mods are removed}}. A copy of settings.ini is kept in data\\settings-backups.', { n: r.count }) }), [closeBtn,
+      { text: T('settings.rt.reset_all', 'Reset all'), primary: true, onclick: async () => { const x = await run(() => api('/api/settings/reset', { build })); if (x) { toast(T('settings.rt.all_default', 'Everything is back to defaults')); await refresh(true); } } }]);
   });
 }
 
@@ -365,28 +367,28 @@ async function exportJson(mod) {
   if (!doc) return;
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' })), download: `forge-settings-${mod || 'all'}-${build}bit.json` });
   document.body.append(a); a.click(); a.remove();
-  toast(`Exported ${Object.values(doc.values).reduce((n, kv) => n + Object.keys(kv).length, 0)} option(s)`);
+  toast(T('settings.rt.exported', '{n, plural, one {Exported # option} other {Exported # options}}', { n: Object.values(doc.values).reduce((n, kv) => n + Object.keys(kv).length, 0) }));
 }
 
 function importDialog(preset) {
-  const ta = el('textarea', { placeholder: 'Paste a Forge settings JSON here, or choose a file', spellcheck: false, value: preset ? JSON.stringify(preset, null, 2) : '' });
+  const ta = el('textarea', { placeholder: T('settings.rt.paste_ph', 'Paste a Forge settings JSON here, or choose a file'), spellcheck: false, value: preset ? JSON.stringify(preset, null, 2) : '' });
   const file = el('input', { type: 'file', accept: '.json,application/json', onchange: async () => { if (file.files[0]) ta.value = await file.files[0].text(); } });
-  const mode = el('select', {}, el('option', { value: 'merge', textContent: 'Merge (change only what the file lists)' }), el('option', { value: 'replace', textContent: 'Replace (also reset what the file does not list)' }));
+  const mode = el('select', {}, el('option', { value: 'merge', textContent: T('settings.rt.mode_merge', 'Merge (change only what the file lists)') }), el('option', { value: 'replace', textContent: T('settings.rt.mode_replace', 'Replace (also reset what the file does not list)') }));
   const out = el('div');
-  const parse = () => { try { return JSON.parse(ta.value); } catch { throw new Error('That is not valid JSON.'); } };
+  const parse = () => { try { return JSON.parse(ta.value); } catch { throw new Error(T('settings.rt.bad_json', 'That is not valid JSON.')); } };
   let ready = null;
-  const d = dialog('Import settings', el('div', {}, el('label', { className: 'f' }, 'File ', file), ta, el('label', { className: 'f' }, 'Mode ', mode), out), [closeBtn,
-    { text: 'Preview', onclick: async () => {
+  const d = dialog(T('settings.rt.import_title', 'Import settings'), el('div', {}, el('label', { className: 'f' }, T('settings.rt.file', 'File') + ' ', file), ta, el('label', { className: 'f' }, T('settings.rt.mode', 'Mode') + ' ', mode), out), [closeBtn,
+    { text: T('settings.rt.preview', 'Preview'), onclick: async () => {
       const r = await run(() => api('/api/settings/import', { build, data: parse(), mode: mode.value, dryRun: true }));
       if (!r) return 'keep';
-      out.replaceChildren(previewBody(r, 'This is a preview. Nothing is written yet.')); ready = r.changes.length > 0;
+      out.replaceChildren(previewBody(r, T('settings.rt.preview_note', 'This is a preview. Nothing is written yet.'))); ready = r.changes.length > 0;
       d.querySelector('#impGo').disabled = !ready;
       return 'keep';
     } },
-    { text: 'Import', primary: true, id: 'impGo', onclick: async () => {
+    { text: T('settings.rt.import', 'Import'), primary: true, id: 'impGo', onclick: async () => {
       const r = await run(() => api('/api/settings/import', { build, data: parse(), mode: mode.value }));
       if (!r) return 'keep';
-      toast(`Imported ${r.applied.length} option(s) (${r.via === 'live' ? 'live in the game' : 'settings.ini'})`); await refresh(true);
+      toast(T('settings.rt.imported', '{n, plural, one {Imported # option} other {Imported # options}} ({where})', { n: r.applied.length, where: r.via === 'live' ? T('settings.rt.live_in_game', 'live in the game') : 'settings.ini' })); await refresh(true);
     } }]);
   d.querySelector('#impGo').disabled = true;
   ta.oninput = () => { d.querySelector('#impGo').disabled = true; };
@@ -398,38 +400,38 @@ async function copyOther() {
   if (!doc) return;
   const r = await run(() => api('/api/settings/import', { build: to, data: doc, mode: 'merge', dryRun: true }));
   if (!r) return;
-  dialog(`Copy to the ${to}-bit build`, previewBody(r, `Changed options are copied from the ${build}-bit settings into the ${to}-bit settings.`), [closeBtn,
-    { text: 'Copy', primary: true, onclick: async () => { const x = await run(() => api('/api/settings/import', { build: to, data: doc, mode: 'merge' })); if (x) toast(`Copied ${x.applied.length} option(s) to the ${to}-bit build`); } }]);
+  dialog(T('settings.rt.copy_title', 'Copy to the {to}-bit build', { to }), previewBody(r, T('settings.rt.copy_note', 'Changed options are copied from the {from}-bit settings into the {to}-bit settings.', { from: build, to })), [closeBtn,
+    { text: T('settings.rt.copy', 'Copy'), primary: true, onclick: async () => { const x = await run(() => api('/api/settings/import', { build: to, data: doc, mode: 'merge' })); if (x) toast(T('settings.rt.copied', '{n, plural, one {Copied # option} other {Copied # options}} to the {to}-bit build', { n: x.applied.length, to })); } }]);
 }
 
 async function profApply() {
   const v = $('#prof').value;
-  if (!v) return toast('Choose a profile or preset first', true);
+  if (!v) return toast(T('settings.rt.choose_first', 'Choose a profile or preset first'), true);
   const body = v.startsWith('b:') ? { builtin: v.slice(2) } : { id: v.slice(2) };
   const r = await run(() => api('/api/settings/profile', { build, action: 'apply', dryRun: true, ...body }));
   if (!r) return;
-  dialog(`Apply "${r.name}"?`, previewBody(r, v.startsWith('b:') ? 'Built-in presets change only the options they list (mods you do not have are skipped).' : 'A profile sets the saved options and puts the other stored options of those mods back to default.'), [closeBtn,
-    { text: 'Apply', primary: true, onclick: async () => { const x = await run(() => api('/api/settings/profile', { build, action: 'apply', ...body })); if (x) { toast(`"${x.name}" applied: ${x.applied.length} option(s) (${x.via === 'live' ? 'live' : 'settings.ini'})`); await refresh(true); } } }]);
+  dialog(T('settings.rt.apply_title', 'Apply "{name}"?', { name: r.name }), previewBody(r, v.startsWith('b:') ? T('settings.rt.preset_note', 'Built-in presets change only the options they list (mods you do not have are skipped).') : T('settings.rt.profile_note', 'A profile sets the saved options and puts the other stored options of those mods back to default.')), [closeBtn,
+    { text: T('settings.rt.apply', 'Apply'), primary: true, onclick: async () => { const x = await run(() => api('/api/settings/profile', { build, action: 'apply', ...body })); if (x) { toast(T('settings.rt.applied', '"{name}" applied: {n, plural, one {# option} other {# options}} ({where})', { name: x.name, n: x.applied.length, where: x.via === 'live' ? T('settings.rt.live', 'live') : 'settings.ini' })); await refresh(true); } } }]);
 }
 function profSave() {
-  const name = el('input', { type: 'text', maxLength: 40, placeholder: 'Profile name, e.g. Casual', style: 'width:100%', onkeydown: e => { if (e.key === 'Enter') $('#psGo').click(); } });
+  const name = el('input', { type: 'text', maxLength: 40, placeholder: T('settings.rt.profile_ph', 'Profile name, e.g. Casual'), style: 'width:100%', onkeydown: e => { if (e.key === 'Enter') $('#psGo').click(); } });
   const over = el('input', { type: 'checkbox' });
-  dialog('Save the current settings as a profile', el('div', {}, el('p', { textContent: `Saves the ${S.counts.modified} changed option(s) of the ${build}-bit build into data\\setting-profiles. A profile works for both builds.` }), name,
-    el('label', { className: 'f' }, over, ' Replace a profile with the same name')), [closeBtn,
-    { text: 'Save', primary: true, id: 'psGo', onclick: async () => {
+  dialog(T('settings.rt.save_profile_title', 'Save the current settings as a profile'), el('div', {}, el('p', { textContent: T('settings.rt.save_profile_msg', 'Saves the {n, plural, one {# changed option} other {# changed options}} of the {build}-bit build into data\\setting-profiles. A profile works for both builds.', { n: S.counts.modified, build }) }), name,
+    el('label', { className: 'f' }, over, ' ' + T('settings.rt.replace_same', 'Replace a profile with the same name'))), [closeBtn,
+    { text: T('ui.save', 'Save'), primary: true, id: 'psGo', onclick: async () => {
       try {
         const r = await api('/api/settings/profile', { build, action: 'save', name: name.value, overwrite: over.checked });
-        toast(`Profile "${r.name}" saved (${r.options} option(s))`); await refresh(true);
+        toast(T('settings.rt.profile_saved', 'Profile "{name}" saved ({n, plural, one {# option} other {# options}})', { name: r.name, n: r.options })); await refresh(true);
       } catch (e) { toast(e.message, true); return 'keep'; }
     } }]);
   setTimeout(() => name.focus(), 50);
 }
 function profDel() {
   const v = $('#prof').value;
-  if (!v.startsWith('p:')) return toast('Choose one of your own profiles to delete', true);
+  if (!v.startsWith('p:')) return toast(T('settings.rt.choose_own', 'Choose one of your own profiles to delete'), true);
   const name = $('#prof').selectedOptions[0].textContent.replace(/^★ /, '').replace(/\s+\(\d+\)$/, '');
-  dialog('Delete profile?', el('p', { textContent: `"${name}" is deleted. Your current settings are not changed.` }), [closeBtn,
-    { text: 'Delete', primary: true, onclick: async () => { const x = await run(() => api('/api/settings/profile', { build, action: 'delete', id: v.slice(2) })); if (x) { toast('Profile deleted'); await refresh(true); } } }]);
+  dialog(T('settings.rt.delete_profile', 'Delete profile?'), el('p', { textContent: T('settings.rt.delete_profile_msg', '"{name}" is deleted. Your current settings are not changed.', { name }) }), [closeBtn,
+    { text: T('ui.delete', 'Delete'), primary: true, onclick: async () => { const x = await run(() => api('/api/settings/profile', { build, action: 'delete', id: v.slice(2) })); if (x) { toast(T('settings.rt.profile_deleted', 'Profile deleted')); await refresh(true); } } }]);
 }
 
 // ---------------------------------------------------------------- wiring

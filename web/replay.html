@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Replays</title>
+<title data-i18n="replay.defender_s_forge_replays">Defender's Forge — Replays</title>
 <link rel="stylesheet" href="style.css">
 <style>
 body{overflow:auto}
@@ -50,64 +50,65 @@ textarea#sum{width:100%;height:200px;font:12px Consolas,monospace;resize:vertica
 @media (max-width:860px){main.rp{grid-template-columns:1fr;padding:12px 10px 40px}}
 .card .ui-empty h3,#none .ui-empty h3,#events .ui-empty h3{font:700 14px var(--font-display,Georgia,serif);text-transform:none;letter-spacing:0;color:var(--text-hi,#f3f1ea);margin:0}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Replays</b><small id="sub">Timelines of past runs</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="nav.replay.t">Replays</b><small id="sub" data-i18n="replay.timelines_of_past_runs">Timelines of past runs</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
 </header>
 <main class="rp">
   <div class="side">
-    <label>Game build <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
-    <label class="toggle" title="Show generated example replays instead of reading the game folder"><input type="checkbox" id="demo"> Demo data</label>
+    <label><span data-i18n="backups.game_build">Game build</span> <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
+    <label class="toggle" title="Show generated example replays instead of reading the game folder" data-i18n-attr="title:replay.show_generated_example_replays"><input type="checkbox" id="demo"> <span data-i18n="perf.demo_data">Demo data</span></label>
     <span id="pInfo" class="pill">?</span>
     <div id="notes"></div>
     <div id="rlist" class="side"></div>
   </div>
   <div style="min-width:0">
-    <div id="demoBanner" class="demo" hidden>DEMO: this replay is generated, not recorded. Untick “Demo data” to read real replays.</div>
+    <div id="demoBanner" class="demo" hidden data-i18n="replay.demo_this_replay_is">DEMO: this replay is generated, not recorded. Untick “Demo data” to read real replays.</div>
     <div id="view" hidden>
-      <div class="bar"><h2 id="title" style="margin:0"></h2><span class="tag" id="meta"></span><span style="flex:1"></span><button id="del" class="ghost" title="Delete this replay file (game must be closed)">Delete replay</button></div>
+      <div class="bar"><h2 id="title" style="margin:0"></h2><span class="tag" id="meta"></span><span style="flex:1"></span><button id="del" class="ghost" title="Delete this replay file (game must be closed)" data-i18n="replay.delete_replay" data-i18n-attr="title:replay.delete_this_replay_file">Delete replay</button></div>
 
       <div class="card">
-        <h3>Timeline (drag to select a time window)</h3>
-        <canvas id="tl" width="1200" height="340" aria-label="Timeline of events"></canvas>
-        <input type="range" id="scrub" min="0" max="100" step="0.1" value="0" aria-label="Playhead position">
+        <h3 data-i18n="replay.timeline_drag_to_select">Timeline (drag to select a time window)</h3>
+        <canvas id="tl" width="1200" height="340" aria-label="Timeline of events" data-i18n-attr="aria-label:replay.timeline_of_events"></canvas>
+        <input type="range" id="scrub" min="0" max="100" step="0.1" value="0" aria-label="Playhead position" data-i18n-attr="aria-label:replay.playhead_position">
         <div class="tag" id="at"></div>
       </div>
 
-      <h2>Filters</h2>
+      <h2 data-i18n="replay.filters">Filters</h2>
       <div class="card">
         <div class="chips" id="chips" style="margin-bottom:10px"></div>
         <div class="fgrid">
-          <div class="fld"><label for="player">Player</label><select id="player"></select><small>Only events of this player.</small></div>
-          <div class="fld"><label for="q">Search</label><input type="search" id="q" placeholder="enemy, item, mod, text…"><small>Matches names and messages.</small></div>
-          <div class="fld"><label for="from">From (seconds)</label><input type="number" id="from" min="0" step="1"><small>Start of the window.</small><div class="err" id="eFrom"></div></div>
-          <div class="fld"><label for="to">To (seconds)</label><input type="number" id="to" min="0" step="1"><small>End of the window.</small><div class="err" id="eTo"></div></div>
+          <div class="fld"><label for="player" data-i18n="replay.player">Player</label><select id="player"></select><small data-i18n="replay.only_events_of_this">Only events of this player.</small></div>
+          <div class="fld"><label for="q" data-i18n="nav.search">Search</label><input type="search" id="q" placeholder="enemy, item, mod, text…" data-i18n-attr="placeholder:replay.enemy_item_mod_text"><small data-i18n="replay.matches_names_and_messages">Matches names and messages.</small></div>
+          <div class="fld"><label for="from" data-i18n="replay.from_seconds">From (seconds)</label><input type="number" id="from" min="0" step="1"><small data-i18n="replay.start_of_the_window">Start of the window.</small><div class="err" id="eFrom"></div></div>
+          <div class="fld"><label for="to" data-i18n="replay.to_seconds">To (seconds)</label><input type="number" id="to" min="0" step="1"><small data-i18n="replay.end_of_the_window">End of the window.</small><div class="err" id="eTo"></div></div>
         </div>
-        <div class="tools" style="margin:10px 0 0"><button id="clear" title="Show every event again">Reset filters</button><span class="tag" id="fnote"></span></div>
+        <div class="tools" style="margin:10px 0 0"><button id="clear" title="Show every event again" data-i18n="replay.reset_filters" data-i18n-attr="title:replay.show_every_event_again">Reset filters</button><span class="tag" id="fnote"></span></div>
       </div>
 
-      <h2>Statistics for the selection</h2>
+      <h2 data-i18n="replay.statistics_for_the_selection">Statistics for the selection</h2>
       <div class="two" id="stats"></div>
 
-      <h2>Events</h2>
+      <h2 data-i18n="replay.events">Events</h2>
       <div id="events"></div>
       <div class="tag" id="evNote" style="margin-top:4px"></div>
 
-      <h2>Bug report</h2>
+      <h2 data-i18n="devtools.bug_report">Bug report</h2>
       <div class="card">
         <div class="fgrid">
-          <div class="fld"><label for="maxEv">Events to list</label><input type="number" id="maxEv" min="0" max="500" step="10"><small>0 to 500; the summary always includes the statistics.</small><div class="err" id="eMax"></div></div>
-          <div class="fld"><label class="toggle"><input type="checkbox" id="inclKills"> Include kills in the list</label><small>Off keeps the report short.</small></div>
+          <div class="fld"><label for="maxEv" data-i18n="replay.events_to_list">Events to list</label><input type="number" id="maxEv" min="0" max="500" step="10"><small>0 to 500; the summary always includes the statistics.</small><div class="err" id="eMax"></div></div>
+          <div class="fld"><label class="toggle"><input type="checkbox" id="inclKills"> <span data-i18n="replay.include_kills_in_the">Include kills in the list</span></label><small data-i18n="replay.off_keeps_the_report">Off keeps the report short.</small></div>
         </div>
-        <div class="tools" style="margin-top:10px"><button class="primary" id="mkSum">Create summary</button><button id="copySum">Copy</button><button id="dlSum">Download .md</button><span class="tag">Uses the filters above. Saves nothing in the game.</span></div>
-        <textarea id="sum" readonly aria-label="Bug report summary" placeholder="Press “Create summary”."></textarea>
+        <div class="tools" style="margin-top:10px"><button class="primary" id="mkSum" data-i18n="replay.create_summary">Create summary</button><button id="copySum" data-i18n="docs.rt.copy">Copy</button><button id="dlSum" data-i18n="replay.download_md">Download .md</button><span class="tag" data-i18n="replay.uses_the_filters_above">Uses the filters above. Saves nothing in the game.</span></div>
+        <textarea id="sum" readonly aria-label="Bug report summary" placeholder="Press “Create summary”." data-i18n-attr="placeholder:replay.press_create_summary;aria-label:replay.bug_report_summary"></textarea>
       </div>
     </div>
-    <div class="empty" id="none">Pick a replay on the left.</div>
+    <div class="empty" id="none" data-i18n="replay.pick_a_replay_on">Pick a replay on the left.</div>
   </div>
 </main>
 <div id="toast"></div>

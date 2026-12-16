@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Wave editor</title>
+<title data-i18n="wavedit.defender_s_forge_wave">Defender's Forge — Wave editor</title>
 <link rel="stylesheet" href="style.css">
 <style>
 header{flex-wrap:wrap;row-gap:6px}.brand{white-space:nowrap}.brand small{display:block}
@@ -53,7 +53,7 @@ main.we>aside,main.we>section{min-height:0;min-width:0}
 .we-tabs button.on{color:var(--gold);border-color:var(--gold2);background:#2a2214}
 #weTab{flex:1;overflow-y:auto;padding:8px 12px 30px}
 .we-f{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}
-.we-f label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.we-f label{overflow-wrap:anywhere}
 .we-f input[type=text],.we-f input[type=number],.we-f select,.we-f textarea{width:100%}
 .we-f textarea{min-height:56px;resize:vertical}
 .we-f .h{grid-column:2;color:var(--dim);font-size:11px;margin-top:-4px}
@@ -98,51 +98,52 @@ dialog.we-dlg .we-btnrow{margin-top:12px;justify-content:flex-end}
 #weLib .ui-empty{padding:10px 6px}#weLib .ui-empty-icon{display:none}
 #weLib{flex-shrink:0}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Wave editor</b><small id="sub">Build waves and missions</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="nav.wavedit.t">Wave editor</b><small id="sub" data-i18n="wavedit.rt.build_waves_and_missions">Build waves and missions</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
-  <button id="undo" class="ghost" title="Undo (Ctrl+Z)" disabled>Undo</button>
-  <button id="redo" class="ghost" title="Redo (Ctrl+Y)" disabled>Redo</button>
-  <button id="saveScript" title="Save the wave script to the library (and copy it to the game, see Settings)">Save script</button>
-  <button id="saveBoth" class="primary" title="Add or update the mission, then save the wave script">Save mission + script</button>
-  <button id="install" class="ghost" title="Write custom missions into the game files (the same as Apply on the Missions page)">Apply to game</button>
+  <button id="undo" class="ghost" title="Undo (Ctrl+Z)" disabled data-i18n="settings.rt.undo" data-i18n-attr="title:wavedit.undo_ctrl_z">Undo</button>
+  <button id="redo" class="ghost" title="Redo (Ctrl+Y)" disabled data-i18n="wavedit.redo" data-i18n-attr="title:wavedit.redo_ctrl_y">Redo</button>
+  <button id="saveScript" title="Save the wave script to the library (and copy it to the game, see Settings)" data-i18n="wavedit.save_script" data-i18n-attr="title:wavedit.save_the_wave_script">Save script</button>
+  <button id="saveBoth" class="primary" title="Add or update the mission, then save the wave script" data-i18n="wavedit.save_mission_script" data-i18n-attr="title:wavedit.add_or_update_the">Save mission + script</button>
+  <button id="install" class="ghost" title="Write custom missions into the game files (the same as Apply on the Missions page)" data-i18n="items.apply_to_game" data-i18n-attr="title:wavedit.write_custom_missions_into">Apply to game</button>
 </header>
 <main class="we">
   <aside id="weLib">
     <div class="we-btnrow">
-      <button id="newScript" class="primary">New script</button>
-      <button id="importBtn" title="Paste a wave script (JSON)">Import</button>
+      <button id="newScript" class="primary" data-i18n="wavedit.new_script">New script</button>
+      <button id="importBtn" title="Paste a wave script (JSON)" data-i18n="items.import" data-i18n-attr="title:wavedit.paste_a_wave_script">Import</button>
     </div>
-    <input id="libSearch" type="search" placeholder="Search saved scripts…" autocomplete="off" aria-label="Search saved scripts">
-    <h3>Saved scripts</h3>
+    <input id="libSearch" type="search" placeholder="Search saved scripts…" autocomplete="off" aria-label="Search saved scripts" data-i18n-attr="placeholder:wavedit.search_saved_scripts;aria-label:wavedit.search_saved_scripts_2">
+    <h3 data-i18n="wavedit.saved_scripts">Saved scripts</h3>
     <div id="weLibList"></div>
     <p class="we-note" id="libNote"></p>
   </aside>
   <section id="weCenter">
     <div>
-      <h3 style="font:700 12px 'Segoe UI';text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin-bottom:6px">Enemies <span style="text-transform:none;letter-spacing:0;font-weight:400">— drag onto a wave, or click to add to the selected wave</span></h3>
+      <h3 style="font:700 12px 'Segoe UI';text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin-bottom:6px"><span data-i18n="dashboard.enemies">Enemies</span> <span style="text-transform:none;letter-spacing:0;font-weight:400" data-i18n="wavedit.drag_onto_a_wave">— drag onto a wave, or click to add to the selected wave</span></h3>
       <div id="wePalette" class="we-palette"></div>
     </div>
     <div>
       <div class="we-btnrow" style="margin-bottom:6px">
-        <button id="addWave">Add wave</button>
-        <button id="autoFill" title="Create all waves from a few options">Auto-fill…</button>
+        <button id="addWave" data-i18n="wavedit.add_wave">Add wave</button>
+        <button id="autoFill" title="Create all waves from a few options" data-i18n="wavedit.auto_fill" data-i18n-attr="title:wavedit.create_all_waves_from">Auto-fill…</button>
         <span class="we-note" id="tlNote" style="margin-left:auto"></span>
       </div>
-      <div id="weTimeline" class="we-timeline" aria-label="Wave timeline"></div>
+      <div id="weTimeline" class="we-timeline" aria-label="Wave timeline" data-i18n-attr="aria-label:wavedit.wave_timeline"></div>
     </div>
     <div class="we-sec">
-      <h3>Enemies and threat per wave</h3>
-      <canvas id="chartEnemies" height="190" aria-label="Enemies per wave"></canvas>
+      <h3 data-i18n="wavedit.enemies_and_threat_per">Enemies and threat per wave</h3>
+      <canvas id="chartEnemies" height="190" aria-label="Enemies per wave" data-i18n-attr="aria-label:wavedit.enemies_per_wave"></canvas>
       <div class="we-legend" id="legendEnemies"></div>
     </div>
     <div class="we-sec">
-      <h3>Difficulty scaling</h3>
-      <canvas id="chartCurves" height="170" aria-label="Scaling curves"></canvas>
+      <h3 data-i18n="wavedit.difficulty_scaling">Difficulty scaling</h3>
+      <canvas id="chartCurves" height="170" aria-label="Scaling curves" data-i18n-attr="aria-label:wavedit.scaling_curves"></canvas>
       <div class="we-legend" id="legendCurves"></div>
     </div>
   </section>

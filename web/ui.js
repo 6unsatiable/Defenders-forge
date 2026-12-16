@@ -8,6 +8,7 @@
   if (window.Forge && window.Forge.ui) return;
   const F = (window.Forge = window.Forge || {});
   const doc = document;
+  const T = F.t || ((k, d, v) => String(d).replace(/\{(\w+)\}/g, (m, n) => (v && v[n] != null ? v[n] : m))); // i18n.js (loaded first) supplies the real one
 
   // ---------- small helpers ----------
   function el(tag, attrs, ...kids) {
@@ -69,7 +70,7 @@
     const type = TYPES[opts.type] || 'info';
     const text = String(msg == null ? '' : msg);
     if (!toastBox) {
-      toastBox = el('div', { class: 'ui-toasts', role: 'region', 'aria-label': 'Notifications' });
+      toastBox = el('div', { class: 'ui-toasts', role: 'region', 'aria-label': T('ui.notifications', 'Notifications') });
       doc.body.appendChild(toastBox);
     }
     for (const t of [...toastBox.children]) if (t._key === type + '|' + text) t._close(true); // never stack duplicates
@@ -81,7 +82,7 @@
     if (opts.action) {
       body.appendChild(el('div', {}, el('button', { class: 'ui-toast-act ghost', type: 'button', text: opts.action.label, onclick: () => { close(); if (opts.action.onClick) opts.action.onClick(); } })));
     }
-    node.appendChild(el('button', { class: 'ui-toast-x', type: 'button', 'aria-label': 'Dismiss notification', text: '×', onclick: () => close() }));
+    node.appendChild(el('button', { class: 'ui-toast-x', type: 'button', 'aria-label': T('ui.dismiss', 'Dismiss notification'), text: '×', onclick: () => close() }));
     let timer = null, left = ms, started = 0, done = false;
     function arm() { if (!ms) return; started = Date.now(); clearTimeout(timer); timer = setTimeout(() => close(), left); }
     function close(now) {
@@ -118,7 +119,7 @@
     if (b == null) { /* nothing */ } else if (typeof b === 'string') paragraphs(b).forEach(p => bodyEl.appendChild(p)); else bodyEl.appendChild(b);
     const head = el('div', { class: 'ui-dialog-head' }, el('h3', { id: titleId, text: o.title || '' }));
     const dismissible = o.dismissible !== false;
-    if (dismissible) head.appendChild(el('button', { class: 'ui-dialog-x', type: 'button', 'aria-label': 'Close', text: '×', onclick: () => close(o.cancelValue) }));
+    if (dismissible) head.appendChild(el('button', { class: 'ui-dialog-x', type: 'button', 'aria-label': T('ui.close', 'Close'), text: '×', onclick: () => close(o.cancelValue) }));
     dlg.append(head, bodyEl);
     const btns = [];
     if (o.actions && o.actions.length) {
@@ -151,18 +152,18 @@
   }
   const opt = (x, d) => (typeof x === 'string' ? Object.assign({}, d, { message: x }) : Object.assign({}, d, x));
   function confirm(o) {
-    o = opt(o, { title: 'Are you sure?', confirmLabel: 'OK', cancelLabel: 'Cancel' });
+    o = opt(o, { title: T('ui.sure', 'Are you sure?'), confirmLabel: T('ui.ok', 'OK'), cancelLabel: T('ui.cancel', 'Cancel') });
     return modal({
       title: o.title, body: o.body || o.message, danger: o.danger, narrow: !o.wide, cancelValue: false,
       actions: [{ label: o.cancelLabel, value: false, ghost: true }, { label: o.confirmLabel, value: true, primary: !o.danger, danger: !!o.danger }],
     }).closed.then(v => v === true);
   }
   function alertDlg(o) {
-    o = opt(o, { title: 'Heads up', confirmLabel: 'OK' });
+    o = opt(o, { title: T('ui.headsup', 'Heads up'), confirmLabel: T('ui.ok', 'OK') });
     return modal({ title: o.title, body: o.body || o.message, narrow: true, danger: o.danger, actions: [{ label: o.confirmLabel, value: true, primary: true }] }).closed.then(() => true);
   }
   function prompt(o) {
-    o = opt(o, { title: 'Enter a value', confirmLabel: 'OK', cancelLabel: 'Cancel', value: '' });
+    o = opt(o, { title: T('ui.entervalue', 'Enter a value'), confirmLabel: T('ui.ok', 'OK'), cancelLabel: T('ui.cancel', 'Cancel'), value: '' });
     const id = nid('in'), errId = nid('err');
     const input = el('input', { id, type: o.type || 'text', value: o.value, placeholder: o.placeholder || '', autocomplete: 'off', maxlength: o.maxLength || null, 'aria-describedby': errId });
     const err = el('div', { id: errId, class: 'ui-error', hidden: true });
@@ -170,7 +171,7 @@
     if (!o.label) input.setAttribute('aria-label', o.title);
     const submit = close => {
       const v = input.value;
-      const bad = o.validate ? o.validate(v) : (o.required !== false && !v.trim() ? 'Please enter a value.' : '');
+      const bad = o.validate ? o.validate(v) : (o.required !== false && !v.trim() ? T('ui.pleaseenter', 'Please enter a value.') : '');
       if (bad) { err.textContent = bad; err.hidden = false; input.setAttribute('aria-invalid', 'true'); input.focus(); return false; }
       close(v);
     };
@@ -211,9 +212,9 @@
 
   // ---------- skeletons, busy buttons, empty states ----------
   const skeleton = {
-    lines(n) { const w = el('div', { role: 'status', 'aria-label': 'Loading' }); for (let i = 0; i < (n || 3); i++) w.appendChild(el('span', { class: 'ui-skel line' + (i === (n || 3) - 1 ? ' short' : ''), 'aria-hidden': 'true' })); return w; },
-    list(n) { const w = el('div', { role: 'status', 'aria-label': 'Loading' }); for (let i = 0; i < (n || 6); i++) w.appendChild(el('div', { class: 'ui-skel-row', 'aria-hidden': 'true' }, el('span', { class: 'ui-skel circle' }), el('div', {}, el('span', { class: 'ui-skel line' }), el('span', { class: 'ui-skel line short' })))); return w; },
-    block(h) { const s = el('span', { class: 'ui-skel block', role: 'status', 'aria-label': 'Loading' }); if (h) s.style.height = h + 'px'; return s; },
+    lines(n) { const w = el('div', { role: 'status', 'aria-label': T('ui.loading', 'Loading') }); for (let i = 0; i < (n || 3); i++) w.appendChild(el('span', { class: 'ui-skel line' + (i === (n || 3) - 1 ? ' short' : ''), 'aria-hidden': 'true' })); return w; },
+    list(n) { const w = el('div', { role: 'status', 'aria-label': T('ui.loading', 'Loading') }); for (let i = 0; i < (n || 6); i++) w.appendChild(el('div', { class: 'ui-skel-row', 'aria-hidden': 'true' }, el('span', { class: 'ui-skel circle' }), el('div', {}, el('span', { class: 'ui-skel line' }), el('span', { class: 'ui-skel line short' })))); return w; },
+    block(h) { const s = el('span', { class: 'ui-skel block', role: 'status', 'aria-label': T('ui.loading', 'Loading') }); if (h) s.style.height = h + 'px'; return s; },
     // Fill a container with a skeleton and mark it busy; call skeleton.done(container) (or just replace the content) when data arrives.
     show(container, kind, n) { container.setAttribute('aria-busy', 'true'); container.replaceChildren(skeleton[kind || 'lines'](n)); return container; },
     done(container) { container.removeAttribute('aria-busy'); },
@@ -223,7 +224,7 @@
     const prev = [...btn.childNodes];
     btn.disabled = true; btn.setAttribute('aria-busy', 'true');
     const w = btn.offsetWidth; btn.style.minWidth = w + 'px';
-    btn.replaceChildren(el('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), ' ' + (label || btn.textContent.trim() || 'Working'));
+    btn.replaceChildren(el('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), ' ' + (label || btn.textContent.trim() || T('ui.working', 'Working')));
     try { return await (typeof work === 'function' ? work() : work); }
     finally { btn.replaceChildren(...prev); btn.style.minWidth = ''; btn.disabled = false; btn.removeAttribute('aria-busy'); }
   }
@@ -231,7 +232,7 @@
     o = o || {};
     const n = el('div', { class: 'ui-empty' + (o.compact ? ' compact' : ''), role: 'status' },
       el('div', { class: 'ui-empty-icon' }, icon(o.icon || 'scroll')),
-      el('h3', { text: o.title || 'Nothing here yet' }),
+      el('h3', { text: o.title || T('ui.nothingyet', 'Nothing here yet') }),
       o.text ? el('p', { text: o.text }) : null);
     if (o.actions && o.actions.length) {
       const row = el('div', { class: 'ui-row' });
@@ -255,7 +256,7 @@
       try { ok = doc.execCommand('copy'); } catch (e) { ok = false; }
       ta.remove();
     }
-    if (!o.quiet) toast(ok ? (o.message || 'Copied to the clipboard') : 'Could not copy. Select the text and press Ctrl+C.', ok ? 'ok' : 'bad');
+    if (!o.quiet) toast(ok ? (o.message || T('ui.copied', 'Copied to the clipboard')) : T('ui.copyfail', 'Could not copy. Select the text and press Ctrl+C.'), ok ? 'ok' : 'bad');
     return ok;
   }
   doc.addEventListener('click', e => {
@@ -263,11 +264,11 @@
     let text = b.getAttribute('data-copy');
     const from = b.getAttribute('data-copy-from');
     if (from) { const s = doc.querySelector(from); text = s ? ('value' in s ? s.value : s.textContent) : ''; }
-    if (text == null || text === '') return toast('There is nothing to copy yet.', 'warn');
+    if (text == null || text === '') return toast(T('ui.nothingcopy', 'There is nothing to copy yet.'), 'warn');
     copy(text, { quiet: true }).then(ok => {
-      if (!ok) return toast('Could not copy. Select the text and press Ctrl+C.', 'bad');
-      const old = b.textContent; if (!b.hasAttribute('data-icon-only')) { b.textContent = 'Copied'; setTimeout(() => { b.textContent = old; }, 1400); }
-      toast('Copied to the clipboard', { type: 'ok', duration: 1800 });
+      if (!ok) return toast(T('ui.copyfail', 'Could not copy. Select the text and press Ctrl+C.'), 'bad');
+      const old = b.textContent; if (!b.hasAttribute('data-icon-only')) { b.textContent = T('ui.copiedshort', 'Copied'); setTimeout(() => { b.textContent = old; }, 1400); }
+      toast(T('ui.copied', 'Copied to the clipboard'), { type: 'ok', duration: 1800 });
     });
   });
 
@@ -283,18 +284,18 @@
   function registerShortcut(s) { shortcuts.push(s); return () => { const i = shortcuts.indexOf(s); if (i >= 0) shortcuts.splice(i, 1); }; }
   function allCommands() {
     const out = [];
-    for (const c of commands) out.push(Object.assign({ group: 'This page' }, c));
+    for (const c of commands) out.push(Object.assign({ group: T('ui.g.page', 'This page') }, c));
     out.push(
-      { id: 'help', group: 'Actions', title: 'Show keyboard shortcuts', keywords: 'keys help', hint: '?', run: () => help.open() },
-      { id: 'reload', group: 'Actions', title: 'Reload this page', keywords: 'refresh', run: () => location.reload() },
-      { id: 'copylink', group: 'Actions', title: 'Copy link to this page', keywords: 'url share', run: () => copy(location.href, { message: 'Link copied' }) },
-      { id: 'top', group: 'Actions', title: 'Scroll to top', keywords: 'up', run: () => { const m = doc.querySelector('main') || doc.scrollingElement; if (m && m.scrollTo) m.scrollTo({ top: 0 }); if (doc.scrollingElement) doc.scrollingElement.scrollTop = 0; } });
+      { id: 'help', group: T('ui.g.actions', 'Actions'), title: T('ui.a.help', 'Show keyboard shortcuts'), keywords: 'keys help', hint: '?', run: () => help.open() },
+      { id: 'reload', group: T('ui.g.actions', 'Actions'), title: T('ui.a.reload', 'Reload this page'), keywords: 'refresh', run: () => location.reload() },
+      { id: 'copylink', group: T('ui.g.actions', 'Actions'), title: T('ui.a.copylink', 'Copy link to this page'), keywords: 'url share', run: () => copy(location.href, { message: T('ui.linkcopied', 'Link copied') }) },
+      { id: 'top', group: T('ui.g.actions', 'Actions'), title: T('ui.a.top', 'Scroll to top'), keywords: 'up', run: () => { const m = doc.querySelector('main') || doc.scrollingElement; if (m && m.scrollTo) m.scrollTo({ top: 0 }); if (doc.scrollingElement) doc.scrollingElement.scrollTop = 0; } });
     const cur = location.pathname === '/index.html' ? '/' : location.pathname;
     for (const p of (window.FORGE_PAGES || [])) {
       if (p[0] === cur) continue;
-      out.push({ id: 'go:' + p[0], group: 'Go to', title: p[1], sub: p[2], keywords: (p[3] || '') + ' page open', run: () => { location.href = p[0]; } });
+      out.push({ id: 'go:' + p[0], group: T('ui.g.goto', 'Go to'), title: F.pageTitle ? F.pageTitle(p) : p[1], sub: F.pageHint ? F.pageHint(p) : p[2], keywords: (p[3] || '') + ' page open', run: () => { location.href = p[0]; } });
     }
-    out.push({ id: 'go:/styleguide.html', group: 'Go to', title: 'Style guide', sub: 'Colours, components and design rules', keywords: 'design system components', run: () => { location.href = '/styleguide.html'; } });
+    out.push({ id: 'go:/styleguide.html', group: T('ui.g.goto', 'Go to'), title: T('nav.styleguide.t', 'Style guide'), sub: T('nav.styleguide.d', 'Colours, components and design rules'), keywords: 'design system components', run: () => { location.href = '/styleguide.html'; } });
     return out;
   }
   function score(c, q) {
@@ -320,22 +321,22 @@
     open() {
       if (doc.querySelector('dialog.ui-palette[open]')) return;
       const lid = nid('plist');
-      const input = el('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': lid, 'aria-autocomplete': 'list', 'aria-label': 'Search pages and actions', placeholder: 'Search pages and actions', autocomplete: 'off', spellcheck: 'false' });
-      const list = el('ul', { class: 'ui-palette-list', role: 'listbox', id: lid, 'aria-label': 'Results' });
+      const input = el('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': lid, 'aria-autocomplete': 'list', 'aria-label': T('nav.search.aria', 'Search pages and actions'), placeholder: T('nav.search.aria', 'Search pages and actions'), autocomplete: 'off', spellcheck: 'false' });
+      const list = el('ul', { class: 'ui-palette-list', role: 'listbox', id: lid, 'aria-label': T('ui.results', 'Results') });
       const live = el('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
-      const dlg = el('dialog', { class: 'ui-dialog ui-palette', 'aria-label': 'Command palette' },
+      const dlg = el('dialog', { class: 'ui-dialog ui-palette', 'aria-label': T('ui.palette', 'Command palette') },
         el('div', { class: 'ui-palette-in' }, icon('search'), input),
         list, live,
-        el('div', { class: 'ui-palette-foot' }, el('span', {}, el('kbd', { text: '↑' }), ' ', el('kbd', { text: '↓' }), ' move'), el('span', {}, el('kbd', { text: 'Enter' }), ' open'), el('span', {}, el('kbd', { text: 'Esc' }), ' close')));
+        el('div', { class: 'ui-palette-foot' }, el('span', {}, el('kbd', { text: '↑' }), ' ', el('kbd', { text: '↓' }), ' ' + T('ui.move', 'move')), el('span', {}, el('kbd', { text: 'Enter' }), ' ' + T('ui.open', 'open')), el('span', {}, el('kbd', { text: 'Esc' }), ' ' + T('ui.closelow', 'close'))));
       let items = [], sel = 0;
       function render() {
         const q = input.value.trim().toLowerCase();
         let cs = allCommands();
         if (q) cs = cs.map(c => [score(c, q), c]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).map(x => x[1]);
-        else { const r = recent(); const rec = r.map(id => cs.find(c => c.id === id)).filter(Boolean).map(c => Object.assign({}, c, { group: 'Recent' })); cs = [...rec, ...cs.filter(c => !r.includes(c.id))]; }
+        else { const r = recent(); const rec = r.map(id => cs.find(c => c.id === id)).filter(Boolean).map(c => Object.assign({}, c, { group: T('ui.g.recent', 'Recent') })); cs = [...rec, ...cs.filter(c => !r.includes(c.id))]; }
         items = cs.slice(0, 40); sel = Math.min(sel, Math.max(0, items.length - 1));
         list.replaceChildren();
-        if (!items.length) { list.appendChild(el('li', { class: 'ui-palette-empty', role: 'presentation', text: 'Nothing matches "' + input.value.trim() + '". Try a page name such as Mods or Settings.' })); input.removeAttribute('aria-activedescendant'); live.textContent = 'No results'; return; }
+        if (!items.length) { list.appendChild(el('li', { class: 'ui-palette-empty', role: 'presentation', text: T('ui.nomatch', 'Nothing matches "{q}". Try a page name such as Mods or Settings.', { q: input.value.trim() }) })); input.removeAttribute('aria-activedescendant'); live.textContent = T('ui.noresults', 'No results'); return; }
         let lastG = null;
         items.forEach((c, i) => {
           if (c.group !== lastG) { lastG = c.group; list.appendChild(el('li', { class: 'ui-palette-group', role: 'presentation', text: c.group })); }
@@ -347,7 +348,7 @@
           list.appendChild(li);
         });
         input.setAttribute('aria-activedescendant', lid + '-' + sel);
-        live.textContent = items.length + (items.length === 1 ? ' result' : ' results');
+        live.textContent = T('ui.nresults', '{n, plural, one {# result} other {# results}}', { n: items.length });
       }
       function mark() {
         [...list.querySelectorAll('.ui-palette-item')].forEach((li, i) => li.setAttribute('aria-selected', i === sel ? 'true' : 'false'));
@@ -357,7 +358,7 @@
       function run(i) {
         const c = items[i]; if (!c) return;
         remember(c.id); dlg.close();
-        setTimeout(() => { try { c.run(); } catch (e) { toast('That action failed: ' + e.message, 'bad'); } }, 0);
+        setTimeout(() => { try { c.run(); } catch (e) { toast(T('ui.actionfail', 'That action failed: {msg}', { msg: e.message }), 'bad'); } }, 0);
       }
       input.addEventListener('input', () => { sel = 0; render(); });
       input.addEventListener('keydown', e => {
@@ -372,20 +373,26 @@
       doc.body.appendChild(dlg); dlg.showModal(); render(); input.focus();
     },
   };
+  const SHLAB = {
+    'Search pages and actions (command palette)': () => T('ui.sh.search', 'Search pages and actions (command palette)'),
+    'Show this list of shortcuts': () => T('ui.sh.help', 'Show this list of shortcuts'),
+    'Close a dialog, menu or the palette': () => T('ui.sh.esc', 'Close a dialog, menu or the palette'),
+    'Move to the next control (Shift+Tab goes back)': () => T('ui.sh.tab', 'Move to the next control (Shift+Tab goes back)'),
+  };
   const help = {
     open() {
       if (doc.querySelector('dialog.ui-help[open]')) return;
       const body = el('div', {});
-      const groups = {};
+      const groups = {}; const GN = { Everywhere: () => T('ui.g.everywhere', 'Everywhere'), 'This page': () => T('ui.g.page', 'This page') };
       for (const s of shortcuts) (groups[s.group || 'This page'] = groups[s.group || 'This page'] || []).push(s);
       for (const g of Object.keys(groups)) {
-        body.appendChild(el('div', { class: 'ui-keys-h', text: g }));
+        body.appendChild(el('div', { class: 'ui-keys-h', text: GN[g] ? GN[g]() : g }));
         const dl = el('dl', { class: 'ui-keys' });
-        for (const s of groups[g]) dl.append(el('dt', {}, s.keys.map((k, i) => [i ? el('span', { class: 'ui-faint', text: '+' }) : null, el('kbd', { text: k })])), el('dd', { text: s.label }));
+        for (const s of groups[g]) dl.append(el('dt', {}, s.keys.map((k, i) => [i ? el('span', { class: 'ui-faint', text: '+' }) : null, el('kbd', { text: k })])), el('dd', { text: SHLAB[s.label] ? SHLAB[s.label]() : s.label }));
         body.appendChild(dl);
       }
       body.appendChild(el('p', { class: 'ui-fine', text: (F.brand && F.brand.disclaimer) || '' }));
-      const m = modal({ title: 'Keyboard shortcuts', body, wide: false, actions: [{ label: 'Close', primary: true, value: true }] });
+      const m = modal({ title: T('ui.shortcuts', 'Keyboard shortcuts'), body, wide: false, actions: [{ label: T('ui.close', 'Close'), primary: true, value: true }] });
       m.el.classList.add('ui-help');
     },
   };
@@ -399,20 +406,20 @@
   function markDown() {
     if (banner) return;
     downSince = Date.now();
-    const retry = el('button', { type: 'button', class: 'primary', text: 'Try again' });
+    const retry = el('button', { type: 'button', class: 'primary', text: T('ui.tryagain', 'Try again') });
     banner = el('div', { class: 'ui-banner', role: 'alert' },
       icon('plug', 20),
-      el('span', {}, el('b', { text: "Can't reach Defender's Forge. " }), 'Its window may have been closed. Start it again, then press Try again.'), retry);
+      el('span', {}, el('b', { text: T('ui.down.t', "Can't reach Defender's Forge.") + ' ' }), T('ui.down.d', 'Its window may have been closed. Start it again, then press Try again.')), retry);
     retry.addEventListener('click', () => busy(retry, async () => {
-      try { const r = await nativeFetch(location.origin + '/', { method: 'HEAD', cache: 'no-store' }); if (r.ok) { markUp(true); } else toast('Still no answer from the tool (HTTP ' + r.status + ').', 'bad'); }
-      catch (e) { toast('Still no answer. Check that the Defender\'s Forge window is open.', 'bad'); }
-    }, 'Checking'));
+      try { const r = await nativeFetch(location.origin + '/', { method: 'HEAD', cache: 'no-store' }); if (r.ok) { markUp(true); } else toast(T('ui.stillno', 'Still no answer from the tool (HTTP {status}).', { status: r.status }), 'bad'); }
+      catch (e) { toast(T('ui.stillno2', "Still no answer. Check that the Defender's Forge window is open."), 'bad'); }
+    }, T('ui.checking', 'Checking')));
     doc.body.appendChild(banner);
   }
   function markUp(announce) {
     if (!banner) return;
     banner.remove(); banner = null;
-    if (announce) toast('Connected again.', 'ok');
+    if (announce) toast(T('ui.connected', 'Connected again.'), 'ok');
   }
   const nativeFetch = window.fetch ? window.fetch.bind(window) : null;
   if (nativeFetch && !window.fetch.__forge) {
@@ -431,7 +438,7 @@
     msg = String(msg || '').replace(/^Uncaught (\w*Error: )?/, '').slice(0, 160);
     if (!msg || /ResizeObserver|Failed to fetch|NetworkError|Load failed|AbortError/i.test(msg) || seen.has(msg) || errCount >= 3) return;
     seen.add(msg); errCount++;
-    toast('This page hit a problem and may not work fully. Reload it to try again. If it keeps happening, open Dev tools and create a bug report.', { type: 'bad', title: 'Something went wrong', duration: 10000, action: { label: 'Reload page', onClick: () => location.reload() } });
+    toast(T('ui.err.d', 'This page hit a problem and may not work fully. Reload it to try again. If it keeps happening, open Dev tools and create a bug report.'), { type: 'bad', title: T('ui.err.t', 'Something went wrong'), duration: 10000, action: { label: T('ui.reloadpage', 'Reload page'), onClick: () => location.reload() } });
     console.warn('[Forge] ' + msg);
   }
   addEventListener('error', e => { if (e.target && e.target !== window) return; report(e.message || (e.error && e.error.message)); });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Live dashboard</title>
+<title data-i18n="dashboard.defender_s_forge_live">Defender's Forge — Live dashboard</title>
 <link rel="stylesheet" href="style.css">
 <style>
 body{overflow:auto}
@@ -56,67 +56,68 @@ h2{font:700 var(--fs-xl,18px) var(--font-display,Georgia,serif);color:var(--gold
 .bl{display:flex;flex-direction:column;gap:4px;max-height:140px;overflow:auto;font-size:12px}
 .bl div{display:flex;gap:8px;align-items:center}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Live dashboard</b><small id="sub">The running game, twice a second</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="dashboard.live_dashboard">Live dashboard</b><small id="sub" data-i18n="dashboard.the_running_game_twice">The running game, twice a second</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
 </header>
 <main class="dash" id="root">
   <div class="bar">
-    <label>Game build <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
+    <label><span data-i18n="backups.game_build">Game build</span> <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
     <span id="pGame" class="pill">Game: ?</span>
     <span id="pBridge" class="pill">Bridge: ?</span>
     <span id="pLive" class="pill">Live data: ?</span>
-    <label class="toggle" title="The sliders and buttons below only work while this is ticked"><input type="checkbox" id="allow"> Allow controls</label>
+    <label class="toggle" title="The sliders and buttons below only work while this is ticked" data-i18n-attr="title:dashboard.the_sliders_and_buttons"><input type="checkbox" id="allow"> <span data-i18n="dashboard.allow_controls">Allow controls</span></label>
     <span class="tag" id="age"></span>
   </div>
   <div id="notes"></div>
 
   <div class="grid" id="gauges">
-    <div class="card"><h3>Wave</h3><div class="big" id="wave">-</div><div class="gauge wave"><i id="waveBar"></i></div><div class="sub" id="waveSub"></div></div>
-    <div class="card"><h3>Hero health</h3><div class="big" id="hp">-</div><div class="gauge hp" id="hpG"><i id="hpBar"></i></div><div class="sub" id="hero"></div></div>
-    <div class="card"><h3>Mana</h3><div class="big" id="mana">-</div><div class="gauge mana"><i id="manaBar"></i></div><div class="sub" id="manaSub"></div></div>
-    <div class="card"><h3>Enemies alive</h3><div class="big" id="enemies">-</div><div class="sub" id="enemySub"></div></div>
-    <div class="card"><h3>Kills</h3><div class="big" id="kills">-</div><div class="sub" id="killSub"></div></div>
-    <div class="card"><h3>Damage per second (estimate)</h3><div class="big" id="dps">-</div><canvas class="spark" id="dpsC" width="400" height="60"></canvas></div>
-    <div class="card"><h3>Frames per second</h3><div class="big" id="fps">-</div><canvas class="spark" id="fpsC" width="400" height="60"></canvas></div>
-    <div class="card"><h3>Banked mana (gold equivalent)</h3><div class="big" id="bank">-</div><div class="sub" id="bankSub"></div></div>
+    <div class="card"><h3 data-i18n="dashboard.wave">Wave</h3><div class="big" id="wave">-</div><div class="gauge wave"><i id="waveBar"></i></div><div class="sub" id="waveSub"></div></div>
+    <div class="card"><h3 data-i18n="dashboard.hero_health">Hero health</h3><div class="big" id="hp">-</div><div class="gauge hp" id="hpG"><i id="hpBar"></i></div><div class="sub" id="hero"></div></div>
+    <div class="card"><h3 data-i18n="dashboard.mana">Mana</h3><div class="big" id="mana">-</div><div class="gauge mana"><i id="manaBar"></i></div><div class="sub" id="manaSub"></div></div>
+    <div class="card"><h3 data-i18n="dashboard.enemies_alive">Enemies alive</h3><div class="big" id="enemies">-</div><div class="sub" id="enemySub"></div></div>
+    <div class="card"><h3 data-i18n="dashboard.kills">Kills</h3><div class="big" id="kills">-</div><div class="sub" id="killSub"></div></div>
+    <div class="card"><h3 data-i18n="dashboard.damage_per_second_estimate">Damage per second (estimate)</h3><div class="big" id="dps">-</div><canvas class="spark" id="dpsC" width="400" height="60"></canvas></div>
+    <div class="card"><h3 data-i18n="dashboard.frames_per_second">Frames per second</h3><div class="big" id="fps">-</div><canvas class="spark" id="fpsC" width="400" height="60"></canvas></div>
+    <div class="card"><h3 data-i18n="dashboard.banked_mana_gold_equivalent">Banked mana (gold equivalent)</h3><div class="big" id="bank">-</div><div class="sub" id="bankSub"></div></div>
   </div>
 
-  <div class="card" style="margin-bottom:16px"><h3>Active modifiers</h3><div class="mods" id="mods"></div></div>
+  <div class="card" style="margin-bottom:16px"><h3 data-i18n="dashboard.active_modifiers">Active modifiers</h3><div class="mods" id="mods"></div></div>
 
   <div id="ctlWrap" class="locked">
-    <h2>Controls</h2>
+    <h2 data-i18n="dashboard.controls">Controls</h2>
     <div class="note" id="lockNote">Controls are locked. Tick &ldquo;Allow controls&rdquo; above to use them while the game is running.</div>
-    <div class="tag" style="margin-bottom:8px">Each button sends one fixed command to the running game through the test bridge. Nothing typed here is ever run as code.</div>
+    <div class="tag" style="margin-bottom:8px" data-i18n="dashboard.each_button_sends_one">Each button sends one fixed command to the running game through the test bridge. Nothing typed here is ever run as code.</div>
     <div class="ctl">
-      <div class="card"><h3>Hero</h3>
-        <div class="row"><label class="toggle"><input type="checkbox" id="god"> God mode</label><button data-cmd="mana_refill">Refill mana</button><button data-cmd="heal">Heal</button></div>
-        <div class="row"><label>Max mana</label><input type="number" id="manaN" aria-label="Max mana" min="100" max="99999" step="100" value="5000"><button id="manaSet">Set</button></div>
-        <div class="row"><label>Hero speed</label><input type="range" id="speed" aria-label="Hero speed" min="0.5" max="3" step="0.25" value="1"><span class="val" id="speedV">x1</span></div>
+      <div class="card"><h3 data-i18n="dashboard.hero">Hero</h3>
+        <div class="row"><label class="toggle"><input type="checkbox" id="god"> <span data-i18n="dashboard.god_mode">God mode</span></label><button data-cmd="mana_refill" data-i18n="dashboard.refill_mana">Refill mana</button><button data-cmd="heal" data-i18n="dashboard.heal">Heal</button></div>
+        <div class="row"><label data-i18n="dashboard.max_mana">Max mana</label><input type="number" id="manaN" aria-label="Max mana" min="100" max="99999" step="100" value="5000" data-i18n-attr="aria-label:dashboard.max_mana"><button id="manaSet" data-i18n="dashboard.set">Set</button></div>
+        <div class="row"><label data-i18n="dashboard.hero_speed">Hero speed</label><input type="range" id="speed" aria-label="Hero speed" min="0.5" max="3" step="0.25" value="1" data-i18n-attr="aria-label:dashboard.hero_speed"><span class="val" id="speedV">x1</span></div>
       </div>
-      <div class="card"><h3>Enemies</h3>
-        <div class="row"><label>Enemy health</label><input type="range" id="eh" aria-label="Enemy health multiplier" min="0.25" max="5" step="0.25" value="1"><span class="val" id="ehV">x1</span></div>
-        <div class="row"><label>Enemy damage</label><input type="range" id="ed" aria-label="Enemy damage multiplier" min="0.25" max="5" step="0.25" value="1"><span class="val" id="edV">x1</span></div>
-        <div class="row"><select id="spEnemy" aria-label="Enemy to spawn"></select><input type="number" id="spCount" aria-label="Number of enemies to spawn" min="1" max="10" value="1"><button id="spawn">Spawn</button><button data-cmd="wave_start">Start wave</button></div>
+      <div class="card"><h3 data-i18n="dashboard.enemies">Enemies</h3>
+        <div class="row"><label data-i18n="dashboard.enemy_health">Enemy health</label><input type="range" id="eh" aria-label="Enemy health multiplier" min="0.25" max="5" step="0.25" value="1" data-i18n-attr="aria-label:dashboard.enemy_health_multiplier"><span class="val" id="ehV">x1</span></div>
+        <div class="row"><label data-i18n="dashboard.enemy_damage">Enemy damage</label><input type="range" id="ed" aria-label="Enemy damage multiplier" min="0.25" max="5" step="0.25" value="1" data-i18n-attr="aria-label:dashboard.enemy_damage_multiplier"><span class="val" id="edV">x1</span></div>
+        <div class="row"><select id="spEnemy" aria-label="Enemy to spawn" data-i18n-attr="aria-label:dashboard.enemy_to_spawn"></select><input type="number" id="spCount" aria-label="Number of enemies to spawn" min="1" max="10" value="1" data-i18n-attr="aria-label:dashboard.number_of_enemies_to"><button id="spawn" data-i18n="dashboard.spawn">Spawn</button><button data-cmd="wave_start" data-i18n="dashboard.start_wave">Start wave</button></div>
       </div>
-      <div class="card"><h3>Waves</h3>
-        <div class="row"><label class="toggle"><input type="checkbox" id="chaos"> Chaos waves</label><button data-cmd="chaos_roll">Roll now</button></div>
-        <div class="row"><label class="toggle"><input type="checkbox" id="boss"> Boss events</label><select id="bossEv" aria-label="Boss event"></select><button id="bossNow">Start now</button></div>
+      <div class="card"><h3 data-i18n="dashboard.waves">Waves</h3>
+        <div class="row"><label class="toggle"><input type="checkbox" id="chaos"> <span data-i18n="dashboard.chaos_waves">Chaos waves</span></label><button data-cmd="chaos_roll" data-i18n="dashboard.roll_now">Roll now</button></div>
+        <div class="row"><label class="toggle"><input type="checkbox" id="boss"> <span data-i18n="dashboard.boss_events">Boss events</span></label><select id="bossEv" aria-label="Boss event" data-i18n-attr="aria-label:dashboard.boss_event"></select><button id="bossNow" data-i18n="dashboard.start_now">Start now</button></div>
       </div>
-      <div class="card"><h3>Loot</h3>
-        <div class="row"><select id="gRar" aria-label="Item rarity"></select><select id="gKind" aria-label="Item kind"></select><input type="number" id="gCount" aria-label="Number of items to give" min="1" max="10" value="1"><button id="give">Give</button></div>
-        <div class="row"><button data-cmd="reroll_last">Re-roll last item</button><button data-cmd="upgrade_last">Max-level last item</button><button data-cmd="junk_sell">Sell junk</button></div>
+      <div class="card"><h3 data-i18n="dashboard.loot">Loot</h3>
+        <div class="row"><select id="gRar" aria-label="Item rarity" data-i18n-attr="aria-label:dashboard.item_rarity"></select><select id="gKind" aria-label="Item kind" data-i18n-attr="aria-label:dashboard.item_kind"></select><input type="number" id="gCount" aria-label="Number of items to give" min="1" max="10" value="1" data-i18n-attr="aria-label:dashboard.number_of_items_to"><button id="give" data-i18n="dashboard.give">Give</button></div>
+        <div class="row"><button data-cmd="reroll_last" data-i18n="dashboard.re_roll_last_item">Re-roll last item</button><button data-cmd="upgrade_last" data-i18n="dashboard.max_level_last_item">Max-level last item</button><button data-cmd="junk_sell" data-i18n="dashboard.sell_junk">Sell junk</button></div>
       </div>
-      <div class="card"><h3>Saved builds</h3>
+      <div class="card"><h3 data-i18n="dashboard.saved_builds">Saved builds</h3>
         <div class="bl" id="builds"><em class="tag">loading…</em></div>
         <div class="row"><button id="sendBuilds" title="Writes the builds into the game folder so 'build <name>' works in the console">Send builds to the game</button><span class="tag" id="buildNote"></span></div>
       </div>
     </div>
-    <div id="log" role="log" aria-live="polite" aria-label="Command log"></div>
+    <div id="log" role="log" aria-live="polite" aria-label="Command log" data-i18n-attr="aria-label:dashboard.command_log"></div>
   </div>
 </main>
 <div id="toast"></div>

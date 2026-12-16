@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Components of Defender's Forge: the browser pages talk to the local tool server, which reads and writes the game's data files and the mod folders; the loader inside the game runs the Lua mods and exchanges small files with the server through the ForgeMods folder.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8b455"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#62b0ff"/></marker>
+</defs>
+<style>
+text{font-family:'Segoe UI',Helvetica,Arial,sans-serif;fill:#e8e6df;font-size:13px}
+.t{font-family:Georgia,'Times New Roman',serif;font-size:16px;fill:#e8b455;font-weight:700}
+.s{fill:#8d91a3;font-size:11.5px}
+.box{fill:#14161e;stroke:#c8862f;stroke-width:1.5}
+.box2{fill:#14161e;stroke:#3a4058;stroke-width:1.5}
+.blue{fill:#14161e;stroke:#62b0ff;stroke-width:1.5}
+.lane{fill:#10121a;stroke:#282c3a;stroke-dasharray:5 4}
+.ln{fill:none;stroke:#e8b455;stroke-width:1.6}
+.lb{fill:none;stroke:#62b0ff;stroke-width:1.6}
+</style>
+<rect width="960" height="520" rx="12" fill="#0c0d12" stroke="#282c3a"/>
+<rect class="lane" x="20" y="40" width="920" height="150" rx="12"/><text class="s" x="36" y="62">Your PC: the tool (Node.js, listens on 127.0.0.1 only)</text>
+<rect class="box" x="44" y="80" width="230" height="86" rx="10"/><text class="t" x="159" y="106" text-anchor="middle">Browser pages</text><text class="s" x="159" y="128" text-anchor="middle">web/*.html + page scripts</text><text class="s" x="159" y="146" text-anchor="middle">nav.js, ui.js, ui.css</text>
+<rect class="box" x="365" y="80" width="230" height="86" rx="10"/><text class="t" x="480" y="106" text-anchor="middle">Tool server</text><text class="s" x="480" y="128" text-anchor="middle">server/server.js + server/*.js</text><text class="s" x="480" y="146" text-anchor="middle">extensions: server/ext/*.js</text>
+<rect class="box2" x="686" y="80" width="230" height="86" rx="10"/><text class="t" x="801" y="106" text-anchor="middle">data/</text><text class="s" x="801" y="128" text-anchor="middle">backups, edits.json, undo copies</text><text class="s" x="801" y="146" text-anchor="middle">nothing here is shipped</text>
+<path class="ln" d="M274 123H362" marker-end="url(#a)"/><text class="s" x="318" y="114" text-anchor="middle">HTTP + JSON</text>
+<path class="ln" d="M595 123H683" marker-end="url(#a)"/><text class="s" x="639" y="114" text-anchor="middle">backs up first</text>
+<rect class="lane" x="20" y="230" width="920" height="270" rx="12"/><text class="s" x="36" y="252">The game folder (Dungeon Defenders)</text>
+<rect class="box2" x="44" y="272" width="230" height="86" rx="10"/><text class="t" x="159" y="298" text-anchor="middle">Game data</text><text class="s" x="159" y="320" text-anchor="middle">UDKGame/CookedPCConsole/*.upk</text><text class="s" x="159" y="338" text-anchor="middle">UDKGame/Config, Localization</text>
+<rect class="box2" x="44" y="394" width="230" height="86" rx="10"/><text class="t" x="159" y="420" text-anchor="middle">Saves</text><text class="s" x="159" y="442" text-anchor="middle">DunDefHeroes.dun (32 and 64-bit)</text><text class="s" x="159" y="460" text-anchor="middle">edited only while the game is closed</text>
+<rect class="box" x="365" y="272" width="230" height="208" rx="10"/><text class="t" x="480" y="298" text-anchor="middle">ForgeMods/</text><text class="s" x="480" y="322" text-anchor="middle">mods/*.lua   forge.ini   settings.ini</text><text class="s" x="480" y="342" text-anchor="middle">forge.log   crash-*.txt</text><text class="s" x="480" y="362" text-anchor="middle">bridge/ (perf, selftest, mp, modset)</text><text class="s" x="480" y="382" text-anchor="middle">replays/ waves/ bosses/ heroes/</text><text class="s" x="480" y="402" text-anchor="middle">crashguard.json  forge.booting</text><text class="s" x="480" y="430" text-anchor="middle">one per build: Win32 and Win64</text>
+<rect class="blue" x="686" y="272" width="230" height="208" rx="10"/><text class="t" x="801" y="298" text-anchor="middle">DunDefGame.exe</text><text class="s" x="801" y="322" text-anchor="middle">dinput8.dll (the loader)</text><text class="s" x="801" y="342" text-anchor="middle">hooks + Lua 5.4 sandbox</text><text class="s" x="801" y="362" text-anchor="middle">engine tables read via reflection</text><text class="s" x="801" y="382" text-anchor="middle">crash logger, boot guard</text><text class="s" x="801" y="410" text-anchor="middle">UDP 7777 when hosting</text>
+<path class="ln" d="M440 166V270" marker-end="url(#a)"/><text class="s" x="450" y="226">installs and edits mods, reads logs</text>
+<path class="ln" d="M330 166L200 270" marker-end="url(#a)"/><text class="s" x="214" y="214">writes game files</text>
+<path class="lb" d="M595 360H683" marker-end="url(#b)"/><path class="lb" d="M683 390H598" marker-end="url(#b)"/>
+<text class="s" x="639" y="352" text-anchor="middle">hot reload</text><text class="s" x="639" y="408" text-anchor="middle">log, status</text>
+</svg>

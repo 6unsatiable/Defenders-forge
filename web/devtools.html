@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Dev tools</title>
+<title data-i18n="devtools.defender_s_forge_dev">Defender's Forge — Dev tools</title>
 <link rel="stylesheet" href="style.css">
 <style>
 /* Dev tools page (own styles; everything is prefixed dt- so the shared stylesheet is untouched) */
@@ -76,35 +76,36 @@ textarea.dt-code{width:100%;min-height:150px;font:12.5px/1.45 Consolas,"Cascadia
 .dt-hist:hover{background:var(--panel2)}.dt-hist code{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px Consolas,monospace}
 .dt-hist .ok{color:var(--green)}.dt-hist .no{color:var(--red)}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Dev tools</b><small id="folder">Logs, Lua console, mod scaffolds and bug reports</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="devtools.dev_tools">Dev tools</b><small id="folder" data-i18n="devtools.logs_lua_console_mod">Logs, Lua console, mod scaffolds and bug reports</small></div></div>
   <div class="spacer"></div>
-  <span id="buildSwitch" class="seg" title="The 32-bit and 64-bit game each have their own ForgeMods folder">
+  <span id="buildSwitch" class="seg" title="The 32-bit and 64-bit game each have their own ForgeMods folder" data-i18n-attr="title:devtools.the_32_bit_and">
     <button data-build="32">32-bit</button><button data-build="64">64-bit</button>
   </span>
   <span id="status" class="pill">Loading…</span>
 </header>
 <nav class="dt-tabs" id="tabs">
-  <button data-tab="logs">Logs and crashes</button>
-  <button data-tab="console">Lua console</button>
-  <button data-tab="scaffold">Mod scaffold</button>
-  <button data-tab="bundle">Bug report</button>
-  <button data-tab="settings">Settings</button>
+  <button data-tab="logs" data-i18n="devtools.logs_and_crashes">Logs and crashes</button>
+  <button data-tab="console" data-i18n="devtools.lua_console">Lua console</button>
+  <button data-tab="scaffold" data-i18n="devtools.mod_scaffold">Mod scaffold</button>
+  <button data-tab="bundle" data-i18n="devtools.bug_report">Bug report</button>
+  <button data-tab="settings" data-i18n="settings.settings">Settings</button>
 </nav>
 
 <div role="main" class="dt-main">
 <section class="dt-panel" id="p-logs">
   <div class="dt-bar">
-    <span class="seg" id="logMode"><button data-m="log" class="on">forge.log</button><button data-m="crash">Crash reports</button></span>
+    <span class="seg" id="logMode"><button data-m="log" class="on">forge.log</button><button data-m="crash" data-i18n="devtools.crash_reports">Crash reports</button></span>
     <span id="logTools" class="dt-row">
-      <label>Level <select id="logLevel"></select></label>
-      <label>Mod <select id="logMod"><option value="">(all)</option></select></label>
-      <input id="logSearch" type="search" placeholder="Search text" autocomplete="off">
-      <label class="toggle"><input type="checkbox" id="logAuto"> Auto-refresh</label>
-      <button id="logRefresh" title="Reload now">Refresh</button>
+      <label><span data-i18n="devtools.level">Level</span> <select id="logLevel"></select></label>
+      <label><span data-i18n="devtools.mod">Mod</span> <select id="logMod"><option value="">(all)</option></select></label>
+      <input id="logSearch" type="search" placeholder="Search text" autocomplete="off" data-i18n-attr="placeholder:devtools.search_text">
+      <label class="toggle"><input type="checkbox" id="logAuto"> <span data-i18n="devtools.auto_refresh">Auto-refresh</span></label>
+      <button id="logRefresh" title="Reload now" data-i18n="play.refresh" data-i18n-attr="title:devtools.reload_now">Refresh</button>
       <span id="logCounts" class="dt-row"></span>
     </span>
     <span id="logInfo" class="dt-note"></span>
@@ -112,7 +113,7 @@ textarea.dt-code{width:100%;min-height:150px;font:12.5px/1.45 Consolas,"Cascadia
   <div id="logView" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>
   <div id="crashView" class="dt-split" style="display:none">
     <div class="dt-side" id="crashList"></div>
-    <div class="dt-main" id="crashDetail"><div class="empty">Pick a crash report to read its summary</div></div>
+    <div class="dt-main" id="crashDetail"><div class="empty" data-i18n="devtools.pick_a_crash_report">Pick a crash report to read its summary</div></div>
   </div>
 </section>
 
@@ -121,7 +122,7 @@ textarea.dt-code{width:100%;min-height:150px;font:12.5px/1.45 Consolas,"Cascadia
 <section class="dt-panel" id="p-scaffold">
   <div class="dt-split">
     <div class="dt-side" id="tplList"></div>
-    <div class="dt-main" id="tplBody"><div class="empty">Loading templates…</div></div>
+    <div class="dt-main" id="tplBody"><div class="empty" data-i18n="devtools.loading_templates">Loading templates…</div></div>
   </div>
 </section>
 

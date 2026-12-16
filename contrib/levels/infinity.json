@@ -1,0 +1,149 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "Figure Eight",
+ "id": "FG_Infinity",
+ "objective": "Two loops meet at the crystal. Which way will they come?",
+ "waves": {
+  "final": 10,
+  "FirstWaveBuildTime": 75,
+  "EnemyNumMultiplier": 1
+ },
+ "rooms": [
+  {
+   "center": [
+    0,
+    0
+   ],
+   "size": [
+    768,
+    768
+   ]
+  }
+ ],
+ "lanes": [
+  {
+   "id": "left",
+   "width": 384,
+   "path": [
+    [
+     64,
+     64
+    ],
+    [
+     -1600,
+     64
+    ],
+    [
+     -1600,
+     1600
+    ],
+    [
+     -3136,
+     1600
+    ],
+    [
+     -3136,
+     -1472
+    ],
+    [
+     -1600,
+     -1472
+    ],
+    [
+     -1600,
+     64
+    ],
+    [
+     64,
+     64
+    ]
+   ]
+  },
+  {
+   "id": "right",
+   "width": 384,
+   "path": [
+    [
+     64,
+     64
+    ],
+    [
+     1600,
+     64
+    ],
+    [
+     1600,
+     -1472
+    ],
+    [
+     3136,
+     -1472
+    ],
+    [
+     3136,
+     1600
+    ],
+    [
+     1600,
+     1600
+    ],
+    [
+     1600,
+     64
+    ],
+    [
+     64,
+     64
+    ]
+   ]
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   -192,
+   -192
+  ],
+  "yaw": 0
+ },
+ "crystal": {
+  "pos": [
+   64,
+   64
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    -3136,
+    1600
+   ]
+  },
+  {
+   "pos": [
+    3136,
+    -1472
+   ]
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    256,
+    256
+   ],
+   "scale": 0.3,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -128,
+    -128
+   ],
+   "scale": 0.3,
+   "material": "floor"
+  }
+ ]
+}

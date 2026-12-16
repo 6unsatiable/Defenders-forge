@@ -17,6 +17,7 @@ const BUILDS = ['32', '64'];
 const other = b => (b === '32' ? '64' : '32');
 const label = b => b + '-bit';
 
+/** Accepts '32' | '64' (or nothing = '32'). @param {*} v @returns {'32'|'64'} @throws {Error} Unknown build */
 function normBuild(v) {
   if (v === undefined || v === null || v === '') return '32';
   const s = String(v);
@@ -24,6 +25,11 @@ function normBuild(v) {
   return s;
 }
 
+/**
+ * One mods / packs manager per build (32 and 64-bit), picked by ?build= or body.build, plus copy and sync between the builds.
+ * @param {string} GAME game folder @param {() => boolean} gameRunning
+ * @returns {{mods: {get: Function, post: Function}, packs: {get: Function, post: Function}, modsFor: (b: string) => object, packsFor: (b: string) => object, copyOne: Function, syncAll: Function, normBuild: Function, summary: Function, other: Function}}
+ */
 module.exports = function createBuilds(GAME, gameRunning) {
   const mgr = {}, pk = {};
   const modsFor = b => (mgr[b] ||= createMods(GAME, gameRunning, b));

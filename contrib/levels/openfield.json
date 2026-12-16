@@ -1,0 +1,132 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "Open Field",
+ "id": "FG_OpenField",
+ "objective": "Hold the crystal in the open: enemies come from every side!",
+ "waves": {
+  "final": 10,
+  "FirstWaveBuildTime": 75,
+  "EnemyNumMultiplier": 0.9,
+  "GlobalTreasureChestNum": 5
+ },
+ "rooms": [
+  {
+   "center": [
+    0,
+    0
+   ],
+   "size": [
+    3072,
+    3072
+   ]
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   320,
+   320
+  ],
+  "yaw": 0
+ },
+ "crystal": {
+  "pos": [
+   64,
+   64
+  ]
+ },
+ "forge": {
+  "pos": [
+   576,
+   64
+  ]
+ },
+ "chest": {
+  "pos": [
+   -576,
+   64
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    -1472,
+    -1472
+   ]
+  },
+  {
+   "pos": [
+    -1472,
+    1472
+   ]
+  },
+  {
+   "pos": [
+    1472,
+    -1472
+   ]
+  },
+  {
+   "pos": [
+    1472,
+    1472
+   ]
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    -704,
+    -704
+   ],
+   "scale": 0.5,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    704,
+    -704
+   ],
+   "scale": 0.5,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -704,
+    704
+   ],
+   "scale": 0.5,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    704,
+    704
+   ],
+   "scale": 0.5,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    0,
+    960
+   ],
+   "scale": 0.35,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    0,
+    -960
+   ],
+   "scale": 0.35,
+   "material": "floor"
+  }
+ ]
+}

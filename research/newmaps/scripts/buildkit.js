@@ -38,6 +38,6 @@ const out={
  waveCapableDonorsBySize:Object.entries(C).filter(([n,h])=>h.DunDefCrystalCore&&h.DunDef_SeqAct_EnemyWaveSpawner&&h.PlayerStart&&h.DunDefForge).map(([n,h])=>({file:n+'.upk',sizeMB:sizeMB(n),lightmapTextures:h.LightMapTexture2D||0,staticMeshComponents:(S.packages[n+'.upk']||{}).smc,blockingVolumes:h.BlockingVolume||0,pylons:h.Pylon||0,levels:h.Level||1,kitPieces:(donorStats[n]||{}).pieces||0,kitPiecesWithCollision:(donorStats[n]||{}).withCollision||0})).sort((a,b)=>a.sizeMB-b.sizeMB).slice(0,30),
  families:families.slice(0,70),
  pieces};
-fs.writeFileSync('D:/Cracked/Dungeon Defenders/ModTool/research/newmaps/kit.json',JSON.stringify(out,null,1));
+fs.writeFileSync(require('path').resolve(__dirname,'../kit.json'),JSON.stringify(out,null,1));
 console.log(JSON.stringify(out.meta.counts),'pieces by cat',JSON.stringify(pieces.reduce((a,p)=>(a[p.category]=(a[p.category]||0)+1,a),{})));
 console.log(donorMaps.slice(0,8).map(d=>d.file+' '+d.sizeMB+'MB col='+d.kitPiecesWithCollision+' wave='+d.waveCapable).join('\n'));

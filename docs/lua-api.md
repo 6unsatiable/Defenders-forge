@@ -1,8 +1,11 @@
 # Writing Lua mods
 
 A mod is one Lua 5.4 file in `Binaries\Win32\ForgeMods\mods` (or `Win64`). Save it and it loads within a second while
-the game runs. Switch one off with `<name>=0` under `[Mods]` in `forge.ini`. The full list of functions is in the
-[API reference](api-reference.md); working examples are in the [Cookbook](cookbook.md).
+the game runs. Switch one off with `<name>=0` under `[Mods]` in `forge.ini`. This page is the short tour. Where to go next:
+
+* every function with its arguments, errors and a tested example: [API: the forge table](api-forge.md), [objects, calls and handles](api-handles.md) and [helper mods](api-mods.md) (the one-line tables are in the generated [API reference](api-reference.md));
+* how a mod is built, reloaded, kept fast and safe in multiplayer, tested and shared: the [Mod author guide](mod-author-guide.md);
+* a mod for a goal (HUD, wave modifier, item, enemy, menu page, key, host command, saved data): [Recipes](recipes.md); and 70 small complete mods in the [Cookbook](cookbook.md).
 
 ## The shape of a mod
 
@@ -45,7 +48,7 @@ local hm = forge.call(pc, "GetHeroManager")
 forge.call(pc, "NotifyManaChanged", true)
 ```
 
-Arguments go in the function's order. Optional arguments must be passed too.
+Arguments go in the function's order; you may stop early, and `nil` leaves an argument at zero. A game call can fail, so wrap it in `pcall` when you cannot be sure.
 
 ## Timers and saved data
 
@@ -57,7 +60,7 @@ forge.store("settings", { speed = 900 })
 local s = forge.recall("settings", { speed = 450 })
 ```
 
-Stored data lives in `ForgeMods\data\<mod>-<name>.lua`: numbers, text, booleans and tables of them, up to 256 KB.
+Stored data lives in `ForgeMods\data\<mod>-<name>.lua`: numbers, text, booleans and tables of them, up to 256 KB. Call `forge.store` and `forge.recall` from the top level, hooks and timers (see the [warning](api-forge.md#forgestorekey-value)).
 
 ## Structs and lists (`Structs=1`)
 

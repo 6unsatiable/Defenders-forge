@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Dungeon Defenders mod tool</title>
+<title data-i18n="items.defender_s_forge_dungeon">Defender's Forge — Dungeon Defenders mod tool</title>
 <link rel="stylesheet" href="style.css">
 <style>
 header button{white-space:nowrap}
-@media(max-width:1000px){header{flex-wrap:wrap;row-gap:6px}}
+header{flex-wrap:wrap;row-gap:6px}
 /* tablet: the item list stays on the left; the preview and the property panel stack in the right column */
 @media(max-width:1000px) and (min-width:761px){
   main{grid-template-columns:230px minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)}
@@ -17,26 +17,27 @@ header button{white-space:nowrap}
 }
 #inspector .ui-empty{margin:auto}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Defender's Forge</b><small>Dungeon Defenders mod tool</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b>Defender's Forge</b><small data-i18n="items.dungeon_defenders_mod_tool">Dungeon Defenders mod tool</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status">Loading…</span>
-  <button id="liveBtn" class="ghost" title="Send changes into the running game as you make them">Live: off</button>
-  <button id="rulesBtn" class="ghost" title="About the old ini multipliers">Game rules</button>
-  <button id="importBtn" class="ghost" title="Load a mod file">Import</button>
-  <button id="exportBtn" class="ghost" title="Save your edits as a mod file">Export</button>
-  <button id="revertAll" class="ghost">Discard all</button>
-  <button id="restore" class="ghost">Restore original game</button>
-  <button id="install" class="primary">Apply to game</button>
+  <button id="liveBtn" class="ghost" title="Send changes into the running game as you make them" data-i18n-attr="title:items.send_changes_into_the">Live: off</button>
+  <button id="rulesBtn" class="ghost" title="About the old ini multipliers" data-i18n="items.game_rules" data-i18n-attr="title:items.about_the_old_ini">Game rules</button>
+  <button id="importBtn" class="ghost" title="Load a mod file" data-i18n="items.import" data-i18n-attr="title:items.load_a_mod_file">Import</button>
+  <button id="exportBtn" class="ghost" title="Save your edits as a mod file" data-i18n="settings.export" data-i18n-attr="title:items.save_your_edits_as">Export</button>
+  <button id="revertAll" class="ghost" data-i18n="items.discard_all">Discard all</button>
+  <button id="restore" class="ghost" data-i18n="items.restore_original_game">Restore original game</button>
+  <button id="install" class="primary" data-i18n="items.apply_to_game">Apply to game</button>
   <input type="file" id="importFile" accept=".json" hidden>
 </header>
 
 <main>
   <aside id="library">
-    <input id="search" type="search" placeholder="Search items, packs…" autocomplete="off">
+    <input id="search" type="search" placeholder="Search items, packs…" autocomplete="off" data-i18n-attr="placeholder:items.search_items_packs">
     <nav id="cats"></nav>
     <div id="list"></div>
   </aside>
@@ -44,19 +45,19 @@ header button{white-space:nowrap}
   <section id="stage">
     <div id="viewport">
       <canvas id="gl"></canvas>
-      <div id="viewMsg">Pick an item on the left</div>
+      <div id="viewMsg" data-i18n="items.pick_an_item_on">Pick an item on the left</div>
       <div class="viewTools">
-        <button id="spin" class="chip on">Spin</button>
-        <button id="tint" class="chip on">Tint</button>
-        <button id="wire" class="chip">Wireframe</button>
-        <button id="recentre" class="chip">Recentre</button>
+        <button id="spin" class="chip on" data-i18n="items.spin">Spin</button>
+        <button id="tint" class="chip on" data-i18n="items.tint">Tint</button>
+        <button id="wire" class="chip" data-i18n="items.wireframe">Wireframe</button>
+        <button id="recentre" class="chip" data-i18n="items.recentre">Recentre</button>
       </div>
-      <div class="hint">Drag to rotate · scroll to zoom · right-drag to pan</div>
+      <div class="hint" data-i18n="items.drag_to_rotate_scroll">Drag to rotate · scroll to zoom · right-drag to pan</div>
     </div>
     <div id="card" hidden></div>
   </section>
 
-  <aside id="inspector" aria-label="Item properties"><div class="empty ui-empty compact"><h3>Nothing selected</h3><p>Pick an item on the left to edit its stats, name and colours.</p></div></aside>
+  <aside id="inspector" aria-label="Item properties" data-i18n-attr="aria-label:items.item_properties"><div class="empty ui-empty compact"><h3 data-i18n="items.nothing_selected">Nothing selected</h3><p data-i18n="items.pick_an_item_on2">Pick an item on the left to edit its stats, name and colours.</p></div></aside>
 </main>
 <dialog id="rules"></dialog>
 <div id="toast"></div>

@@ -1,9 +1,9 @@
 {
- "generated": "2026-12-16T12:11:00.472Z",
+ "generated": "2026-12-16T17:47:50.483Z",
  "files": [
   "packages.json",
   "mods.json",
-  "files/forge-starter-2.1.forgemod",
+  "files/forge-starter-2.3.forgemod",
   "index.html",
   "packages/forge-starter.html",
   "site.css",

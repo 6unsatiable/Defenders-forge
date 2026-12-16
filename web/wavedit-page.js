@@ -1,4 +1,5 @@
 'use strict';
+const T = (k, d, v) => Forge.t(k, d, v);
 /* Wave editor page. All text from files or the server goes in through textContent / value (no HTML strings are built). */
 const $ = s => document.querySelector(s);
 const C = window.WaveCore;
@@ -120,10 +121,10 @@ function checkMission() {
   }, 450);
 }
 async function saveMission() {
-  if (!writable()) throw new Error('Close Dungeon Defenders first.');
+  if (!writable()) throw new Error(T('wavedit.rt.close_dungeon_defenders_first', 'Close Dungeon Defenders first.'));
   const p = missionPayload();
-  if (!script.map.tag) throw new Error('Choose a mission tag first (Map tab).');
-  if (!script.map.file) throw new Error('Choose a map first (Map tab).');
+  if (!script.map.tag) throw new Error(T('wavedit.rt.choose_a_mission_tag', 'Choose a mission tag first (Map tab).'));
+  if (!script.map.file) throw new Error(T('wavedit.rt.choose_a_map_first', 'Choose a map first (Map tab).'));
   const exists = !!customRec(script.map.tag);
   const r = await api(exists ? '/api/missions/update' : '/api/missions/add', exists ? { ...p, tag: script.map.tag } : p);
   M = await api('/api/missions');
@@ -133,19 +134,19 @@ async function saveMission() {
 
 // ---------- scripts ----------
 async function saveScript(overwrite) {
-  if (!writable()) throw new Error('Close Dungeon Defenders first.');
+  if (!writable()) throw new Error(T('wavedit.rt.close_dungeon_defenders_first', 'Close Dungeon Defenders first.'));
   if (R.errors.length) { setTab('check'); throw new Error(R.errors[0]); }
   const same = loadedName === script.name;
   try {
     const r = await api('/api/wavedit/save', { script, overwrite: overwrite === true || same });
     loadedName = script.name; dirty = false; saveDraft();
     await refreshState();
-    const where = [...(r.done || []).map(d => d.build + '-bit'), ...(r.skipped || []).map(d => d.build + '-bit skipped (' + d.why + ')')];
-    toast(`Saved ${script.name}` + (where.length ? ' · game copy: ' + where.join(', ') : ' · library only'));
+    const where = [...(r.done || []).map(d => T('wavedit.rt.n_bit', '{build}-bit', { build: d.build })), ...(r.skipped || []).map(d => T('wavedit.rt.bit_skipped', '{build}-bit skipped ({why})', { build: d.build, why: d.why }))];
+    toast(where.length ? T('wavedit.rt.saved_game_copy', 'Saved {name} · game copy: {where}', { name: script.name, where: where.join(', ') }) : T('wavedit.rt.saved_library_only', 'Saved {name} · library only', { name: script.name }));
     return r;
   } catch (e) {
     if (e.data && e.data.exists) {
-      const a = await confirmBox(`A script called "${script.name}" already exists. Replace it? The old version is kept as a backup.`, 'Replace');
+      const a = await confirmBox(T('wavedit.rt.a_script_called_name', 'A script called "{name}" already exists. Replace it? The old version is kept as a backup.', { name: script.name }), T('mods.rt.replace', 'Replace'));
       if (a.ok) return saveScript(true);
       return null;
     }
@@ -153,10 +154,10 @@ async function saveScript(overwrite) {
   }
 }
 async function openScript(name) {
-  if (dirty && !(await confirmBox('You have unsaved changes. Open another script and discard them?', 'Discard changes')).ok) return;
+  if (dirty && !(await confirmBox(T('wavedit.rt.you_have_unsaved_changes', 'You have unsaved changes. Open another script and discard them?'), T('wavedit.rt.discard_changes', 'Discard changes'))).ok) return;
   const r = await api('/api/wavedit/script?name=' + encodeURIComponent(name));
   loadScript(C.normalize(r.script), name);
-  toast(`Opened ${name}` + (R.errors.length ? ' (it has problems, see Check)' : ''), R.errors.length > 0);
+  toast(R.errors.length ? T('wavedit.rt.opened_problems', 'Opened {name} (it has problems, see Check)', { name }) : T('wavedit.rt.opened_name', 'Opened {name}', { name }), R.errors.length > 0);
 }
 function loadScript(norm, name) {
   undoStack.length = 0; redoStack.length = 0;
@@ -166,7 +167,7 @@ function loadScript(norm, name) {
   recompute(); renderAll(); updateUndo(); saveDraft(); checkMission();
 }
 async function newScript() {
-  if (dirty && !(await confirmBox('Discard the changes you have not saved?', 'Discard changes')).ok) return;
+  if (dirty && !(await confirmBox(T('wavedit.rt.discard_the_changes_you', 'Discard the changes you have not saved?'), T('wavedit.rt.discard_changes', 'Discard changes'))).ok) return;
   const s = C.defaultScript();
   loadScript({ script: s }, null);
   dirty = false; saveDraft();
@@ -179,7 +180,7 @@ function confirmBox(text, okLabel, check) {
     const cb = check ? el('input', { type: 'checkbox' }) : null;
     d.append(el('p', { textContent: text }), check ? el('label', { style: 'display:flex;gap:6px;margin-top:8px' }, cb, check) : null,
       el('div', { className: 'we-btnrow' },
-        el('button', { textContent: 'Cancel', onclick: () => d.close('no') }),
+        el('button', { textContent: T('ui.cancel', 'Cancel'), onclick: () => d.close('no') }),
         el('button', { className: 'primary', textContent: okLabel || 'OK', onclick: () => d.close('yes') })));
     d.addEventListener('close', () => { resolve({ ok: d.returnValue === 'yes', checked: cb ? cb.checked : false }); d.remove(); });
     document.body.append(d); d.showModal();
@@ -187,18 +188,18 @@ function confirmBox(text, okLabel, check) {
 }
 function importBox() {
   const d = el('dialog', { className: 'we-dlg', style: 'width:min(560px,92vw);max-width:none' });
-  const ta = el('textarea', { style: 'width:100%;height:240px;font:12px Consolas,monospace', placeholder: 'Paste a wave script (JSON) here', spellcheck: false });
+  const ta = el('textarea', { style: 'width:100%;height:240px;font:12px Consolas,monospace', placeholder: T('wavedit.rt.paste_a_wave_script', 'Paste a wave script (JSON) here'), spellcheck: false });
   const msg = el('div', { className: 'we-note' });
-  const file = el('input', { type: 'file', accept: '.json,application/json', onchange: async () => { const f = file.files[0]; if (f) { if (f.size > 1 << 20) { msg.textContent = 'That file is larger than 1 MB.'; return; } ta.value = await f.text(); } } });
-  d.append(el('h3', { textContent: 'Import a wave script', style: 'margin-bottom:8px' }), file, ta, msg, el('div', { className: 'we-btnrow' },
-    el('button', { textContent: 'Cancel', onclick: () => d.close() }),
-    el('button', { className: 'primary', textContent: 'Import', onclick: async () => {
+  const file = el('input', { type: 'file', accept: '.json,application/json', onchange: async () => { const f = file.files[0]; if (f) { if (f.size > 1 << 20) { msg.textContent = T('wavedit.rt.that_file_is_larger', 'That file is larger than 1 MB.'); return; } ta.value = await f.text(); } } });
+  d.append(el('h3', { textContent: T('wavedit.rt.import_a_wave_script', 'Import a wave script'), style: 'margin-bottom:8px' }), file, ta, msg, el('div', { className: 'we-btnrow' },
+    el('button', { textContent: T('ui.cancel', 'Cancel'), onclick: () => d.close() }),
+    el('button', { className: 'primary', textContent: T('items.import', 'Import'), onclick: async () => {
       try {
         const r = await api('/api/wavedit/import', { text: ta.value });
         d.close();
-        if (dirty && !(await confirmBox('Replace the script you are editing? Your unsaved changes will be lost.', 'Replace')).ok) return;
+        if (dirty && !(await confirmBox(T('wavedit.rt.replace_the_script_you', 'Replace the script you are editing? Your unsaved changes will be lost.'), T('mods.rt.replace', 'Replace'))).ok) return;
         loadScript(r, null);
-        toast('Imported' + (r.errors.length ? ': ' + r.errors.length + ' problem(s), see Check' : ''), r.errors.length > 0);
+        toast(r.errors.length ? T('wavedit.rt.imported_problems', 'Imported: {n, plural, one {# problem} other {# problems}}, see Check', { n: r.errors.length }) : T('wavedit.rt.imported', 'Imported'), r.errors.length > 0);
       } catch (e) { msg.textContent = e.message; msg.style.color = 'var(--red)'; }
     } })));
   d.addEventListener('close', () => d.remove());
@@ -214,22 +215,22 @@ function autoFillBox() {
   };
   const boxes = el('div', { className: 'we-btnrow' }, ...C.ENEMIES.filter(e => e.id !== 'Ogre').map(e => {
     const c = el('input', { type: 'checkbox', checked: o.enemies.includes(e.id), onchange: () => { o.enemies = C.ENEMIES.map(x => x.id).filter(id => id === e.id ? c.checked : o.enemies.includes(id)); } });
-    return el('label', { style: 'display:flex;gap:4px;align-items:center' }, c, el('i', { style: `width:9px;height:9px;border-radius:50%;background:${e.color}` }), e.label);
+    return el('label', { style: 'display:flex;gap:4px;align-items:center' }, c, el('i', { style: 'width:9px;height:9px;border-radius:50%;background:' + e.color }), e.label);
   }));
   const boss = el('select', { onchange: () => { o.bossEnemy = boss.value; } }, ...C.ENEMIES.map(e => el('option', { value: e.id, textContent: e.label, selected: e.id === o.bossEnemy })));
-  d.append(el('h3', { textContent: 'Auto-fill waves', style: 'margin-bottom:6px' }),
-    el('p', { className: 'we-note', textContent: 'Replaces every wave. Enemies are used in the order of their strength: weaker first, a new type joins every few waves.' }),
-    num('Number of waves', 'waves', 1, 200, '1 to 200', true), el('div', { className: 'we-note', textContent: 'Enemy types' }), boxes,
-    num('Enemies in wave 1', 'firstCount', 1, 100, 'Count of the first enemy type', true),
-    num('Growth per wave (%)', 'growth', 0, 500, 'How much each type grows every wave', false),
-    num('New type every N waves', 'introEvery', 1, 50, '', true),
-    num('Boss every N waves', 'bossEvery', 0, 200, '0 = no bosses', true),
-    el('div', { className: 'we-f' }, el('label', { textContent: 'Boss enemy' }), boss),
+  d.append(el('h3', { textContent: T('wavedit.rt.auto_fill_waves', 'Auto-fill waves'), style: 'margin-bottom:6px' }),
+    el('p', { className: 'we-note', textContent: T('wavedit.rt.replaces_every_wave_enemies', 'Replaces every wave. Enemies are used in the order of their strength: weaker first, a new type joins every few waves.') }),
+    num(T('wavedit.rt.number_of_waves', 'Number of waves'), 'waves', 1, 200, T('wavedit.rt.range_1_200', '1 to 200'), true), el('div', { className: 'we-note', textContent: T('wavedit.rt.enemy_types', 'Enemy types') }), boxes,
+    num(T('wavedit.rt.enemies_in_wave_1', 'Enemies in wave 1'), 'firstCount', 1, 100, T('wavedit.rt.count_of_the_first', 'Count of the first enemy type'), true),
+    num(T('wavedit.rt.growth_per_wave', 'Growth per wave (%)'), 'growth', 0, 500, T('wavedit.rt.how_much_each_type', 'How much each type grows every wave'), false),
+    num(T('wavedit.rt.new_type_every_n', 'New type every N waves'), 'introEvery', 1, 50, '', true),
+    num(T('wavedit.rt.boss_every_n_waves', 'Boss every N waves'), 'bossEvery', 0, 200, T('wavedit.rt.0_no_bosses', '0 = no bosses'), true),
+    el('div', { className: 'we-f' }, el('label', { textContent: T('wavedit.rt.boss_enemy', 'Boss enemy') }), boss),
     el('div', { className: 'we-btnrow' },
-      el('button', { textContent: 'Reset', onclick: () => { store.del('gen'); d.close(); autoFillBox(); } }),
-      el('button', { textContent: 'Cancel', onclick: () => d.close() }),
-      el('button', { className: 'primary', textContent: 'Create waves', onclick: () => {
-        if (!o.enemies.length) { toast('Tick at least one enemy type', true); return; }
+      el('button', { textContent: T('settings.rt.reset', 'Reset'), onclick: () => { store.del('gen'); d.close(); autoFillBox(); } }),
+      el('button', { textContent: T('ui.cancel', 'Cancel'), onclick: () => d.close() }),
+      el('button', { className: 'primary', textContent: T('wavedit.rt.create_waves', 'Create waves'), onclick: () => {
+        if (!o.enemies.length) { toast(T('wavedit.rt.tick_at_least_one', 'Tick at least one enemy type'), true); return; }
         store.set('gen', o);
         change(() => { script.waves = C.generate(o); sel = { wave: 0, group: -1 }; }, { structural: true });
         d.close();
@@ -249,9 +250,9 @@ function numField(label, obj, key, o = {}) {
   input.oninput = () => {
     const v = Number(input.value);
     let m = '';
-    if (input.value.trim() === '' || !Number.isFinite(v)) m = 'Enter a number';
-    else if (o.int && !Number.isInteger(v)) m = 'Whole number needed';
-    else if (v < lim[0] || v > lim[1]) m = `Between ${lim[0]} and ${lim[1]}`;
+    if (input.value.trim() === '' || !Number.isFinite(v)) m = T('wavedit.rt.enter_a_number', 'Enter a number');
+    else if (o.int && !Number.isInteger(v)) m = T('wavedit.rt.whole_number_needed', 'Whole number needed');
+    else if (v < lim[0] || v > lim[1]) m = T('wavedit.rt.between_v1_and_v2', 'Between {v1} and {v2}', { v1: lim[0], v2: lim[1] });
     row.classList.toggle('bad', !!m); err.textContent = m;
     if (m) return;
     change(() => { obj[key] = v; o.after && o.after(v); }); mark();
@@ -288,7 +289,7 @@ const section = (title, ...kids) => el('div', {}, el('h3', { textContent: title 
 // ---------- palette and timeline ----------
 function renderPalette() {
   $('#wePalette').replaceChildren(...C.ENEMIES.map(e => {
-    const chip = el('span', { className: 'we-enemy', draggable: true, tabIndex: 0, title: `${e.label}: ${e.note}. Drag onto a wave, or press Enter to add to the selected wave.`, role: 'button' },
+    const chip = el('span', { className: 'we-enemy', draggable: true, tabIndex: 0, title: T('wavedit.rt.label_note_drag_onto', '{label}: {note}. Drag onto a wave, or press Enter to add to the selected wave.', { label: e.label, note: e.note }), role: 'button' },
       el('i', { style: `background:${e.color}` }), e.label);
     chip.ondragstart = ev => { dragging = { k: 'enemy', id: e.id }; ev.dataTransfer.effectAllowed = 'copy'; ev.dataTransfer.setData('text/plain', 'enemy:' + e.id); };
     chip.ondragend = () => { dragging = null; clearOver(); };
@@ -296,12 +297,12 @@ function renderPalette() {
     chip.onclick = add; chip.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); add(); } };
     return chip;
   }).concat([(() => {
-    const chip = el('span', { className: 'we-enemy', tabIndex: 0, role: 'button', title: 'An enemy made by the customenemies mod (ce list in the game console): enter its name. Stored as custom:<name>; a name the game does not know is skipped when the script runs.' },
-      el('i', { style: 'background:#b0b0b0' }), '+ Custom enemy');
+    const chip = el('span', { className: 'we-enemy', tabIndex: 0, role: 'button', title: T('wavedit.rt.custom_enemy_help', 'An enemy made by the customenemies mod (ce list in the game console): enter its name. Stored as custom:NAME; a name the game does not know is skipped when the script runs.') },
+      el('i', { style: 'background:#b0b0b0' }), T('wavedit.rt.custom_enemy', '+ Custom enemy'));
     const add = async () => {
-      const name = ((window.Forge && Forge.loaded) ? await Forge.prompt({ title: 'Add a custom enemy', label: 'Enemy name', message: 'The name of an enemy made by the customenemies mod, for example brute or warlord.', placeholder: 'brute', maxLength: 32, confirmLabel: 'Add enemy', validate: v => (!v.trim() || C.CUSTOM_RE.test('custom:' + v.trim())) ? (v.trim() ? '' : 'Please enter a name.') : 'Use letters, digits, - and _ only (up to 32).' }) : prompt('Name of the custom enemy (letters, digits, - and _), for example brute or warlord') || '').trim();
+      const name = ((window.Forge && Forge.loaded) ? await Forge.prompt({ title: T('wavedit.rt.add_a_custom_enemy', 'Add a custom enemy'), label: T('wavedit.rt.enemy_name', 'Enemy name'), message: T('wavedit.rt.the_name_of_an', 'The name of an enemy made by the customenemies mod, for example brute or warlord.'), placeholder: T('wavedit.rt.brute', 'brute'), maxLength: 32, confirmLabel: T('wavedit.rt.add_enemy', 'Add enemy'), validate: v => (!v.trim() || C.CUSTOM_RE.test('custom:' + v.trim())) ? (v.trim() ? '' : T('wavedit.rt.please_enter_a_name', 'Please enter a name.')) : T('wavedit.rt.use_letters_digits_and', 'Use letters, digits, - and _ only (up to 32).') }) : prompt(T('wavedit.rt.name_of_the_custom', 'Name of the custom enemy (letters, digits, - and _), for example brute or warlord')) || '').trim();
       if (!name) return;
-      if (!C.CUSTOM_RE.test('custom:' + name)) { toast('Use letters, digits, - and _ only (up to 32)', true); return; }
+      if (!C.CUSTOM_RE.test('custom:' + name)) { toast(T('wavedit.rt.use_letters_digits_and_2', 'Use letters, digits, - and _ only (up to 32)'), true); return; }
       addGroup(sel.wave, 'custom:' + name);
     };
     chip.onclick = add; chip.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); add(); } };
@@ -309,7 +310,7 @@ function renderPalette() {
   })()]));
 }
 function addGroup(w, id) {
-  if (script.waves[w].groups.length >= C.LIMITS.groups) { toast(`At most ${C.LIMITS.groups} groups in one wave`, true); return; }
+  if (script.waves[w].groups.length >= C.LIMITS.groups) { toast(T('wavedit.rt.at_most_groups_groups', 'At most {groups} groups in one wave', { groups: C.LIMITS.groups }), true); return; }
   change(() => {
     const prev = script.waves[w].groups[script.waves[w].groups.length - 1];
     const g = C.defaultGroup(id);
@@ -327,7 +328,7 @@ function dropOnWave(ev, w) {
   if (d.k === 'enemy') return addGroup(w, d.id);
   if (d.k === 'group') {
     if (d.w === w && !ev.ctrlKey) return;
-    if (script.waves[w].groups.length >= C.LIMITS.groups) { toast(`At most ${C.LIMITS.groups} groups in one wave`, true); return; }
+    if (script.waves[w].groups.length >= C.LIMITS.groups) { toast(T('wavedit.rt.at_most_groups_groups', 'At most {groups} groups in one wave', { groups: C.LIMITS.groups }), true); return; }
     change(() => {
       const g = script.waves[d.w].groups[d.g];
       if (!ev.ctrlKey) script.waves[d.w].groups.splice(d.g, 1);
@@ -345,17 +346,17 @@ function renderTimeline() {
   const cards = script.waves.map((w, i) => {
     const st = R.stats.waves[i];
     const card = el('div', { className: 'we-wave' + (i === sel.wave ? ' sel' : '') + (bad.has(i) ? ' bad' : '') });
-    const head = el('div', { className: 'we-wh', draggable: true, title: 'Drag to reorder this wave. Click to select.' },
-      el('b', { textContent: 'Wave ' + (i + 1) }), w.label ? el('small', { textContent: w.label, style: 'color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60px' }) : null,
-      w.bossWave ? el('span', { className: 'boss', textContent: 'BOSS', title: 'Boss wave' }) : null,
-      el('span', { textContent: st ? st.enemies + ' enemies' : '' }));
+    const head = el('div', { className: 'we-wh', draggable: true, title: T('wavedit.rt.drag_to_reorder_this', 'Drag to reorder this wave. Click to select.') },
+      el('b', { textContent: T('wavedit.rt.wave_n', 'Wave {n}', { n: i + 1 }) }), w.label ? el('small', { textContent: w.label, style: 'color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60px' }) : null,
+      w.bossWave ? el('span', { className: 'boss', textContent: T('wavedit.rt.boss_badge', 'BOSS'), title: T('wavedit.rt.boss_wave', 'Boss wave') }) : null,
+      el('span', { textContent: st ? T('wavedit.rt.n_enemies', '{n, plural, one {# enemy} other {# enemies}}', { n: st.enemies }) : '' }));
     head.onclick = () => { sel = { wave: i, group: -1 }; renderLive(); renderTab(); };
     head.ondragstart = ev => { dragging = { k: 'wave', w: i }; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', 'wave:' + i); };
     head.ondragend = () => { dragging = null; clearOver(); };
     const groups = el('div', { className: 'we-groups' }, ...w.groups.map((g, j) => {
       const info = enemyInfo(g.enemy);
       const chip = el('div', { className: 'we-chip' + (i === sel.wave && j === sel.group ? ' sel' : ''), draggable: true, tabIndex: 0,
-        title: 'Drag to another wave to move it (hold Ctrl to copy). Delete removes it.' },
+        title: T('wavedit.rt.drag_to_another_wave', 'Drag to another wave to move it (hold Ctrl to copy). Delete removes it.') },
       el('i', { style: `background:${info.color}` }), info.label, g.boss ? el('span', { className: 'bosstag', textContent: 'BOSS' }) : null, el('em', { textContent: '×' + g.count }));
       const pick = () => { sel = { wave: i, group: j }; setTab('wave'); renderLive(); };
       chip.onclick = ev => { ev.stopPropagation(); pick(); };
@@ -363,31 +364,31 @@ function renderTimeline() {
       chip.ondragstart = ev => { ev.stopPropagation(); dragging = { k: 'group', w: i, g: j }; ev.dataTransfer.effectAllowed = 'copyMove'; ev.dataTransfer.setData('text/plain', `group:${i}:${j}`); };
       chip.ondragend = () => { dragging = null; clearOver(); };
       return chip;
-    }), w.groups.length ? null : el('div', { className: 'we-hint', textContent: 'Drop an enemy here' }));
+    }), w.groups.length ? null : el('div', { className: 'we-hint', textContent: T('wavedit.rt.drop_an_enemy_here', 'Drop an enemy here') }));
     card.ondragover = ev => { if (dragging) { ev.preventDefault(); ev.dataTransfer.dropEffect = dragging.k === 'group' && ev.ctrlKey ? 'copy' : dragging.k === 'enemy' ? 'copy' : 'move'; card.classList.add('over'); } };
     card.ondragleave = ev => { if (!card.contains(ev.relatedTarget)) card.classList.remove('over'); };
     card.ondrop = ev => dropOnWave(ev, i);
     const foot = el('div', { className: 'we-wf' },
-      el('button', { textContent: '◀', title: 'Move wave earlier', disabled: i === 0, onclick: () => moveWave(i, -1) }),
-      el('button', { textContent: '▶', title: 'Move wave later', disabled: i === script.waves.length - 1, onclick: () => moveWave(i, 1) }),
-      el('button', { textContent: '⧉', title: 'Duplicate wave', onclick: () => dupWave(i) }),
-      el('button', { textContent: '✕', title: 'Delete wave', disabled: script.waves.length <= 1, onclick: () => delWave(i) }));
+      el('button', { textContent: '◀', title: T('wavedit.rt.move_wave_earlier', 'Move wave earlier'), disabled: i === 0, onclick: () => moveWave(i, -1) }),
+      el('button', { textContent: '▶', title: T('wavedit.rt.move_wave_later', 'Move wave later'), disabled: i === script.waves.length - 1, onclick: () => moveWave(i, 1) }),
+      el('button', { textContent: '⧉', title: T('wavedit.rt.duplicate_wave', 'Duplicate wave'), onclick: () => dupWave(i) }),
+      el('button', { textContent: '✕', title: T('wavedit.rt.delete_wave', 'Delete wave'), disabled: script.waves.length <= 1, onclick: () => delWave(i) }));
     card.append(head, groups, foot);
     return card;
   });
-  const add = el('button', { className: 'we-add', textContent: '+', title: 'Add a wave', onclick: () => addWave() });
+  const add = el('button', { className: 'we-add', textContent: '+', title: T('wavedit.rt.add_a_wave', 'Add a wave'), onclick: () => addWave() });
   box.replaceChildren(...cards, add);
   box.scrollLeft = keepScroll;
-  $('#tlNote').textContent = `${script.waves.length} wave(s) · ${R.stats.totalEnemies ?? 0} enemies in total`;
+  $('#tlNote').textContent = T('wavedit.rt.length_wave_s_v1', '{length, plural, one {# wave} other {# waves}} · {v1, plural, one {# enemy} other {# enemies}} in total', { length: script.waves.length, v1: R.stats.totalEnemies ?? 0 });
   $('#addWave').disabled = script.waves.length >= C.LIMITS.waves[1];
 }
 function addWave() {
-  if (script.waves.length >= C.LIMITS.waves[1]) return toast(`At most ${C.LIMITS.waves[1]} waves`, true);
+  if (script.waves.length >= C.LIMITS.waves[1]) return toast(T('wavedit.rt.at_most_v1_waves', 'At most {v1} waves', { v1: C.LIMITS.waves[1] }), true);
   change(() => { script.waves.push(C.defaultWave()); sel = { wave: script.waves.length - 1, group: -1 }; }, { structural: true });
 }
 function moveWave(i, d) { change(() => { const [w] = script.waves.splice(i, 1); script.waves.splice(i + d, 0, w); sel = { wave: i + d, group: -1 }; }, { structural: true }); }
 function dupWave(i) {
-  if (script.waves.length >= C.LIMITS.waves[1]) return toast(`At most ${C.LIMITS.waves[1]} waves`, true);
+  if (script.waves.length >= C.LIMITS.waves[1]) return toast(T('wavedit.rt.at_most_v1_waves', 'At most {v1} waves', { v1: C.LIMITS.waves[1] }), true);
   change(() => { const w = clone(script.waves[i]); delete w.mult; script.waves.splice(i + 1, 0, w); sel = { wave: i + 1, group: -1 }; }, { structural: true });
 }
 function delWave(i) { change(() => { script.waves.splice(i, 1); sel = { wave: Math.min(i, script.waves.length - 1), group: -1 }; }, { structural: true }); }
@@ -440,9 +441,9 @@ function drawEnemies() {
   }
   const used = C.ENEMIES.filter(e => ws.some(s => s.byEnemy[e.id]));
   $('#legendEnemies').replaceChildren(
-    el('label', {}, el('input', { type: 'checkbox', checked: view.bars, onchange: ev => { view.bars = ev.target.checked; store.set('view', view); drawEnemies(); } }), 'Enemy bars'),
-    el('label', { title: 'A rough strength estimate (enemy strength x count x health). It is not a number from the game.' }, el('input', { type: 'checkbox', checked: view.threat, onchange: ev => { view.threat = ev.target.checked; store.set('view', view); drawEnemies(); } }), el('i', { style: `background:${cssv('--gold')}` }), 'Threat (right axis, estimate)'),
-    ...used.map(e => el('span', {}, el('i', { style: `background:${e.color};height:9px;width:9px;border-radius:50%;margin-right:4px` }), e.label)));
+    el('label', {}, el('input', { type: 'checkbox', checked: view.bars, onchange: ev => { view.bars = ev.target.checked; store.set('view', view); drawEnemies(); } }), T('wavedit.rt.enemy_bars', 'Enemy bars')),
+    el('label', { title: T('wavedit.rt.a_rough_strength_estimate', 'A rough strength estimate (enemy strength x count x health). It is not a number from the game.') }, el('input', { type: 'checkbox', checked: view.threat, onchange: ev => { view.threat = ev.target.checked; store.set('view', view); drawEnemies(); } }), el('i', { style: `background:${cssv('--gold')}` }), T('wavedit.rt.threat_right_axis_estimate', 'Threat (right axis, estimate)')),
+    ...used.map(e => el('span', {}, el('i', { style: 'background:' + e.color + ';height:9px;width:9px;border-radius:50%;margin-right:4px' }), e.label)));
 }
 function drawCurves() {
   const cv = $('#chartCurves'), { g, w, h } = setup(cv, 170);
@@ -466,7 +467,7 @@ function drawCurves() {
     if (n <= 40) R.script.waves.forEach((x, i) => { g.beginPath(); g.arc(plot.l + pw * (i + 0.5) / n, plot.t + ph * (1 - (x.mult[k] - lo) / span), 2.5, 0, 7); g.fill(); });
   }
   $('#legendCurves').replaceChildren(...keys.map(k => el('label', { title: C.CURVES[k].help }, el('input', { type: 'checkbox', checked: !!view.series[k], onchange: ev => { view.series[k] = ev.target.checked; store.set('view', view); drawCurves(); } }),
-    el('i', { style: `background:${curveColor[k]}` }), C.CURVES[k].label)), el('span', { textContent: 'Dashed line = x1 (no change)' }));
+    el('i', { style: `background:${curveColor[k]}` }), C.CURVES[k].label)), el('span', { textContent: T('wavedit.rt.dashed_line_x1_no', 'Dashed line = x1 (no change)') }));
 }
 function wireChartHover() {
   for (const id of ['chartEnemies', 'chartCurves']) {
@@ -479,8 +480,8 @@ function wireChartHover() {
     cv.onmousemove = ev => {
       const i = waveAt(ev); if (i < 0) { tip.style.display = 'none'; return; }
       const s = R.stats.waves[i], w = R.script.waves[i];
-      tip.textContent = `Wave ${i + 1}${w.bossWave ? ' (boss)' : ''}\n` + (s ? `${s.enemies} enemies · threat ${fmt(s.threat, 1)} · spawns over ~${s.seconds}s\n` : '') +
-        `health x${w.mult.health} · damage x${w.mult.damage} · count x${w.mult.count} · speed x${w.mult.speed}`;
+      tip.textContent = T('wavedit.rt.wave_v1_boss', 'Wave {n}{boss}\n', { n: i + 1, boss: w.bossWave ? T('wavedit.rt.boss_suffix', ' (boss)') : '' }) + (s ? T('wavedit.rt.enemies_enemies_threat_v1', '{enemies, plural, one {# enemy} other {# enemies}} · threat {threat} · spawns over ~{seconds}s\n', { enemies: s.enemies, threat: fmt(s.threat, 1), seconds: s.seconds }) : '') +
+        T('wavedit.rt.health_x_health_damage', 'health x{health} · damage x{damage} · count x{count} · speed x{speed}', { health: w.mult.health, damage: w.mult.damage, count: w.mult.count, speed: w.mult.speed });
       tip.style.display = 'block'; tip.style.left = Math.min(ev.clientX + 14, innerWidth - 300) + 'px'; tip.style.top = ev.clientY + 14 + 'px';
     };
     cv.onmouseleave = () => { tip.style.display = 'none'; };
@@ -518,7 +519,7 @@ function drawMinimap(canvas, file) {
 }
 
 // ---------- inspector tabs ----------
-const TABS = [['wave', 'Wave'], ['scaling', 'Scaling'], ['map', 'Map & mission'], ['check', 'Check'], ['langs', 'Languages'], ['settings', 'Settings']];
+const TABS = [['wave', T('dashboard.wave', 'Wave')], ['scaling', T('wavedit.rt.scaling', 'Scaling')], ['map', T('wavedit.rt.map_mission', 'Map & mission')], ['check', T('wavedit.rt.tab_check', 'Check')], ['langs', T('wavedit.rt.languages', 'Languages')], ['settings', T('nav.settings.t', 'Settings')]];
 function setTab(t) { tab = t; store.set('tab', t); renderTabs(); renderTab(); }
 function renderTabs() {
   $('#weTabs').replaceChildren(...TABS.map(([id, name]) => {
@@ -540,34 +541,34 @@ function renderTab() {
 function tabWave() {
   const w = script.waves[sel.wave]; if (!w) return [];
   const L = C.LIMITS, out = [];
-  out.push(section(`Wave ${sel.wave + 1}`,
-    textField('Label', w, 'label', { max: L.label, help: 'Optional name shown in the editor and by the runner.', after: () => renderLive() }),
-    checkField('Boss wave', w, 'bossWave', { help: 'Flags the wave so the runner can show a boss banner. Mark the boss group below too.', after: () => renderLive() }),
-    numField('First spawn delay (s)', w, 'spawnDelay', { lim: L.spawnDelay, def: 0, help: 'Seconds after the wave starts before the first group begins.' })));
+  out.push(section(T('wavedit.rt.wave_v1', 'Wave {v1}', { v1: sel.wave + 1 }),
+    textField(T('wavedit.rt.label', 'Label'), w, 'label', { max: L.label, help: T('wavedit.rt.optional_name_shown_in', 'Optional name shown in the editor and by the runner.'), after: () => renderLive() }),
+    checkField(T('wavedit.rt.boss_wave', 'Boss wave'), w, 'bossWave', { help: T('wavedit.rt.flags_the_wave_so', 'Flags the wave so the runner can show a boss banner. Mark the boss group below too.'), after: () => renderLive() }),
+    numField(T('wavedit.rt.first_spawn_delay_s', 'First spawn delay (s)'), w, 'spawnDelay', { lim: L.spawnDelay, def: 0, help: T('wavedit.rt.seconds_after_the_wave', 'Seconds after the wave starts before the first group begins.') })));
   const hasBuild = w.buildSeconds !== null;
   const bt = el('input', { type: 'checkbox', checked: hasBuild, id: 'bt' });
-  const btRow = el('div', { className: 'we-f' }, el('label', { htmlFor: 'bt', textContent: 'Own build time' }), bt, el('div', { className: 'h', textContent: 'Off: the level\'s normal build phase.' }));
+  const btRow = el('div', { className: 'we-f' }, el('label', { htmlFor: 'bt', textContent: T('wavedit.rt.own_build_time', 'Own build time') }), bt, el('div', { className: 'h', textContent: T('wavedit.rt.off_the_level_s', 'Off: the level\'s normal build phase.') }));
   bt.onchange = () => { change(() => { w.buildSeconds = bt.checked ? 30 : null; }, { structural: true }); };
   out.push(btRow);
-  if (hasBuild) out.push(numField('Build time (s)', w, 'buildSeconds', { lim: L.buildSeconds, help: 'Seconds of build phase before this wave.' }));
-  out.push(el('h3', { textContent: 'Enemy groups' }));
-  if (!w.groups.length) out.push(el('p', { className: 'we-note', textContent: 'No groups yet. Drag an enemy onto the wave, or click one in the list above the timeline.' }));
+  if (hasBuild) out.push(numField(T('wavedit.rt.build_time_s', 'Build time (s)'), w, 'buildSeconds', { lim: L.buildSeconds, help: T('wavedit.rt.seconds_of_build_phase', 'Seconds of build phase before this wave.') }));
+  out.push(el('h3', { textContent: T('wavedit.rt.enemy_groups', 'Enemy groups') }));
+  if (!w.groups.length) out.push(el('p', { className: 'we-note', textContent: T('wavedit.rt.no_groups_yet_drag', 'No groups yet. Drag an enemy onto the wave, or click one in the list above the timeline.') }));
   w.groups.forEach((g, j) => out.push(el('div', { className: 'we-chip' + (j === sel.group ? ' sel' : ''), style: 'cursor:pointer;margin:2px 0', tabIndex: 0, onclick: () => { sel.group = j; renderLive(); renderTab(); }, onkeydown: ev => { if (ev.key === 'Enter') { sel.group = j; renderLive(); renderTab(); } } },
-    el('i', { style: `background:${enemyInfo(g.enemy).color}` }), `${enemyInfo(g.enemy).label}`, el('em', { textContent: `×${g.count}  after ${g.delay}s` }))));
+    el('i', { style: `background:${enemyInfo(g.enemy).color}` }), `${enemyInfo(g.enemy).label}`, el('em', { textContent: T('wavedit.rt.group_chip', '×{count}  after {delay}s', { count: g.count, delay: g.delay }) }))));
   const g = w.groups[sel.group];
   if (g) {
-    out.push(section(`Group ${sel.group + 1}`,
-      selectField('Enemy', g, 'enemy', C.ENEMIES.map(e => [e.id, e.label]), { structural: true }),
-      numField('Count', g, 'count', { lim: L.count, int: true, def: 10, help: 'Before the Count curve is applied.' }),
-      numField('Start after (s)', g, 'delay', { lim: L.delay, def: 0, help: 'Seconds after the first spawn delay.' }),
-      numField('Seconds between spawns', g, 'interval', { lim: L.interval, def: 0.8, help: '0 = all at once.' }),
-      checkField('Boss', g, 'boss', { help: 'Marks the group as a boss for the runner and counts it as stronger in the chart.', after: () => renderLive() }),
-      numField('Health factor', g, 'health', { lim: L.health, def: 1, help: 'On top of the Health curve.' }),
-      numField('Size factor', g, 'scale', { lim: L.scale, def: 1, help: '1 = normal size.' }),
+    out.push(section(T('wavedit.rt.group_v1', 'Group {v1}', { v1: sel.group + 1 }),
+      selectField(T('wavedit.rt.enemy', 'Enemy'), g, 'enemy', C.ENEMIES.map(e => [e.id, e.label]), { structural: true }),
+      numField(T('wavedit.rt.count', 'Count'), g, 'count', { lim: L.count, int: true, def: 10, help: T('wavedit.rt.before_the_count_curve', 'Before the Count curve is applied.') }),
+      numField(T('wavedit.rt.start_after_s', 'Start after (s)'), g, 'delay', { lim: L.delay, def: 0, help: T('wavedit.rt.seconds_after_the_first', 'Seconds after the first spawn delay.') }),
+      numField(T('wavedit.rt.seconds_between_spawns', 'Seconds between spawns'), g, 'interval', { lim: L.interval, def: 0.8, help: T('wavedit.rt.0_all_at_once', '0 = all at once.') }),
+      checkField(T('wavedit.rt.boss', 'Boss'), g, 'boss', { help: T('wavedit.rt.marks_the_group_as', 'Marks the group as a boss for the runner and counts it as stronger in the chart.'), after: () => renderLive() }),
+      numField(T('wavedit.rt.health_factor', 'Health factor'), g, 'health', { lim: L.health, def: 1, help: T('wavedit.rt.on_top_of_the', 'On top of the Health curve.') }),
+      numField(T('wavedit.rt.size_factor', 'Size factor'), g, 'scale', { lim: L.scale, def: 1, help: T('wavedit.rt.1_normal_size', '1 = normal size.') }),
       el('div', { className: 'we-btnrow', style: 'margin-top:6px' },
-        el('button', { textContent: 'Remove group', onclick: () => removeGroup(sel.wave, sel.group) }),
-        el('button', { textContent: 'Duplicate', onclick: () => change(() => { w.groups.splice(sel.group + 1, 0, clone(g)); sel.group++; }, { structural: true }) }),
-        el('button', { textContent: 'Copy to all waves', title: 'Add this group to every other wave', onclick: () => change(() => { script.waves.forEach((x, i) => { if (i !== sel.wave && x.groups.length < L.groups) x.groups.push(clone(g)); }); }, { structural: true }) }))));
+        el('button', { textContent: T('wavedit.rt.remove_group', 'Remove group'), onclick: () => removeGroup(sel.wave, sel.group) }),
+        el('button', { textContent: T('builds.rt.duplicate', 'Duplicate'), onclick: () => change(() => { w.groups.splice(sel.group + 1, 0, clone(g)); sel.group++; }, { structural: true }) }),
+        el('button', { textContent: T('wavedit.rt.copy_to_all_waves', 'Copy to all waves'), title: T('wavedit.rt.add_this_group_to', 'Add this group to every other wave'), onclick: () => change(() => { script.waves.forEach((x, i) => { if (i !== sel.wave && x.groups.length < L.groups) x.groups.push(clone(g)); }); }, { structural: true }) }))));
   }
   return out;
 }
@@ -578,27 +579,27 @@ const curvePresets = {
   stairs: () => Object.assign(C.defaultCurve(), { type: 'step', start: 1, every: 5, inc: 0.25 }),
 };
 function tabScaling() {
-  const out = [el('p', { className: 'we-note', textContent: 'Each curve gives a multiplier per wave. The chart in the middle updates as you type. Values are saved into every wave of the script.' })];
+  const out = [el('p', { className: 'we-note', textContent: T('wavedit.rt.each_curve_gives_a', 'Each curve gives a multiplier per wave. The chart in the middle updates as you type. Values are saved into every wave of the script.') })];
   for (const k of Object.keys(C.CURVES)) {
     const c = script.scaling[k], spec = C.CURVES[k], lim = [spec.min, spec.max];
     const body = el('div');
     const rebuild = () => body.replaceChildren(...curveFields(k, c, lim, rebuild));
     rebuild();
-    const presets = el('div', { className: 'we-btnrow', style: 'margin:4px 0' }, ...[['flat', 'Flat'], ['gentle', 'Gentle'], ['steep', 'Steep'], ['stairs', 'Stairs']].map(([id, t]) =>
-      el('button', { textContent: t, title: 'Use the ' + t.toLowerCase() + ' preset', onclick: () => { change(() => { script.scaling[k] = curvePresets[id](); }, { structural: true }); } })));
+    const presets = el('div', { className: 'we-btnrow', style: 'margin:4px 0' }, ...[['flat', T('wavedit.rt.flat', 'Flat')], ['gentle', T('wavedit.rt.gentle', 'Gentle')], ['steep', T('wavedit.rt.steep', 'Steep')], ['stairs', T('wavedit.rt.stairs', 'Stairs')]].map(([id, t]) =>
+      el('button', { textContent: t, title: T('wavedit.rt.use_preset', 'Use the {name} preset', { name: t.toLowerCase() }), onclick: () => { change(() => { script.scaling[k] = curvePresets[id](); }, { structural: true }); } })));
     out.push(el('div', { className: 'we-sec', style: 'margin:8px 0' }, el('h3', { textContent: spec.label }), el('div', { className: 'we-note', textContent: spec.help }), presets, body));
   }
   return out;
 }
 function curveFields(k, c, lim, rebuild) {
-  const out = [selectField('Shape', c, 'type', Object.entries(C.CURVE_TYPES), { structural: true })];
-  if (c.type !== 'flat') out.push(numField(c.type === 'step' ? 'Start value' : 'Start (wave 1)', c, 'start', { lim, def: 1 }));
-  if (c.type === 'linear' || c.type === 'exponential') out.push(numField('End (last wave)', c, 'end', { lim, def: 1 }));
-  if (c.type === 'step') out.push(numField('Add every N waves', c, 'every', { lim: [1, 200], int: true, def: 5 }), numField('Amount added', c, 'inc', { lim: [-1000, 1000], def: 0.25, step: 0.05, help: 'Can be negative.' }));
+  const out = [selectField(T('wavedit.rt.shape', 'Shape'), c, 'type', Object.entries(C.CURVE_TYPES), { structural: true })];
+  if (c.type !== 'flat') out.push(numField(c.type === 'step' ? T('wavedit.rt.start_value', 'Start value') : T('wavedit.rt.start_wave_1', 'Start (wave 1)'), c, 'start', { lim, def: 1 }));
+  if (c.type === 'linear' || c.type === 'exponential') out.push(numField(T('wavedit.rt.end_last_wave', 'End (last wave)'), c, 'end', { lim, def: 1 }));
+  if (c.type === 'step') out.push(numField(T('wavedit.rt.add_every_n_waves', 'Add every N waves'), c, 'every', { lim: [1, 200], int: true, def: 5 }), numField(T('wavedit.rt.amount_added', 'Amount added'), c, 'inc', { lim: [-1000, 1000], def: 0.25, step: 0.05, help: T('wavedit.rt.can_be_negative', 'Can be negative.') }));
   if (c.type === 'custom') {
-    c.points.forEach((p, i) => out.push(numField('Point ' + (i + 1) + ' wave', p, 'wave', { lim: [1, C.LIMITS.waves[1]], int: true }), numField('Point ' + (i + 1) + ' value', p, 'value', { lim }),
-      el('button', { textContent: 'Remove point ' + (i + 1), onclick: () => { change(() => { c.points.splice(i, 1); }, { structural: true }); } })));
-    out.push(el('button', { textContent: 'Add point', onclick: () => change(() => { const last = c.points[c.points.length - 1]; c.points.push({ wave: Math.min(C.LIMITS.waves[1], (last ? last.wave : 0) + 5), value: last ? last.value : 1 }); }, { structural: true }) }));
+    c.points.forEach((p, i) => out.push(numField(T('wavedit.rt.point_wave', 'Point {n} wave', { n: i + 1 }), p, 'wave', { lim: [1, C.LIMITS.waves[1]], int: true }), numField(T('wavedit.rt.point_value', 'Point {n} value', { n: i + 1 }), p, 'value', { lim }),
+      el('button', { textContent: T('wavedit.rt.remove_point', 'Remove point {n}', { n: i + 1 }), onclick: () => { change(() => { c.points.splice(i, 1); }, { structural: true }); } })));
+    out.push(el('button', { textContent: T('wavedit.rt.add_point', 'Add point'), onclick: () => change(() => { const last = c.points[c.points.length - 1]; c.points.push({ wave: Math.min(C.LIMITS.waves[1], (last ? last.wave : 0) + 5), value: last ? last.value : 1 }); }, { structural: true }) }));
   }
   return out;
 }
@@ -608,39 +609,39 @@ function tabMap() {
   const mapSel = el('select', { id: 'mapSel' }, el('option', { value: '', textContent: '(none)' }), ...files.map(f => el('option', { value: f, textContent: f.replace(/\.udk$/i, ''), selected: f === script.map.file })));
   mapSel.onchange = () => change(() => { script.map.file = mapSel.value; const p = stockByFile(mapSel.value)[0]; mis = defaultMission(mapSel.value); if (p) mis.base = p.EntryIdentifierTag; checkMission(); }, { structural: true });
   const cv = el('canvas', { id: 'weMini', width: 300, height: 190 });
-  out.push(section('Map', el('div', { className: 'we-f' }, el('label', { htmlFor: 'mapSel', textContent: 'Base map' }), mapSel, el('div', { className: 'h', textContent: 'Maps from the stock missions, plus other maps found in this game.' })),
-    view.minimap ? el('div', {}, cv, el('div', { className: 'we-note', textContent: 'Schematic only: drawn from the map file name, not the real level.' })) : null));
+  out.push(section(T('wavedit.rt.map', 'Map'), el('div', { className: 'we-f' }, el('label', { htmlFor: 'mapSel', textContent: T('wavedit.rt.base_map', 'Base map') }), mapSel, el('div', { className: 'h', textContent: T('wavedit.rt.maps_from_the_stock', 'Maps from the stock missions, plus other maps found in this game.') })),
+    view.minimap ? el('div', {}, cv, el('div', { className: 'we-note', textContent: T('wavedit.rt.schematic_only_drawn_from', 'Schematic only: drawn from the map file name, not the real level.') })) : null));
   if (view.minimap) setTimeout(() => drawMinimap(cv, script.map.file), 0);
-  if (!M) { out.push(el('p', { className: 'we-note', textContent: 'The mission list could not be loaded.' })); return out; }
+  if (!M) { out.push(el('p', { className: 'we-note', textContent: T('wavedit.rt.the_mission_list_could', 'The mission list could not be loaded.') })); return out; }
   const bases = stockByFile(script.map.file);
   const baseOpts = (bases.length ? bases : M.stock).map(e => [e.EntryIdentifierTag, `${e.LevelFriendlyName || e.EntryIdentifierTag} (${e.EntryIdentifierTag})`]);
   const rec = customRec(script.map.tag);
-  out.push(section('Mission',
-    el('p', { className: 'we-note', textContent: rec ? 'This mission exists. Saving updates it.' : 'Saving adds a new custom mission to the Missions list. Press "Apply to game" afterwards.' }),
-    el('div', { className: 'we-f' }, el('label', { textContent: 'Copy settings from' }),
+  out.push(section(T('wavedit.rt.mission', 'Mission'),
+    el('p', { className: 'we-note', textContent: rec ? T('wavedit.rt.this_mission_exists_saving', 'This mission exists. Saving updates it.') : T('wavedit.rt.saving_adds_a_new', 'Saving adds a new custom mission to the Missions list. Press "Apply to game" afterwards.') }),
+    el('div', { className: 'we-f' }, el('label', { textContent: T('wavedit.rt.copy_settings_from', 'Copy settings from') }),
       el('select', { onchange: ev => { change(() => { mis.base = ev.target.value; pullBase(mis); checkMission(); }, { structural: true }); } }, ...baseOpts.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === mis.base }))),
-      el('div', { className: 'h', textContent: 'The stock mission this one is cloned from. Its map, rewards and unlock rules carry over.' })),
-    textField('Tag', script.map, 'tag', { max: 8, help: '3-8 characters, A-Z and 0-9, starting with a letter. Must be unique.', fix: v => v.toUpperCase(), check: v => v && !C.TAG_RE.test(v.toUpperCase()) ? 'Use 3-8 characters A-Z or 0-9, starting with a letter' : '', after: () => { checkMission(); } }),
-    el('div', { className: 'we-btnrow' }, el('button', { textContent: 'Suggest a tag', onclick: () => change(() => { script.map.tag = suggestTag(); checkMission(); }, { structural: true }) })),
-    el('div', { className: 'we-note', textContent: 'The mission name and description are the script title and description (Check tab, or edit below).' }),
-    textField('Name / title', script, 'title', { max: C.LIMITS.title, after: () => { checkMission(); } }),
-    textField('Description', script, 'description', { max: C.LIMITS.description, multiline: true, after: () => { checkMission(); } }),
-    el('div', { className: 'we-f' }, el('label', { textContent: 'Game mode' }),
-      el('select', { onchange: ev => { change(() => { mis.mode = ev.target.value; checkMission(); }); } }, el('option', { value: '', textContent: 'Normal campaign', selected: !mis.mode }), ...M.modes.map(m => el('option', { value: m, textContent: m.replace(/^.*\./, ''), selected: m === mis.mode }))),
-      el('div', { className: 'h', textContent: 'Only classes that stock missions already use.' })),
-    numField('Recommended hero level', mis, 'hero', { lim: [0, 500], int: true, def: 0, after: checkMission }),
-    numField('XP multiplier', mis, 'xp', { lim: [0, 1000], def: 1, after: checkMission }),
-    numField('Max players', mis, 'players', { lim: [1, 16], int: true, def: 4, after: checkMission }),
-    checkField('Always unlocked', mis, 'unlocked', { help: 'Off: the mission stays locked.', after: checkMission }),
-    checkField('Special (challenge) mission', mis, 'special', { after: checkMission }),
+      el('div', { className: 'h', textContent: T('wavedit.rt.the_stock_mission_this', 'The stock mission this one is cloned from. Its map, rewards and unlock rules carry over.') })),
+    textField(T('wavedit.rt.tag', 'Tag'), script.map, 'tag', { max: 8, help: T('wavedit.rt.3_8_characters_a', '3-8 characters, A-Z and 0-9, starting with a letter. Must be unique.'), fix: v => v.toUpperCase(), check: v => v && !C.TAG_RE.test(v.toUpperCase()) ? T('wavedit.rt.use_3_8_characters', 'Use 3-8 characters A-Z or 0-9, starting with a letter') : '', after: () => { checkMission(); } }),
+    el('div', { className: 'we-btnrow' }, el('button', { textContent: T('wavedit.rt.suggest_a_tag', 'Suggest a tag'), onclick: () => change(() => { script.map.tag = suggestTag(); checkMission(); }, { structural: true }) })),
+    el('div', { className: 'we-note', textContent: T('wavedit.rt.the_mission_name_and', 'The mission name and description are the script title and description (Check tab, or edit below).') }),
+    textField(T('wavedit.rt.name_title', 'Name / title'), script, 'title', { max: C.LIMITS.title, after: () => { checkMission(); } }),
+    textField(T('mods.rt.f_desc', 'Description'), script, 'description', { max: C.LIMITS.description, multiline: true, after: () => { checkMission(); } }),
+    el('div', { className: 'we-f' }, el('label', { textContent: T('missions.game_mode', 'Game mode') }),
+      el('select', { onchange: ev => { change(() => { mis.mode = ev.target.value; checkMission(); }); } }, el('option', { value: '', textContent: T('wavedit.rt.normal_campaign', 'Normal campaign'), selected: !mis.mode }), ...M.modes.map(m => el('option', { value: m, textContent: m.replace(/^.*\./, ''), selected: m === mis.mode }))),
+      el('div', { className: 'h', textContent: T('wavedit.rt.only_classes_that_stock', 'Only classes that stock missions already use.') })),
+    numField(T('wavedit.rt.recommended_hero_level', 'Recommended hero level'), mis, 'hero', { lim: [0, 500], int: true, def: 0, after: checkMission }),
+    numField(T('wavedit.rt.xp_multiplier', 'XP multiplier'), mis, 'xp', { lim: [0, 1000], def: 1, after: checkMission }),
+    numField(T('play.max_players', 'Max players'), mis, 'players', { lim: [1, 16], int: true, def: 4, after: checkMission }),
+    checkField(T('wavedit.rt.always_unlocked', 'Always unlocked'), mis, 'unlocked', { help: T('wavedit.rt.off_the_mission_stays', 'Off: the mission stays locked.'), after: checkMission }),
+    checkField(T('wavedit.rt.special_challenge_mission', 'Special (challenge) mission'), mis, 'special', { after: checkMission }),
     el('div', { id: 'misBox' }, ...misBoxItems()),
-    el('div', { className: 'we-note', textContent: `Last wave is set to the number of waves (${script.waves.length}). More options are on the Missions page.` }),
+    el('div', { className: 'we-note', textContent: T('wavedit.rt.last_wave_is_set', 'Last wave is set to the number of waves ({length}). More options are on the Missions page.', { length: script.waves.length }) }),
     el('div', { className: 'we-btnrow', style: 'margin-top:8px' },
-      el('button', { className: 'primary', textContent: rec ? 'Update mission' : 'Add mission', disabled: !writable(), onclick: () => run(async () => { await saveMission(); toast(`Mission ${script.map.tag} saved. Press "Apply to game" to write it into the game.`); renderTab(); }) }),
-      rec ? el('button', { textContent: 'Remove mission', disabled: !writable(), onclick: () => run(async () => {
-        const a = await confirmBox(`Remove the custom mission ${script.map.tag}? The wave script stays.`, 'Remove');
+      el('button', { className: 'primary', textContent: rec ? T('wavedit.rt.update_mission', 'Update mission') : T('missions.rt.add_mission', 'Add mission'), disabled: !writable(), onclick: () => run(async () => { await saveMission(); toast(T('wavedit.rt.mission_tag_saved_press', 'Mission {tag} saved. Press "Apply to game" to write it into the game.', { tag: script.map.tag })); renderTab(); }) }),
+      rec ? el('button', { textContent: T('wavedit.rt.remove_mission', 'Remove mission'), disabled: !writable(), onclick: () => run(async () => {
+        const a = await confirmBox(T('wavedit.rt.remove_the_custom_mission', 'Remove the custom mission {tag}? The wave script stays.', { tag: script.map.tag }), T('builds.rt.remove', 'Remove'));
         if (!a.ok) return;
-        await api('/api/missions/delete', { tag: script.map.tag }); M = await api('/api/missions'); setStatus(); renderTab(); toast('Mission removed');
+        await api('/api/missions/delete', { tag: script.map.tag }); M = await api('/api/missions'); setStatus(); renderTab(); toast(T('wavedit.rt.mission_removed', 'Mission removed'));
       }) }) : null)));
   return out;
 }
@@ -654,13 +655,13 @@ function suggestTag() {
 }
 function tabCheck() {
   const out = [];
-  out.push(section('Script file',
-    textField('File name', script, 'name', { max: 40, help: 'Saved as ForgeMods\\waves\\<name>.json. Lower case a-z, 0-9, _ or -.', check: v => C.NAME_RE.test(v) ? '' : 'Lower case letters, digits, _ or - (1-40), starting with a letter or digit', after: () => { renderLive(); } }),
-    textField('Title', script, 'title', { max: C.LIMITS.title, check: v => v.trim() ? '' : 'A title is required', after: () => { renderLive(); checkMission(); } })));
+  out.push(section(T('wavedit.rt.script_file', 'Script file'),
+    textField(T('wavedit.rt.file_name', 'File name'), script, 'name', { max: 40, help: T('wavedit.rt.file_name_help', 'Saved as ForgeMods\\waves\\NAME.json. Lower case a-z, 0-9, _ or -.'), check: v => C.NAME_RE.test(v) ? '' : T('wavedit.rt.lower_case_letters_digits', 'Lower case letters, digits, _ or - (1-40), starting with a letter or digit'), after: () => { renderLive(); } }),
+    textField(T('wavedit.rt.title', 'Title'), script, 'title', { max: C.LIMITS.title, check: v => v.trim() ? '' : T('wavedit.rt.a_title_is_required', 'A title is required'), after: () => { renderLive(); checkMission(); } })));
   const rep = el('div', { id: 'weReport' }); rep.append(...buildReport().filter(Boolean)); out.push(rep);
-  out.push(el('h3', { textContent: 'Export' }), el('div', { className: 'we-btnrow' },
-    el('button', { textContent: 'Copy JSON', onclick: async () => { try { await navigator.clipboard.writeText(JSON.stringify(R.script, null, 1)); toast('Copied'); } catch { toast('The browser would not copy. Use Download instead.', true); } } }),
-    el('button', { textContent: 'Download file', onclick: () => {
+  out.push(el('h3', { textContent: T('mods.rt.export', 'Export') }), el('div', { className: 'we-btnrow' },
+    el('button', { textContent: T('wavedit.rt.copy_json', 'Copy JSON'), onclick: async () => { try { await navigator.clipboard.writeText(JSON.stringify(R.script, null, 1)); toast(T('ui.copiedshort', 'Copied')); } catch { toast(T('wavedit.rt.the_browser_would_not', 'The browser would not copy. Use Download instead.'), true); } } }),
+    el('button', { textContent: T('wavedit.rt.download_file', 'Download file'), onclick: () => {
       const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(R.script, null, 1) + '\n'], { type: 'application/json' })), download: (C.NAME_RE.test(script.name) ? script.name : 'waves') + '.json' });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } })));
@@ -669,33 +670,33 @@ function tabCheck() {
 function buildReport() {
   const out = [];
   const list = (cls, items) => items.length ? el('div', { className: 'we-box ' + (cls === 'e' ? 'err' : 'wrn') }, ...items.map(t => el('div', { className: cls, textContent: (cls === 'e' ? '✕ ' : '! ') + t }))) : null;
-  out.push(el('h3', { textContent: 'Script check' }),
-    R.errors.length || R.warnings.length ? null : el('div', { className: 'we-box ok', textContent: 'The script is valid.' }),
+  out.push(el('h3', { textContent: T('wavedit.rt.script_check', 'Script check') }),
+    R.errors.length || R.warnings.length ? null : el('div', { className: 'we-box ok', textContent: T('wavedit.rt.the_script_is_valid', 'The script is valid.') }),
     list('e', R.errors), list('w', R.warnings));
   if (script.map.tag) {
-    out.push(el('h3', { textContent: 'Mission check (' + script.map.tag + ')' }));
+    out.push(el('h3', { textContent: T('wavedit.rt.mission_check', 'Mission check ({tag})', { tag: script.map.tag }) }));
     out.push(...misBoxItems());
   }
-  out.push(el('h3', { textContent: 'Per wave' }));
-  const t = el('table', { className: 'we-table' }, el('thead', {}, el('tr', {}, ...['Wave', 'Enemies', 'Threat', 'Spawn s', 'HP x', 'Dmg x'].map(h => el('th', { textContent: h })))),
+  out.push(el('h3', { textContent: T('wavedit.rt.per_wave', 'Per wave') }));
+  const t = el('table', { className: 'we-table' }, el('thead', {}, el('tr', {}, ...[T('dashboard.wave', 'Wave'), T('dashboard.enemies', 'Enemies'), T('wavedit.rt.threat', 'Threat'), T('wavedit.rt.spawn_s', 'Spawn s'), T('wavedit.rt.hp_x', 'HP x'), T('wavedit.rt.dmg_x', 'Dmg x')].map(h => el('th', { textContent: h })))),
     el('tbody', {}, ...R.stats.waves.map((s, i) => el('tr', {}, ...[s.wave, s.enemies, fmt(s.threat, 1), s.seconds, R.script.waves[i].mult.health, R.script.waves[i].mult.damage].map(v => el('td', { textContent: v }))))));
-  out.push(t, el('p', { className: 'we-note', textContent: 'Threat is a rough estimate for comparing waves, not a game value. Spawn s is only the time spent spawning.' }));
+  out.push(t, el('p', { className: 'we-note', textContent: T('wavedit.rt.threat_is_a_rough', 'Threat is a rough estimate for comparing waves, not a game value. Spawn s is only the time spent spawning.') }));
   return out;
 }
 function fillReport() { const r = $('#weReport'); if (r && tab === 'check') r.replaceChildren(...buildReport().filter(Boolean)); }
 function fillMisBox() { const r = $('#misBox'); if (r && tab === 'map') r.replaceChildren(...misBoxItems()); }
 function misBoxItems() {
-  if (!script.map.tag) return [el('p', { className: 'we-note', textContent: 'Enter a tag to check the mission.' })];
-  if (!script.map.file) return [el('p', { className: 'we-note', textContent: 'Choose a map to check the mission.' })];
-  if (!misCheck) return [el('p', { className: 'we-note', textContent: 'Checking…' })];
+  if (!script.map.tag) return [el('p', { className: 'we-note', textContent: T('wavedit.rt.enter_a_tag_to', 'Enter a tag to check the mission.') })];
+  if (!script.map.file) return [el('p', { className: 'we-note', textContent: T('wavedit.rt.choose_a_map_to', 'Choose a map to check the mission.') })];
+  if (!misCheck) return [el('p', { className: 'we-note', textContent: T('wavedit.rt.checking', 'Checking…') })];
   const o = [];
   misCheck.errors.forEach(e => o.push(el('div', { className: 'we-box err' }, el('div', { className: 'e', textContent: '✕ ' + e }))));
   misCheck.warnings.forEach(e => o.push(el('div', { className: 'we-box wrn' }, el('div', { className: 'w', textContent: '! ' + e }))));
-  if (!o.length) o.push(el('div', { className: 'we-box ok', textContent: 'The mission is valid.' }));
+  if (!o.length) o.push(el('div', { className: 'we-box ok', textContent: T('wavedit.rt.the_mission_is_valid', 'The mission is valid.') }));
   return o;
 }
 function tabLangs() {
-  const out = [el('p', { className: 'we-note', textContent: `The game language is ${S ? S.mainLang : '?'} (set by DD_LANG). "Apply to game" patches that package; the other installed languages below get the same custom missions from their own originals. Item edits are not copied to other languages.` })];
+  const out = [el('p', { className: 'we-note', textContent: T('wavedit.rt.the_game_language_is', 'The game language is {mainLang} (set by DD_LANG). "Apply to game" patches that package; the other installed languages below get the same custom missions from their own originals. Item edits are not copied to other languages.', { mainLang: S ? S.mainLang : '?' }) })];
   if (!S) return out;
   const pick = store.get('langPick', null);
   const checked = l => (pick ? pick.includes(l.lang) : true);
@@ -703,10 +704,10 @@ function tabLangs() {
     const cb = el('input', { type: 'checkbox', checked: !l.main && checked(l), disabled: l.main, id: 'lg_' + l.lang });
     cb.onchange = () => { const cur = S.languages.filter(x => !x.main && document.getElementById('lg_' + x.lang).checked).map(x => x.lang); store.set('langPick', cur); };
     return el('div', { className: 'we-f' }, el('label', { htmlFor: cb.id, textContent: `${l.lang}  ·  ${l.file}` }),
-      el('span', {}, cb, ' ', l.main ? el('span', { className: 'we-badge', textContent: 'main (Apply button)' }) : null, el('span', { className: 'we-badge' + (l.modified ? ' on' : ''), textContent: l.modified ? 'patched' : 'original' }),
-        l.pending ? el('span', { className: 'we-badge', style: 'color:var(--gold);border-color:#6a5126', textContent: 'not applied yet' }) : null));
+      el('span', {}, cb, ' ', l.main ? el('span', { className: 'we-badge', textContent: T('wavedit.rt.main_apply_button', 'main (Apply button)') }) : null, el('span', { className: 'we-badge' + (l.modified ? ' on' : ''), textContent: l.modified ? T('wavedit.rt.patched', 'patched') : T('wavedit.rt.original', 'original') }),
+        l.pending ? el('span', { className: 'we-badge', style: 'color:var(--gold);border-color:#6a5126', textContent: T('missions.rt.not_applied', 'not applied yet') }) : null));
   });
-  out.push(section('Installed languages', ...rows));
+  out.push(section(T('wavedit.rt.installed_languages', 'Installed languages'), ...rows));
   const chosen = () => S.languages.filter(l => !l.main && document.getElementById('lg_' + l.lang).checked).map(l => l.lang);
   const act = (path, label) => run(async () => {
     const r = await api(path, { languages: chosen() });
@@ -714,24 +715,24 @@ function tabLangs() {
     await refreshState();
   });
   out.push(el('div', { className: 'we-btnrow' },
-    el('button', { className: 'primary', textContent: 'Apply to selected languages', disabled: !writable(), title: 'Patch the selected languages now (the main language is applied with the Apply to game button)', onclick: () => act('/api/wavedit/langs/apply', 'Applied') }),
-    el('button', { textContent: 'Restore selected', disabled: !writable(), onclick: () => act('/api/wavedit/langs/restore', 'Restored') }),
-    el('button', { textContent: 'Verify all', title: 'Read every package back and list the custom missions found (slow)', onclick: () => run(async () => {
-      toast('Reading packages, this takes a while…');
+    el('button', { className: 'primary', textContent: T('wavedit.rt.apply_to_selected_languages', 'Apply to selected languages'), disabled: !writable(), title: T('wavedit.rt.patch_the_selected_languages', 'Patch the selected languages now (the main language is applied with the Apply to game button)'), onclick: () => act('/api/wavedit/langs/apply', T('wavedit.rt.applied', 'Applied')) }),
+    el('button', { textContent: T('wavedit.rt.restore_selected', 'Restore selected'), disabled: !writable(), onclick: () => act('/api/wavedit/langs/restore', T('wavedit.rt.restored', 'Restored')) }),
+    el('button', { textContent: T('wavedit.rt.verify_all', 'Verify all'), title: T('wavedit.rt.read_every_package_back', 'Read every package back and list the custom missions found (slow)'), onclick: () => run(async () => {
+      toast(T('wavedit.rt.reading_packages_this_takes', 'Reading packages, this takes a while…'));
       const r = await api('/api/wavedit/langs/verify', {});
-      const box = $('#langVerify'); box.replaceChildren(...r.languages.map(v => el('div', { className: v.ok ? '' : 'e', textContent: v.error ? `${v.lang}: ${v.error}` : `${v.lang}: ${v.entries} missions, ${v.custom} custom${v.missing.length ? ', missing ' + v.missing.join(', ') : ''}${v.ok ? ' ✓' : ' ✕'}` })));
+      const box = $('#langVerify'); box.replaceChildren(...r.languages.map(v => el('div', { className: v.ok ? '' : 'e', textContent: v.error ? `${v.lang}: ${v.error}` : T('wavedit.rt.lang_verify', '{lang}: {entries, plural, one {# mission} other {# missions}}, {custom} custom{missing}{ok}', { lang: v.lang, entries: v.entries, custom: v.custom, missing: v.missing.length ? T('wavedit.rt.missing_list', ', missing {list}', { list: v.missing.join(', ') }) : '', ok: v.ok ? ' ✓' : ' ✕' }) })));
       box.className = 'we-box ' + (r.languages.every(v => v.ok) ? 'ok' : 'err');
     }) })));
   out.push(el('div', { id: 'langVerify' }));
   if (S.lastSync) out.push(el('div', { className: 'we-box ' + (S.lastSync.ok ? 'ok' : 'err') },
-    el('div', { textContent: 'Last run: ' + new Date(S.lastSync.time).toLocaleTimeString() + (S.lastSync.ok ? ' ' + (S.lastSync.result || []).map(x => `${x.lang} ${x.action}`).join(', ') : ' failed: ' + S.lastSync.error) })));
-  out.push(el('p', { className: 'we-note', textContent: 'Whether "Apply to game" also patches other languages is a setting (Settings tab).' }));
+    el('div', { textContent: T('wavedit.rt.last_run', 'Last run: {time}', { time: new Date(S.lastSync.time).toLocaleTimeString() }) + (S.lastSync.ok ? ' ' + (S.lastSync.result || []).map(x => `${x.lang} ${x.action}`).join(', ') : ' ' + T('wavedit.rt.failed_err', 'failed: {err}', { err: S.lastSync.error })) })));
+  out.push(el('p', { className: 'we-note', textContent: T('wavedit.rt.whether_apply_to_game', 'Whether "Apply to game" also patches other languages is a setting (Settings tab).') }));
   return out;
 }
 function tabSettings() {
   if (!S) return [];
   cfgDraft = cfgDraft || clone(S.config);
-  const out = [el('p', { className: 'we-note', textContent: 'Saved on the tool, not in the browser. Changed values are highlighted.' })];
+  const out = [el('p', { className: 'we-note', textContent: T('wavedit.rt.saved_on_the_tool', 'Saved on the tool, not in the browser. Changed values are highlighted.') })];
   const errs = el('div', { className: 'we-box err', style: 'display:none' });
   for (const s of S.configSpec) {
     const changed = JSON.stringify(cfgDraft[s.key]) !== JSON.stringify(S.defaults[s.key]);
@@ -739,7 +740,7 @@ function tabSettings() {
     if (s.type === 'bool') row = checkField(s.label, cfgDraft, s.key, { help: s.help });
     else if (s.type === 'int') row = numField(s.label, cfgDraft, s.key, { lim: [s.min, s.max], int: true, def: s.def, help: s.help });
     else {
-      const opts = s.type === 'builds' ? S.builds.map(b => [b.id, b.id + '-bit' + (b.forgeMods ? '' : ' (no ForgeMods folder)')]) : S.languages.filter(l => !l.main).map(l => [l.lang, l.lang]);
+      const opts = s.type === 'builds' ? S.builds.map(b => [b.id, (b.forgeMods ? T('wavedit.rt.n_bit', '{build}-bit', { build: b.id }) : T('wavedit.rt.n_bit_no_folder', '{build}-bit (no ForgeMods folder)', { build: b.id }))]) : S.languages.filter(l => !l.main).map(l => [l.lang, l.lang]);
       row = el('div', { className: 'we-f' }, el('label', { textContent: s.label }), el('span', {}, ...opts.map(([v, t]) => el('label', { style: 'margin-right:10px;display:inline-flex;gap:4px' },
         el('input', { type: 'checkbox', checked: cfgDraft[s.key].includes(v), onchange: ev => { const set = new Set(cfgDraft[s.key]); ev.target.checked ? set.add(v) : set.delete(v); cfgDraft[s.key] = [...set].sort(); } }), t))),
       el('div', { className: 'h', textContent: s.help }));
@@ -748,15 +749,15 @@ function tabSettings() {
     out.push(row);
   }
   out.push(errs, el('div', { className: 'we-btnrow', style: 'margin:8px 0' },
-    el('button', { className: 'primary', textContent: 'Save settings', disabled: !writable(), onclick: () => run(async () => {
-      try { const r = await api('/api/wavedit/config', { config: cfgDraft }); S.config = r.config; cfgDraft = null; toast('Settings saved'); renderTab(); }
+    el('button', { className: 'primary', textContent: T('history.rt.save_settings', 'Save settings'), disabled: !writable(), onclick: () => run(async () => {
+      try { const r = await api('/api/wavedit/config', { config: cfgDraft }); S.config = r.config; cfgDraft = null; toast(T('wavedit.rt.settings_saved', 'Settings saved')); renderTab(); }
       catch (e) { errs.style.display = 'block'; errs.textContent = e.message; throw e; }
     }) }),
-    el('button', { textContent: 'Reset to defaults', disabled: !writable(), onclick: () => run(async () => { const r = await api('/api/wavedit/config/reset', {}); S.config = r.config; cfgDraft = null; toast('Defaults restored'); renderTab(); }) })));
+    el('button', { textContent: T('history.rt.reset_defaults', 'Reset to defaults'), disabled: !writable(), onclick: () => run(async () => { const r = await api('/api/wavedit/config/reset', {}); S.config = r.config; cfgDraft = null; toast(T('wavedit.rt.defaults_restored', 'Defaults restored')); renderTab(); }) })));
   const v = (label, key, help) => checkField(label, view, key, { help, after: () => { store.set('view', view); applyView(); renderAll(); } });
-  out.push(section('View (this browser)', v('Compact timeline', 'compact', 'Narrower wave cards.'), v('Show map preview', 'minimap', 'The schematic map on the Map tab.'),
-    el('div', { className: 'we-btnrow' }, el('button', { textContent: 'Reset view', onclick: () => { view = clone(DEFAULT_VIEW); store.set('view', view); applyView(); renderAll(); toast('View reset'); } }))));
-  out.push(section('Saved scripts',
+  out.push(section(T('wavedit.rt.view_this_browser', 'View (this browser)'), v(T('wavedit.rt.compact_timeline', 'Compact timeline'), 'compact', T('wavedit.rt.narrower_wave_cards', 'Narrower wave cards.')), v(T('wavedit.rt.show_map_preview', 'Show map preview'), 'minimap', T('wavedit.rt.the_schematic_map_on', 'The schematic map on the Map tab.')),
+    el('div', { className: 'we-btnrow' }, el('button', { textContent: T('assets.reset_view', 'Reset view'), onclick: () => { view = clone(DEFAULT_VIEW); store.set('view', view); applyView(); renderAll(); toast(T('wavedit.rt.view_reset', 'View reset')); } }))));
+  out.push(section(T('wavedit.saved_scripts', 'Saved scripts'),
     el('p', { className: 'we-note', textContent: S.builds.map(b => `${b.id}-bit: ${b.dir}`).join('   ') })));
   return out;
 }
@@ -767,31 +768,31 @@ function renderLibrary() {
   const list = (S ? S.library : []).filter(s => !q || s.name.includes(q) || (s.title || '').toLowerCase().includes(q));
   $('#weLibList').replaceChildren(...(list.length ? list.map(s => el('div', { className: 'row' + (s.name === loadedName ? ' sel' : ''), tabIndex: 0, onclick: () => run(() => openScript(s.name)), onkeydown: ev => { if (ev.key === 'Enter') run(() => openScript(s.name)); } },
     el('div', { className: 't' }, el('div', { textContent: s.title || s.name }),
-      el('small', { textContent: s.damaged ? 'damaged file' : `${s.name} · ${s.waves} waves${s.map ? ' · ' + s.map.replace(/\.udk$/i, '') : ''}` }),
-      el('small', {}, el('span', { className: 'we-badge' + (s.deployed['32'] ? ' on' : ''), textContent: '32-bit' + (s.deployed['32'] ? '' : ' –') }), el('span', { className: 'we-badge' + (s.deployed['64'] ? ' on' : ''), textContent: '64-bit' + (s.deployed['64'] ? '' : ' –') }))),
-    el('button', { className: 'ghost', textContent: '✕', title: 'Delete this script', onclick: ev => { ev.stopPropagation(); run(() => deleteScript(s)); } })))
-    : [S && S.library.length ? el('div', { className: 'empty', textContent: 'No script matches the search.' }) : (window.Forge && Forge.loaded ? Forge.empty({ icon: 'scroll', title: 'No saved scripts yet', text: 'Build waves on the right, then Save script. Scripts you save show up here.', compact: true, actions: [{ label: 'Start a new script', onClick: () => $('#newScript').click() }] }) : el('div', { className: 'empty', textContent: 'No saved scripts yet' }))]));
-  $('#libNote').textContent = loadedName ? `Editing: ${loadedName}${dirty ? ' (unsaved changes)' : ''}` : (dirty ? 'New script (not saved)' : '');
+      el('small', { textContent: s.damaged ? T('wavedit.rt.damaged_file', 'damaged file') : s.name + ' · ' + T('wavedit.rt.n_waves', '{n, plural, one {# wave} other {# waves}}', { n: s.waves }) + (s.map ? ' · ' + s.map.replace(/\.udk$/i, '') : '') }),
+      el('small', {}, el('span', { className: 'we-badge' + (s.deployed['32'] ? ' on' : ''), textContent: T('wavedit.rt.n_bit', '{build}-bit', { build: 32 }) + (s.deployed['32'] ? '' : ' –') }), el('span', { className: 'we-badge' + (s.deployed['64'] ? ' on' : ''), textContent: T('wavedit.rt.n_bit', '{build}-bit', { build: 64 }) + (s.deployed['64'] ? '' : ' –') }))),
+    el('button', { className: 'ghost', textContent: '✕', title: T('wavedit.rt.delete_this_script', 'Delete this script'), onclick: ev => { ev.stopPropagation(); run(() => deleteScript(s)); } })))
+    : [S && S.library.length ? el('div', { className: 'empty', textContent: T('wavedit.rt.no_script_matches_the', 'No script matches the search.') }) : (window.Forge && Forge.loaded ? Forge.empty({ icon: 'scroll', title: T('wavedit.rt.no_saved_scripts_yet', 'No saved scripts yet'), text: T('wavedit.rt.build_waves_on_the', 'Build waves on the right, then Save script. Scripts you save show up here.'), compact: true, actions: [{ label: T('wavedit.rt.start_a_new_script', 'Start a new script'), onClick: () => $('#newScript').click() }] }) : el('div', { className: 'empty', textContent: T('wavedit.rt.no_saved_scripts_yet', 'No saved scripts yet') }))]));
+  $('#libNote').textContent = loadedName ? T('wavedit.rt.editing_loadedname_changes', 'Editing: {loadedName}{changes}', { loadedName, changes: dirty ? T('wavedit.rt.unsaved_suffix', ' (unsaved changes)') : '' }) : (dirty ? T('wavedit.rt.new_script_not_saved', 'New script (not saved)') : '');
 }
 async function deleteScript(s) {
-  if (!writable()) throw new Error('Close Dungeon Defenders first.');
+  if (!writable()) throw new Error(T('wavedit.rt.close_dungeon_defenders_first', 'Close Dungeon Defenders first.'));
   const dep = s.deployed['32'] || s.deployed['64'];
-  const a = await confirmBox(`Delete the script "${s.name}" from the library? A backup copy is kept.`, 'Delete', dep ? 'Also remove it from the game folder' : null);
+  const a = await confirmBox(T('wavedit.rt.delete_the_script_name', 'Delete the script "{name}" from the library? A backup copy is kept.', { name: s.name }), T('settings.delete', 'Delete'), dep ? T('wavedit.rt.also_remove_it_from', 'Also remove it from the game folder') : null);
   if (!a.ok) return;
   await api('/api/wavedit/delete', { name: s.name, removeDeployed: a.checked });
   if (loadedName === s.name) loadedName = null;
-  await refreshState(); toast('Deleted ' + s.name);
+  await refreshState(); toast(T('wavedit.rt.deleted', 'Deleted {name}', { name: s.name }));
 }
 
 // ---------- shell ----------
 function setStatus() {
   const m = M ? M.missions : null, s = $('#status');
   const parts = [];
-  if (S && S.gameRunning) parts.push('Game running: saving is off');
-  if (m) parts.push(`${m.count} custom mission(s)` + (m.pending ? ' · not applied yet' : m.count ? ' · applied' : ''));
-  s.textContent = parts.join(' · ') || 'Ready';
+  if (S && S.gameRunning) parts.push(T('wavedit.rt.game_running_saving_is', 'Game running: saving is off'));
+  if (m) parts.push(T('wavedit.rt.n_custom_missions', '{n, plural, one {# custom mission} other {# custom missions}}', { n: m.count }) + (m.pending ? T('wavedit.rt.not_applied_yet', ' · not applied yet') : m.count ? T('wavedit.rt.applied_suffix', ' · applied') : ''));
+  s.textContent = parts.join(' · ') || T('wavedit.rt.ready', 'Ready');
   s.className = 'pill' + (S && S.gameRunning ? ' dirty' : m && m.pending ? ' dirty' : '');
-  $('#sub').textContent = M ? `${M.stock.length} stock missions · language ${M.language}` : 'Build waves and missions';
+  $('#sub').textContent = M ? T('wavedit.rt.length_stock_missions_language', '{n, plural, one {# stock mission} other {# stock missions}} · language {language}', { n: M.stock.length, language: M.language }) : T('wavedit.rt.build_waves_and_missions', 'Build waves and missions');
   for (const id of ['#saveScript', '#saveBoth', '#install']) $(id).disabled = !writable();
 }
 function applyView() { document.body.classList.toggle('compact', !!view.compact); }
@@ -806,12 +807,12 @@ async function refreshState() { S = await api('/api/wavedit/state'); setStatus()
 async function init() {
   applyView();
   try { [S, M] = await Promise.all([api('/api/wavedit/state'), api('/api/missions')]); }
-  catch (e) { toast('Could not reach the tool: ' + e.message, true); return; }
+  catch (e) { toast(T('wavedit.rt.could_not_reach_the', 'Could not reach the tool: {msg}', { msg: e.message }), true); return; }
   const d = store.get('draft', null);
   if (d && d.script) {
     const n = C.normalize(d.script);
     script = n.script; mis = d.mis || defaultMission(script.map.file); loadedName = d.loadedName || null; dirty = !!d.dirty;
-    if (dirty) toast('Restored your unsaved draft');
+    if (dirty) toast(T('wavedit.rt.restored_your_unsaved_draft', 'Restored your unsaved draft'));
   } else mis = defaultMission(script.map.file);
   recompute(); renderAll(); wireChartHover(); updateUndo(); checkMission();
   $('#libSearch').oninput = renderLibrary;
@@ -824,11 +825,11 @@ async function init() {
   $('#saveBoth').onclick = () => run(async () => {
     await saveMission();
     await saveScript();
-    toast(`Mission ${script.map.tag} and script ${script.name} saved. Press "Apply to game" to write the mission into the game.`);
+    toast(T('wavedit.rt.mission_tag_and_script', 'Mission {tag} and script {name} saved. Press "Apply to game" to write the mission into the game.', { tag: script.map.tag, name: script.name }));
   });
   $('#install').onclick = () => run(async () => {
     await api('/api/install', {});
-    M = await api('/api/missions'); await refreshState(); toast('Applied to the game files' + (S.lastSync ? (S.lastSync.ok ? ' (other languages: ' + (S.lastSync.result || []).map(x => x.lang + ' ' + x.action).join(', ') + ')' : ' (other languages failed: ' + S.lastSync.error + ')') : ''), !!(S.lastSync && !S.lastSync.ok));
+    M = await api('/api/missions'); await refreshState(); toast(T('wavedit.rt.applied_to_the_game', 'Applied to the game files') + (S.lastSync ? (S.lastSync.ok ? ' ' + T('wavedit.rt.other_languages', '(other languages: {list})', { list: (S.lastSync.result || []).map(x => x.lang + ' ' + x.action).join(', ') }) : ' ' + T('wavedit.rt.other_languages_failed', '(other languages failed: {err})', { err: S.lastSync.error })) : ''), !!(S.lastSync && !S.lastSync.ok));
   });
   document.addEventListener('keydown', ev => {
     if (!(ev.ctrlKey || ev.metaKey) || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
@@ -836,10 +837,10 @@ async function init() {
     else if (ev.key === 's') { ev.preventDefault(); run(() => saveScript()); }
   });
   whenForge(f => {
-    for (const [keys, label] of [[['Ctrl', 'S'], 'Save the script'], [['Ctrl', 'Z'], 'Undo'], [['Ctrl', 'Y'], 'Redo'], [['Enter'], 'Add the focused enemy to the selected wave'], [['Delete'], 'Remove the focused group']]) f.registerShortcut({ keys, label, group: 'Wave editor' });
-    f.registerCommand({ id: 'we-save', title: 'Wave editor: save script', group: 'Wave editor', keywords: 'store library', run: () => $('#saveScript').click() });
-    f.registerCommand({ id: 'we-wave', title: 'Wave editor: add a wave', group: 'Wave editor', run: () => $('#addWave').click() });
-    f.registerCommand({ id: 'we-new', title: 'Wave editor: new script', group: 'Wave editor', run: () => $('#newScript').click() });
+    for (const [keys, label] of [[['Ctrl', 'S'], T('wavedit.rt.save_the_script', 'Save the script')], [['Ctrl', 'Z'], T('settings.rt.undo', 'Undo')], [['Ctrl', 'Y'], T('leveledit.redo', 'Redo')], [['Enter'], T('wavedit.rt.add_the_focused_enemy', 'Add the focused enemy to the selected wave')], [['Delete'], T('wavedit.rt.remove_the_focused_group', 'Remove the focused group')]]) f.registerShortcut({ keys, label, group: T('nav.wavedit.t', 'Wave editor') });
+    f.registerCommand({ id: 'we-save', title: T('wavedit.rt.wave_editor_save_script', 'Wave editor: save script'), group: T('nav.wavedit.t', 'Wave editor'), keywords: 'store library', run: () => $('#saveScript').click() });
+    f.registerCommand({ id: 'we-wave', title: T('wavedit.rt.wave_editor_add_a', 'Wave editor: add a wave'), group: T('nav.wavedit.t', 'Wave editor'), run: () => $('#addWave').click() });
+    f.registerCommand({ id: 'we-new', title: T('wavedit.rt.wave_editor_new_script', 'Wave editor: new script'), group: T('nav.wavedit.t', 'Wave editor'), run: () => $('#newScript').click() });
     renderLibrary();
   });
   window.addEventListener('beforeunload', ev => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });

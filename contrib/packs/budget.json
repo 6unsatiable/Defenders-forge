@@ -1,0 +1,14 @@
+{
+  "comment": "Power budget of the Defender's Forge content pack, measured with server/ext/balance.js (default settings, each item at its own max level, quality 0). budget = perLevel[rarity] x MaxEquipmentLevel. An item must score between band[0] and band[1] of its budget.",
+  "perLevel": { "common": 14, "uncommon": 24, "rare": 42, "epic": 72, "legendary": 120 },
+  "levels": { "common": [10, 14], "uncommon": [14, 20], "rare": [20, 26], "epic": [26, 32], "legendary": [30, 40] },
+  "band": [0.9, 1.0],
+  "realGameTopScore": 5001,
+  "colors": {
+    "common": { "r": 0.8, "g": 0.8, "b": 0.8, "a": 1 },
+    "uncommon": { "r": 0.3, "g": 0.9, "b": 0.35, "a": 1 },
+    "rare": { "r": 0.25, "g": 0.55, "b": 1.0, "a": 1 },
+    "epic": { "r": 0.7, "g": 0.3, "b": 1.0, "a": 1 },
+    "legendary": { "r": 2.0, "g": 1.1, "b": 0.2, "a": 1 }
+  }
+}

@@ -7,12 +7,12 @@
 
 ### Forge your own Dungeon Defenders.
 
-**A mod tool, a Lua loader and 47 in-game mods.**
+**A mod tool, a Lua loader and 61 in-game mods.**
 Edit items and heroes, script the game in Lua, watch your run live, and share what you build.
 
 [![CI](https://github.com/6unsatiable/Defenders-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/6unsatiable/Defenders-forge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e8b455?labelColor=14161e)](LICENSE)
-[![Version 0.7.1](https://img.shields.io/badge/version-0.7.1-e8b455?labelColor=14161e)](CHANGELOG.md)
+[![Version 0.8.0](https://img.shields.io/badge/version-0.8.0-e8b455?labelColor=14161e)](CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/tool-Windows%20%28Linux%20untested%29-62b0ff?labelColor=14161e)](docs/linux-wine.md)
 [![Game builds](https://img.shields.io/badge/game%20builds-32--bit%20%7C%2064--bit-6fd58a?labelColor=14161e)](MODDING.md)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-6fd58a?labelColor=14161e)](CONTRIBUTING.md)
@@ -38,9 +38,9 @@ Edit items and heroes, script the game in Lua, watch your run live, and share wh
 
 <div align="center">
 
-| 47 | 20 | 35 | 0 |
+| 61 | 20 | 51 | 0 |
 |:---:|:---:|:---:|:---:|
-| in-game Lua mods | editor and tool pages | offline test suites | npm dependencies |
+| in-game Lua mods | editor and tool pages | offline test and check runs | npm dependencies |
 
 </div>
 
@@ -57,7 +57,7 @@ Everything the tool changes is backed up first, and writes are refused while the
 
 ### Editor and tool pages
 
-Twenty pages in one dark, gold-trimmed web app that runs only on your own PC (`localhost`).
+Twenty pages in one dark, gold-trimmed web app that runs only on your own PC (`localhost`). The interface comes in seven languages: English, Spanish, German, French, Brazilian Portuguese, Russian and Simplified Chinese (the translations are machine-assisted drafts; [corrections are welcome](docs/localization.md)).
 
 <table>
 <tr>
@@ -104,7 +104,7 @@ Twenty pages in one dark, gold-trimmed web app that runs only on your own PC (`l
 
 ### In-game mods
 
-Forty-seven Lua mods ship in the starter package (both builds identical). A few highlights:
+Sixty-one Lua mods ship in the starter package (both builds identical). A few highlights:
 
 <table>
 <tr>
@@ -133,7 +133,20 @@ Forty-seven Lua mods ship in the starter package (both builds identical). A few 
 </tr>
 </table>
 
+**New in 0.8.0** (tested in the game on one PC, with the limits listed in [docs/feature-matrix.md](docs/feature-matrix.md)):
+
+| What | Mods | Tested |
+|---|---|---|
+| More ways to play | `bounties`, `newgameplus`, `bestiary`, `arenawaves`, `lootrain`, `heroquests`, `speedrun`, `towerlab` | single player and host; progress is **not counted on a multiplayer client**; `towerlab` only partly works |
+| Accessibility | `forgepad` (controller), `colorblind` (palettes, high contrast), `hudlayout2` (drag the HUD with the mouse), `subtitles` (text log of events) | `forgepad` with injected key events only, **no physical controller**; palettes not judged by colour-blind players |
+| Content | `forgepack` (30 items, 6 hero variants) and [ten generated maps](docs/content-packs.md) that you build and install with the Level editor | items partly, each map for one wave |
+| Looks | `forgelogo`, the main menu logo | 32-bit at 1760x990 |
+
 Also in the set: perks, achievements, a roguelike run map and daily challenges, custom enemies and bosses, custom hero tweaks, a wave script runner, an item box sorter, a mission shopping list, defense blueprints, a minimap, hero swap and resume, a profiler feed, a replay recorder, a crash guard that switches off the mod behind a crash loop, an in-game self-test, spectate, recent players, co-op ranking, god mode, glow unlock, movie skip, cheats, custom items, hero profiles, maps, runtime level scripts, ForgeNet / ForgeMult helpers. See [MODDING.md](MODDING.md).
+
+**Main menu logo.** The `forgelogo` mod draws the Defender's Forge logo (shield, crystal and anvil) at the top right of the title screen and the main menu. Install the texture with `node tools/build-logo.js install` (with the game closed; `uninstall` removes it again); without it the mod draws a vector version. Settings: style, position, scale, opacity, animation.
+
+<img src="docs/screenshots/ingame-main-menu-logo.jpg" alt="Screenshot: the Defender's Forge logo on the Dungeon Defenders title screen" width="640"><br><sub>The logo on the title screen (a real game screenshot; it contains game art).</sub>
 
 ### Loader
 
@@ -153,7 +166,7 @@ Also in the set: perks, achievements, a roguelike run map and daily challenges, 
 <table>
 <tr>
 <td width="64"><img src="assets/icons/docs.svg" alt="" width="40"></td><td>User guides, a cookbook of 17 example mods and a generated API reference, in the tool and as a static site (<code>node docs/build-docs.js</code>).</td>
-<td width="64"><img src="assets/icons/package.svg" alt="" width="40"></td><td><code>.forgemod</code> packages: share mods as one file. The starter package holds all 47 mods; <code>packages/index.json</code> feeds the Workshop offline.</td>
+<td width="64"><img src="assets/icons/package.svg" alt="" width="40"></td><td><code>.forgemod</code> packages: share mods as one file. The starter package holds all 61 mods; <code>packages/index.json</code> feeds the Workshop offline.</td>
 </tr>
 </table>
 
@@ -190,11 +203,11 @@ The editor is a plain Node.js server with no npm dependencies, bound to `127.0.0
 
 ## Status and honesty
 
-Version 0.7.1. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/feature-matrix.md](docs/feature-matrix.md); this is the short form.
+Version 0.8.0. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/feature-matrix.md](docs/feature-matrix.md); this is the short form.
 
 | Area | State | What that means |
 |---|---|---|
-| Editor, tool pages, loader, 47 mods, packages | **Built and tested offline** | `node tests/all.js <empty dir outside the game>` runs 37 suites (about 5000 checks) with no game |
+| Editor, tool pages, loader, 61 mods, packages | **Built and tested offline** | `node tests/all.js <empty dir outside the game>` runs 51 test and check runs (about 70,000 checks) with no game; some parts need the game files and Lua 5.4 |
 | Real game, one PC (32-bit mostly) | **Verified** | hooks and console commands, god mode, item and enemy spawning, HUD drawing, struct access, Apply / Restore byte-identical, save sync, custom missions, safe mode, settings, damage meter, combat HUD, key bindings, run modifiers, loot filter, layout, crash report |
 | Multiplayer | **Proven on loopback only** | a 32-bit host and a 64-bit client played on `127.0.0.1:7777`; the earlier failure was the engine's Steam net driver, fixed by `forge.netdriver("ip")` ([details](docs/multiplayer.md)) |
 | Windows executable | **Built and smoke tested** | no Node needed |
@@ -203,7 +216,7 @@ Version 0.7.1. The full, detailed list is in [PROJECT_STATUS.md](PROJECT_STATUS.
 | Newest mods in 64-bit | **Partly verified** | named checks only; see PROJECT_STATUS.md |
 | Menu-page registration across six mods, hero import from the Builds page, Workshop online fetch and drag-and-drop | **Not verified** | |
 
-**Known limits:** live editing is Windows only; brand-new map geometry comes only from the offline generators (`server/mapgen`, `server/assetgen`: no real editor or cooker, lighting is the level's own, translucent materials are not possible, the `.upk` must be installed before the game starts); the patched Frostdale copy shows a modal "official map" box on every load; a second game window needs `Background=1` in `forge.ini` so its START cannot wait at the splash; pet damage in the damage meter is verified in 64-bit only; the cause of a first `ClientTravel("MenuLevel")` being ignored is unproven (`forgeleave` repeats it until the menu is there); the performance numbers (1.1 ms per frame for all 47 mods) are one scenario on one PC.
+**Known limits:** live editing is Windows only; brand-new map geometry comes only from the offline generators (`server/mapgen`, `server/assetgen`: no real editor or cooker, lighting is the level's own, translucent materials are not possible, the `.upk` must be installed before the game starts); the patched Frostdale copy shows a modal "official map" box on every load; a second game window needs `Background=1` in `forge.ini` so its START cannot wait at the splash; pet damage in the damage meter is verified in 64-bit only; the cause of a first `ClientTravel("MenuLevel")` being ignored is unproven (`forgeleave` repeats it until the menu is there); the performance numbers (about 1.5 to 1.9 ms per frame for all 61 mods) are from one PC; the new mods count no progress on a multiplayer client.
 
 Playing online with modded files can desync or get you removed by other players. Use at your own risk, and keep the backups.
 

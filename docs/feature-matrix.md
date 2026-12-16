@@ -1,3 +1,58 @@
+# Review fixes (2026-12-16)
+
+| Feature | Build | Status | Evidence | Notes |
+|---|---|---|---|---|
+| replay with subtitles on: a Forge notice is recorded once | 32 | broken-fixed | one `mod` event per notice in the replay file (two before) | |
+| speedrun: export of a lost run, wave shown after a game over | 32 (wave also 64) | broken-fixed | export has `"victory":false` (was null); screen shows W1 after losing wave 1 | |
+| hudedit reset all also resets the subtitle panel | 32 | broken-fixed | `off_x` 50 back to 0 | |
+| subtitles: one line per boss, history tags once | 32 (tags) | partially | history shows one tag; two goblins have the same object path, ids differ | boss line not seen in the game |
+
+---
+
+# Feature matrix: accessibility mods, content pack and map pack (forgepad, colorblind, hudlayout2, subtitles, forgepack, contrib/levels)
+
+Tested 2026-12-16 in the real game with 61 mods loaded, window 1760x990, one hero (level 10). 32-bit single player unless the row says otherwise. No controller is connected to this PC: controller buttons were sent as `Console.InputKey` events with the game's own key names.
+
+| Feature | Build | Status | Evidence | Notes |
+|---|---|---|---|---|
+| forgepad: key names | 32 | partially | the same XboxTypeS_ and Gamepad_ names are bound in the game's `UDKInput.ini` | no physical controller: not seen that a real pad sends them |
+| forgepad: chord, move, select, back, page, close, switched off, hint line, menu page | 32 (chord and move also 64) | broken-fixed | LB+Back opened the menu, cursor followed the D-pad and stick, A opened the item box, triggers paged, Back closed | keyboard injection fallback works (no `ForgeMenu.act` needed); hint line was wider than the menu, now shrinks |
+| forgepad: draft pick | 32 | verified | D-pad up picked modifier 2 of a run modifier draft | roguelike draft not run |
+| colorblind: four palettes, preview card, exact restore | 32 (deuteranopia also 64) | broken-fixed | menu, switches and subtitle colours changed; screenshots compared; theme values back after `off` | the preview card was under the menu and its switch stayed ON after a reload: both fixed. Not judged by colour-blind players; game HUD colours are not changed |
+| hudlayout2: outlines, drag, right click reset, arrows, wheel resize, save and load, Esc | 32 (start and stop also 64) | verified | real mouse: damage meter dragged, `meter_dx=616` in settings.ini; scale 1.0 to 1.2 with the wheel; layout saved and loaded | the minimap has no wheel resize (its size is not registered as a panel scale) |
+| subtitles: wave start and end, hero down, item drop, achievement, victory, notices, history, menu page | 32 (panel also 64) | broken-fixed | three waves played; lines seen in the history and on screen | default moved to bottom centre (bottom left covered the mana panel). Boss line not seen (no boss level played). The drop line was seen for an item created by the content pack (same hook), not for an enemy drop |
+| forgepack: item give, fields, save round trip | 32 (give also 64) | verified | level, damage, stats and sell worth in the item box as designed; a copy of the save parsed with `server/save.js` had the same numbers | equipping in the item box screen was not done; all 30 items were not given one by one (3 plus 3 rewards) |
+| forgepack: wave reward, page, off removes hero files, client refused | 32; host + client | verified | one item per wave at `reward_every=1`; client `pack give` answered "only the host can create items", box unchanged | pack items are no longer counted as real drops (fixed) |
+| forgepack: six hero variants | 32 (titan also 64) | verified | max health, run speed, size and mana matched each profile exactly; `ch off` restored them | damage, defense, regeneration and cooldown numbers not measured in combat |
+| map pack: 10 levels, 32-bit | 32 | verified | every level: hero on the floor, enemies walked to the crystal and damaged it, wave ended and the next one started | one wave per level; tower placement, flying enemies and the final wave not tried. The donor level starts at wave 2 (stock `DD_Entryway_03` does too) |
+| map pack: 3 levels, 64-bit (Champions Pit, Gauntlet, Labyrinth) | 64 | verified | same checks | |
+
+Menu bug found and fixed in `forgemenu.lua`: a page with a switch row that has a name but no value text stayed empty (`attempt to index a nil value`). `forgemenu.lua` also got `HudLayout.setPreview` for the editor.
+
+---
+
+# Feature matrix: gameplay mods promoted from contrib (bounties, newgameplus, bestiary, arenawaves, towerlab, lootrain, heroquests, speedrun)
+
+Tested 2026-12-16 in the real game with the whole set of 56 mods loaded, level `DD_Lev_02` (easy, 3 waves), one hero (a Guardian), driven through the test bridge; menu pages opened with real key presses. Single player on 32-bit unless the row says otherwise. Multiplayer: 32-bit host and 64-bit client on one PC.
+
+| Feature | Build | Status | Evidence | Notes |
+|---|---|---|---|---|
+| bounties: hunt, boss, swift progress, payment, tracker, menu page, progress kept over a restart | 32 | verified | "Hunt 11 Goblin", "Kill 1 boss", "under 38 s" completed, perk points rose, 3 done after restart | wave goals counted up (2/6), not completed; weekly title not earned |
+| newgameplus: factors, restore, level load, offer after a win, victory reward, menu | 32 | verified | Orc 442 health at level 0, 1105 at level 6, 442 again; level 2 = x0.945 after a map load; "NG+ 2 cleared"; host x1.26 and the client saw the same enemy health | accepting an offer with `ng accept` was covered only offline |
+| bestiary: entries, health and speed, damage-taken multipliers, hover card, menu | 32 | verified | 6 entries; card drawn over the Orc under the crosshair | the game exposes no percent resistances; only PawnDamageResistanceModifier / TowerDamageResistanceMultiplier (1.0 on Orc and Goblin) |
+| arenawaves: factors, extra enemies, waves past the final wave, offers, pick, time limit reinforcements, off restores | 32; host + client | verified | 4 waves cleared on a 3 wave map, offers after wave 2 and 4, overtime arrivals; off restored multipliers, final wave and the infinite flag | card effects use `Perks.temp` (hp, mana, speed checked directly); regeneration and armor cards not measured |
+| towerlab: recording, benchmark, record, overlay, dummies, removal, menu | 32 | partial | Fireball defense with Goblin dummies: 40 dps, 10.1 per unit (cost 4), record stored | dummies are real enemies: they can hurt defenses and count in the wave; removing them kills them (one kill each); an Ogre dummy destroyed a defense in seconds; level shown as the game's UpgradeLevel (0 = first) |
+| lootrain: rain, floor / item box, rarity table, stop on disable, automatic rain, menu | 32; host + client | verified | 15 floor items; all-legendary table gave legendary items; client saw the same 5 floor items | |
+| heroquests: all four steps, points, title, HUD line, menu | 32 | verified | Guardian saga complete, title "Bulwark" | other hero classes not tried (one hero in the save) |
+| speedrun: splits, best, ghost difference, export, restart | 32 | verified | "NEW BEST 1:54.3", "+18.7 vs pb", `replays\speedrun_bests.json` written | |
+| Host only commands refused on a client (`ng set`, `arena on`, `rain`, `lab dummy`) | pair | verified | each answered "only works when you are the host" / "host only" | |
+| Progress counting on a **client** (bounties, heroquests, speedrun, NG+ rewards) | 64 client | does not work | host counted 18 kills, client 0: `forgeprogress` gets no combat phase events on a client | counted on the host and in single player only |
+| Cost | 32 | measured | whole set in a wave: 1.30 to 1.42 ms per frame; these 8 together about 0.35 ms (bestiary 0.23, bounties 0.07) | 64-bit cost not measured |
+
+Bugs found and fixed: HUD lines drawn over the damage meter and each other (new positions; text size no longer moves them); four menu pages were missing from **More** (group "Progress" is not a group of the menu); heroquests had no saga for the Guardian or Barbarian; the bestiary card never showed during play (the game hides the pointer: it now uses the crosshair) and lost its enemies on a mod reload; tower dummies walked up to the defenses; `Destroy` does not remove an enemy; the default Ogre dummy destroyed defenses (now Goblin); arena mode off left the level infinite; NG+ announced the offer twice; speedrun named every console-loaded level "unknown" and showed wave 0 during wave 1; bounty progress carried over to a different goal after a settings change.
+
+---
+
 # Feature matrix: group 1, core gameplay mods
 
 QA round of 2026-12-15 (evening). Real game, this PC: 32-bit game in full, 64-bit game for the same checks (the table says where a check was only done on one build).
@@ -337,3 +392,40 @@ Causes found, in order of size: (1) `obj:get` / `obj:set` / `forge.call` cost 8 
 Frostdale: the box is a Windows message box (class `#32770`, title "Message", text "Attempted to load official map in a non-official manner", button OK), shown by the game's own native code with the game frozen, so it cannot be answered from Lua; `tests/smoke/dialog.ps1` presses OK with a real mouse click, `smoke.js --frostdale` runs the whole test. Results in `research/limits/frostdale.md` section 8: hero, game type, scripted events, SharkMan enemies, **no boss ever spawns**, victory only forced, both builds.
 
 Runs of this follow-up (one session on this PC): single-window both builds with `--pages --frostdale` **147 checks PASS, 0 FAIL**; pair **35 PASS** (twice); boot scenarios **10 PASS** (both builds); loader offline tests 78 / 84 / 3307 / 43 checks pass; `node tests/all.js` all suites pass except where noted: the Lua logic tests (forgenet, forgejoin, content) needed `ForgeNet.forget()` in their fake `setWorld` (a new world is a new level) and pass now (95 / 93 / 122 checks per build); the three suites that read the real saves (`sync`, `buildlib`, `run-tests`) failed while the saves had been changed by the manual game sessions and pass (85 / 175 / 615) with the original saves restored.
+
+# Feature matrix: group 3, main menu logo (`forgelogo.lua`, `tools/build-logo.js`)
+
+Round of 2026-12-16 (32-bit and 64-bit, one game window at a time, loopback only). The mod is byte-identical in `Win32\ForgeMods\mods` and `Win64\ForgeMods\mods`. Details and the things the game taught: MODDING.md, section "Main menu logo".
+
+## Bugs found and fixed in this round
+
+| Bug | Found how | Fix |
+|---|---|---|
+| `DynamicLoadObject` crashed the game when the class argument was nil | a wrong class path (`Core.Texture2D`) in the first probe | the class is `Engine.Texture2D`; the mod checks it before the call |
+| A package from the texture writer could not be loaded standalone (every load returned nil) | five package variants loaded one by one in the game; only those with every export's ExportFlags = 0 loaded | `build-logo.js` clears ForcedExport on all exports (the object path has the package name twice) |
+| The game crashed 29 to 30 seconds after the texture was first drawn | the engine's periodic garbage collection; reproduced in 4 seconds with `WorldInfo.ForceGarbageCollection(false)`, gone with `TimeBetweenPurgingPendingKillObjects` raised, not caused by the format (DXT5, uncompressed, no mips, UI group, streaming flag) or by loading from the render hook | the texture is referenced from the engine (`WeightMapPlaceholderTexture`); setting RF_DisregardForGC on the texture and its package chain did not help |
+| The logo covered the hero selection screen and pop-ups | screenshot of `UI_CharacterSelect` | the logo follows the Scaleform scenes (`UI_TitleScreen` / `UI_MainMenu` only) |
+| An optional-argument `DrawTile` for the light sweep crashed the game | the first version of the sweep | plain 7-argument `DrawTile` of a narrow UV strip in a pale tint |
+| `overlapsMenu` returned true when the test said false (`ok and res or true`) | the logo vanished with the Forge menu open | explicit branches; Lua test added |
+| 0.25 ms per frame (world lookup twice a second, one settings read per option per frame) | `perf.json` | the scene list replaces the world lookup, settings are read four times a second: 0.07 to 0.09 ms |
+
+## Matrix
+
+| Feature | Build | Status | Evidence | Notes |
+|---|---|---|---|---|
+| Logo on the title screen (Press START) and the main menu, top right | both | verified | PrintWindow captures of the game window at 1280x720 and 1783x1003 (32-bit) and 1280x720 (64-bit); a real screen capture of the fullscreen window at 1760x990 (64-bit, 32-bit earlier version); `docs/screenshots/ingame-main-menu.png` is a crop of the 64-bit 1760x990 shot | no overlap with the game's title, buttons or the "Billboard" button at those sizes |
+| Texture look: real Texture2D, DXT5, alpha, loaded at run time from `FG_ForgeLogo.upk` | both | verified | `texture loaded 1024x512` in the log; status `tex=true`; 70 to 80 s with the engine's natural collections, forced full and partial collections, a level (The Summit) and back to the menu (`forgeleave`) without a crash | needs the package in `CookedPCConsole` when the game starts |
+| Vector look (Canvas boxes and text) | 32 | verified | drawn with the package uninstalled (log "missing: ...") and with `style=vector`; 0.3 ms per frame, 236 canvas calls | the automatic fallback; the 64-bit game ran the Lua logic test only for this look |
+| Hidden for other screens | 32, 64 | verified | hero selection (`UI_CharacterSelect`, `UI_HeroSelection`), the billboard pop-up, the game setup dialog: no logo; back on the main menu it returns | options and credits were not opened |
+| Fade in, pulse, light sweep; animation off | 32 | verified | captures at 1 s steps; Lua test | the sweep is subtle on gold; seen as a lighter band over the navy plate |
+| Settings (10), Mod settings page, Settings page of the tool | 32 | verified | in-game page lists "Defender's Forge logo, 10 settings" (screenshot); the tool's parser (`extractDeclares`) reads all ten, their ranges and options (tests) | changing values: set through `forge.settings.set` (position, scale via the Lua test, position and watermark in the game) |
+| Position: top_right, top_center, top_left tried in the game; all seven checked on screen by the Lua test | 32 | verified | top_center overlapped the game's title (as the setting text says); top_left and top_center are hidden while the Forge menu is open (screenshot), top_right stays | the Forge menu panel is at the left |
+| Watermark in levels and the tavern | 32 | verified | faint small logo at top centre in The Summit and in the tavern | hidden by the game's own text where they overlap; off by default |
+| Package `build`, `install`, `uninstall`, `status` | tool | verified | 54 checks in `tests/logo-tests.js` (scratch tree, refusals while the game runs, foreign files, changed files); install and uninstall also run on the real game folder | not a Workshop package (Lua only) and no button |
+| Cost | 32, 64 | measured | `perf.json`: 0.067 (64-bit) to 0.086 (32-bit) ms per frame for the texture look | |
+
+## Not verified in this round
+- 1920x1080 on a real screen of that size (this PC's screen is 1760x990; the game clamps a larger window to the screen: 1783x1003). The layout is relative to the screen height and 16:9 gives the same picture as 1760x990. Other aspect ratios (ultrawide, 4:3).
+- The 64-bit game with the vector look and with the watermark (the mod is the same file; only the Lua logic test ran on both builds), options and credits screens, the Linux build, languages other than English (scene class names do not depend on the language).
+- A fresh install of the tool with only the starter package: `forgelogo.lua` is not in `forge-starter-2.1` yet.
+- The engine slot used to keep the texture alive (`WeightMapPlaceholderTexture`) is a terrain texture; a mod that builds terrain would see the logo texture there.

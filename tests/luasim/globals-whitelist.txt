@@ -1,0 +1,65 @@
+# Globals the Forge mods are ALLOWED to create (deliberate API tables other mods and the Forge menu use). Anything else a mod
+# assigns without `local` is reported as a leak by the mod checks. One name per line; # starts a comment.
+# Env LUASIM_GLOBALS_EXTRA=Name1,Name2 adds names for a single run (for mods under development).
+# --- helpers and APIs of the bundled mods
+Ach
+Blueprint
+BossEvents
+Challenges
+ChaosMods
+CombatHud
+CrashGuard
+CustomEnemies
+CustomHeroes
+DamageMeter
+Dashboard
+EffOverlay
+ForgeCache
+ForgeDefs
+ForgeJoin
+ForgeKeys
+ForgeLogo
+ForgeMenu
+ForgeMult
+ForgeNet
+Friends
+HeroSwap
+HostPanel
+HudLayout
+ItemSorter
+Layout
+Levels
+Loot
+LootFilter
+Maps
+Minimap
+PerfProbe
+Perks
+Pity
+Progress
+PvPScore
+Replay
+ResumeRun
+Rogue
+RunMods
+SelfTest
+ShoppingList
+Spectate
+WaveScripts
+# --- hand-over flags between mods (set by one mod, read by another)
+LootFilterSpawning
+ForgeMenuLater
+ProgressLater
+# --- staged contrib API tables (deliberate globals; promote together with the mod)
+ArenaWaves
+Bestiary
+Bounties
+ForgePad
+ForgeTheme
+HeroQuests
+HudEdit
+LootRain
+NewGamePlus
+SpeedRun
+Subtitles
+TowerLab

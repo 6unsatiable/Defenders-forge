@@ -1,0 +1,118 @@
+{
+ "format": 1,
+ "comment": "Facts about existing game item templates the pack builds on (read from the item catalog by tools of this repo). Used only to check that a base exists and has the right category; no game data is copied.",
+ "bases": {
+  "DunDefEquipment.EquipmentSquire.BroadswordStyle1": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentSquire.BroadswordStyle10": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentMage.MagicStaffStyle1": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentHuntress.CrossbowStyle1": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentMonk.MonkSpearStyle1": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentGeneric.BootsArmorBase_Chain": {
+   "category": "armor",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentSquire.BroadswordStyle4": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentMage.MagicStaffStyle5": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentHuntress.CrossbowStyle4": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentMonk.MonkSpearStyle5": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentGeneric.GauntletArmorBase_Chain": {
+   "category": "armor",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentGeneric.TorsoArmorBase_Chain": {
+   "category": "armor",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment_Familiars.Equipment_Familiar_Imp": {
+   "category": "pet",
+   "cls": "HeroEquipment_Familiar_TowerHealer"
+  },
+  "DunDefEquipment_Familiars.Equipment_Familiar_Hawk": {
+   "category": "pet",
+   "cls": "HeroEquipment_Familiar_WithProjectileAI"
+  },
+  "DunDefEquipment.EquipmentSquire.BroadswordStyle3": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentMage.MagicStaffStyle9": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentHuntress.CrossbowStyle7": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentMonk.MonkSpearStyle9": {
+   "category": "weapon",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentGeneric.HelmetArmorBase_Plate": {
+   "category": "armor",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentGeneric.BootsArmorBase_Plate": {
+   "category": "armor",
+   "cls": "HeroEquipment"
+  },
+  "DunDef_CDT_Update3.GargoyleMask.AccessoryEquipment_GargoyleMask": {
+   "category": "accessory",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment_Familiars.Equipment_Familiar_Serpent": {
+   "category": "pet",
+   "cls": "HeroEquipment_Familiar_WithProjectileAI"
+  },
+  "DunDefEquipment.EquipmentGeneric.TorsoArmorBase_Plate": {
+   "category": "armor",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment.EquipmentGeneric.GauntletArmorBase_Plate": {
+   "category": "armor",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment_Familiars.Equipment_Familiar_Griffon": {
+   "category": "pet",
+   "cls": "HeroEquipment_Familiar_WithProjectileAI"
+  },
+  "DunDef_CDT_Update3.GargoyleHorns.AccessoryEquipment_GargoyleHorns": {
+   "category": "accessory",
+   "cls": "HeroEquipment"
+  },
+  "DunDef_CDT_Update3.GargoyleBracers.AccessoryEquipment_GargoyleBracers": {
+   "category": "accessory",
+   "cls": "HeroEquipment"
+  },
+  "DunDefEquipment_Familiars.Equipment_Familiar_Dragon": {
+   "category": "pet",
+   "cls": "HeroEquipment_Familiar_WithProjectileAI"
+  }
+ }
+}

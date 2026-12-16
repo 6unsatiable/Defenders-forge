@@ -22,7 +22,12 @@ const RULES = [
 const DEAD = new Set(RULES.map(r => r[0]));
 const NO_EFFECT = 'This setting has no effect: Dungeon Defenders does not read it from the ini file.';
 
+/**
+ * Game rules kept in UDKDundef.ini, with the original value remembered so Restore can put it back.
+ * Rules the game does not read are listed as "dead" and can only be cleared. Values are validated strings (check()).
+ */
 class Rules {
+/** @param {string} ini path of UDKDundef.ini @param {string} store path of the tool's rules.json */
   constructor(ini, store) {
     this.ini = ini; this.store = store;
     const saved = safe.readJson(store, {});
@@ -47,6 +52,7 @@ class Rules {
     const start = head + m.index + key.length + 1;
     return [start, start + m[1].length];
   }
+/** Rules found in the ini: [{id, label, help, original, value, current, dead}]. Empty when the ini is missing. */
   list() {
     if (!fs.existsSync(this.ini)) return [];
     const { text } = this.read();
@@ -60,12 +66,14 @@ class Rules {
       return [{ id, label, help: DEAD.has(id) ? NO_EFFECT : help, original, value: this.values[id] ?? original, current, dead: DEAD.has(id) }];
     });
   }
+/** Validates a value for a rule. @returns {string} the cleaned value @throws {Error} Unknown rule / Invalid value */
   check(id, value) {
     value = String(value).trim();
     if (!RULES.some(r => r[0] === id)) throw new Error('Unknown rule');
     if (id === 'friendly' ? !/^(true|false)$/i.test(value) : id === 'players' ? !/^[1-9]\d?$/.test(value) : !/^\d{1,6}(\.\d{1,4})?$/.test(value)) throw new Error('Invalid value: ' + value);
     return value;
   }
+/** Sets (or with null, clears) the wanted value of one rule and saves. */
   set(id, value) {
     if (value === null) delete this.values[id];
     else {
@@ -100,6 +108,7 @@ class Rules {
     safe.write(this.ini, wide ? Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]) : Buffer.from(text, 'latin1'));
   }
   // Rules no longer wanted go back to their original value.
+/** Writes wanted values into the ini and puts back the rest (called by Apply). */
   install() {
     this.write({ ...this.originals, ...this.values });
     for (const id of Object.keys(this.originals)) if (!(id in this.values)) delete this.originals[id];

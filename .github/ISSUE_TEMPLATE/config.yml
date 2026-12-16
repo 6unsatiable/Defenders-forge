@@ -8,4 +8,10 @@ contact_links:
     about: Please do not file vulnerabilities as public issues. See SECURITY.md.
   - name: Troubleshooting guide
     url: https://github.com/6unsatiable/Defenders-forge/blob/main/docs/troubleshooting.md
-    about: Most install and "the game does not start" problems are answered here.
+    about: Step-by-step answers for install problems, crashes, two game windows, saves and multiplayer.
+  - name: Community guide (sharing mods, packages, builds and maps)
+    url: https://github.com/6unsatiable/Defenders-forge/blob/main/docs/community.md
+    about: How to share your work safely, and where to post it. Never attach game files.
+  - name: Roadmap and known limits
+    url: https://github.com/6unsatiable/Defenders-forge/blob/main/docs/roadmap.md
+    about: What is done, what is next, and what is not planned. Check here before asking for a feature.

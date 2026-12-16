@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Balance</title>
+<title data-i18n="balance.defender_s_forge_balance">Defender's Forge — Balance</title>
 <link rel="stylesheet" href="style.css">
 <style>
 [hidden]{display:none!important}
@@ -15,7 +15,7 @@ main.bal{display:block;flex:1;overflow-y:auto;padding:14px 22px 40px;min-height:
 .tool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .tool input[type=search]{width:240px}
 .tool label{color:var(--dim)}
-.tool input[type=number]{width:78px}
+.tool input[type=number]{width:96px}
 .panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px;margin-bottom:14px}
 .panel h3{color:var(--gold);font:700 16px var(--font-display,Georgia,serif);margin-bottom:8px}
 .note{color:var(--dim);font-size:12px;margin:6px 0}
@@ -40,7 +40,7 @@ table.bt td.name a{color:var(--text);cursor:pointer;text-decoration:none}table.b
 .chipbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chip{padding:3px 10px;border-radius:99px;font-size:12px;color:var(--dim);border:1px solid var(--line);background:var(--panel2)}
 .chip.on{color:var(--gold);border-color:var(--gold2);background:#2a2214}
-.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px 18px}
 .fld{display:grid;grid-template-columns:minmax(0,1fr) 110px 26px;gap:6px;align-items:center}
 .fld label{overflow-wrap:anywhere}.fld small{display:block;color:var(--dim);font-size:11px;line-height:1.3}
 .fld input,.fld select{width:100%}.fld.wide{grid-template-columns:minmax(0,1fr) 190px 26px}
@@ -62,85 +62,86 @@ dialog p{margin:6px 0}.presets{display:flex;gap:8px;justify-content:flex-end;mar
 @media(max-width:700px){main.bal{padding:10px}.fld,.fld.wide{grid-template-columns:minmax(0,1fr) 100px 24px}.tool input[type=search]{width:100%}}
 table.bt .ui-empty h3{font:700 14px var(--font-display,Georgia,serif);text-transform:none;letter-spacing:0;color:var(--text-hi,#f3f1ea);margin:0}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Balance</b><small>Compare item power, find outliers, tune and apply</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="nav.balance.t">Balance</b><small data-i18n="nav.balance.d">Compare item power, find outliers, tune and apply</small></div></div>
   <div class="spacer"></div>
-  <span id="selPill" class="pill" title="Items you ticked in the list">0 selected</span>
+  <span id="selPill" class="pill" title="Items you ticked in the list" data-i18n-attr="title:balance.items_you_ticked_in">0 selected</span>
   <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
 </header>
 <main class="bal">
-  <div class="tabs" id="tabs" role="tablist" aria-label="Balance sections">
-    <button data-tab="items" role="tab" id="bt-items" aria-controls="tab-items">Items</button><button data-tab="curves" role="tab" id="bt-curves" aria-controls="tab-curves">Curves</button><button data-tab="compare" role="tab" id="bt-compare" aria-controls="tab-compare">Compare</button>
-    <button data-tab="tune" role="tab" id="bt-tune" aria-controls="tab-tune">Tune</button><button data-tab="settings" role="tab" id="bt-settings" aria-controls="tab-settings">Model settings</button>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Balance sections" data-i18n-attr="aria-label:balance.balance_sections">
+    <button data-tab="items" role="tab" id="bt-items" aria-controls="tab-items" data-i18n="nav.items.t">Items</button><button data-tab="curves" role="tab" id="bt-curves" aria-controls="tab-curves" data-i18n="balance.curves">Curves</button><button data-tab="compare" role="tab" id="bt-compare" aria-controls="tab-compare" data-i18n="builds.compare">Compare</button>
+    <button data-tab="tune" role="tab" id="bt-tune" aria-controls="tab-tune" data-i18n="balance.tune">Tune</button><button data-tab="settings" role="tab" id="bt-settings" aria-controls="tab-settings" data-i18n="balance.model_settings">Model settings</button>
   </div>
 
   <section id="tab-items" role="tabpanel" aria-labelledby="bt-items">
-    <div class="note">Every score comes from the power model on the Model settings tab (a yardstick for comparing items, not the game's own formula). Tick items to compare, draw curves or tune them together.</div>
+    <div class="note" data-i18n="balance.every_score_comes_from">Every score comes from the power model on the Model settings tab (a yardstick for comparing items, not the game's own formula). Tick items to compare, draw curves or tune them together.</div>
     <div class="tool">
-      <input id="q" type="search" placeholder="Search name or template path…" autocomplete="off">
-      <select id="fCat" title="Category"><option value="">All categories</option></select>
-      <select id="fGroup" title="Group of comparable items"><option value="">All groups</option></select>
-      <select id="fFlag" title="Outlier filter"><option value="">Any status</option><option value="out">Outliers (high or low)</option><option value="high">Too strong</option><option value="low">Too weak</option><option value="edited">Edited by you</option><option value="nodata">No power data</option></select>
-      <label>Level <input id="oLevel" type="number" min="1" max="99" step="1" placeholder="saved"></label>
-      <label>Quality <input id="oQual" type="number" min="0" max="1" step="0.05" placeholder="saved"></label>
-      <button id="clearOver" class="ghost" title="Go back to the saved level and quality">Use saved</button>
+      <input id="q" type="search" placeholder="Search name or template path…" autocomplete="off" data-i18n-attr="placeholder:balance.search_name_or_template">
+      <select id="fCat" title="Category" data-i18n-attr="title:balance.category"><option value="" data-i18n="balance.all_categories">All categories</option></select>
+      <select id="fGroup" title="Group of comparable items" data-i18n-attr="title:balance.group_of_comparable_items"><option value="" data-i18n="balance.all_groups">All groups</option></select>
+      <select id="fFlag" title="Outlier filter" data-i18n-attr="title:balance.outlier_filter"><option value="" data-i18n="balance.any_status">Any status</option><option value="out" data-i18n="balance.outliers_high_or_low">Outliers (high or low)</option><option value="high" data-i18n="balance.too_strong">Too strong</option><option value="low" data-i18n="balance.too_weak">Too weak</option><option value="edited" data-i18n="balance.edited_by_you">Edited by you</option><option value="nodata" data-i18n="balance.no_power_data">No power data</option></select>
+      <label><span data-i18n="save.rt.level">Level</span> <input id="oLevel" type="number" min="1" max="99" step="1" placeholder="saved" data-i18n-attr="placeholder:balance.saved"></label>
+      <label><span data-i18n="balance.quality">Quality</span> <input id="oQual" type="number" min="0" max="1" step="0.05" placeholder="saved" data-i18n-attr="placeholder:balance.saved"></label>
+      <button id="clearOver" class="ghost" title="Go back to the saved level and quality" data-i18n="balance.use_saved" data-i18n-attr="title:balance.go_back_to_the">Use saved</button>
     </div>
     <div class="tool"><span id="count" class="note"></span><span class="spacer"></span>
-      <button id="selShown">Tick shown</button><button id="selNone">Clear ticks</button><button id="selOut" title="Tick every item flagged as too strong or too weak in the shown list">Tick outliers</button></div>
+      <button id="selShown" data-i18n="balance.tick_shown">Tick shown</button><button id="selNone" data-i18n="balance.clear_ticks">Clear ticks</button><button id="selOut" title="Tick every item flagged as too strong or too weak in the shown list" data-i18n="balance.tick_outliers" data-i18n-attr="title:balance.tick_every_item_flagged">Tick outliers</button></div>
     <div class="scroll" style="max-height:62vh;overflow-y:auto"><table class="bt"><thead id="thead"></thead><tbody id="rows"></tbody></table></div>
-    <div class="tool" style="margin-top:8px"><button id="more" hidden>Show more</button></div>
-    <h3 style="margin:18px 0 6px;font:700 16px var(--font-display,Georgia,serif);color:var(--gold)">Groups</h3>
-    <div class="scroll"><table class="bt"><thead><tr><th class="nosort">Group</th><th class="num nosort">Items</th><th class="num nosort">Counted</th><th class="num nosort">Median</th><th class="num nosort">Spread</th><th class="num nosort">Lowest</th><th class="num nosort">Highest</th><th class="nosort">Judged</th></tr></thead><tbody id="groups"></tbody></table></div>
+    <div class="tool" style="margin-top:8px"><button id="more" hidden data-i18n="balance.show_more">Show more</button></div>
+    <h3 style="margin:18px 0 6px;font:700 16px var(--font-display,Georgia,serif);color:var(--gold)" data-i18n="balance.groups">Groups</h3>
+    <div class="scroll"><table class="bt"><thead><tr><th class="nosort" data-i18n="balance.group">Group</th><th class="num nosort" data-i18n="nav.items.t">Items</th><th class="num nosort" data-i18n="balance.counted">Counted</th><th class="num nosort" data-i18n="balance.median">Median</th><th class="num nosort" data-i18n="balance.spread">Spread</th><th class="num nosort" data-i18n="balance.lowest">Lowest</th><th class="num nosort" data-i18n="balance.highest">Highest</th><th class="nosort" data-i18n="balance.judged">Judged</th></tr></thead><tbody id="groups"></tbody></table></div>
   </section>
 
   <section id="tab-curves" role="tabpanel" aria-labelledby="bt-curves" hidden>
-    <div class="note">Power against level. The dashed grey line is the median of the item's group at the same level. Tick up to 6 items on the Items tab.</div>
+    <div class="note" data-i18n="balance.power_against_level_the">Power against level. The dashed grey line is the median of the item's group at the same level. Tick up to 6 items on the Items tab.</div>
     <div class="tool">
-      <label>Show <select id="cMode"><option value="items">the ticked items at one quality</option><option value="quality">the first ticked item at several qualities</option></select></label>
-      <label id="cQualBox">Quality <input id="cQual" type="number" min="0" max="1" step="0.05"></label>
-      <button id="cDraw" class="primary">Draw</button>
+      <label><span data-i18n="balance.show">Show</span> <select id="cMode"><option value="items" data-i18n="balance.the_ticked_items_at">the ticked items at one quality</option><option value="quality" data-i18n="balance.the_first_ticked_item">the first ticked item at several qualities</option></select></label>
+      <label id="cQualBox"><span data-i18n="balance.quality">Quality</span> <input id="cQual" type="number" min="0" max="1" step="0.05"></label>
+      <button id="cDraw" class="primary" data-i18n="balance.draw">Draw</button>
     </div>
     <div id="chartBox"></div><div id="legend" class="legend"></div><div id="chartNote" class="note"></div>
   </section>
 
   <section id="tab-compare" role="tabpanel" aria-labelledby="bt-compare" hidden>
-    <div class="note">Side by side with the group median as the template. Change a number and press Enter to apply it as an edit (it goes live when Live is on). The gold numbers differ between the items.</div>
-    <div class="tool"><button id="cmpRefresh">Refresh</button><span class="note" id="cmpInfo"></span></div>
+    <div class="note" data-i18n="balance.side_by_side_with">Side by side with the group median as the template. Change a number and press Enter to apply it as an edit (it goes live when Live is on). The gold numbers differ between the items.</div>
+    <div class="tool"><button id="cmpRefresh" data-i18n="play.refresh">Refresh</button><span class="note" id="cmpInfo"></span></div>
     <div class="scroll"><table class="bt cmp" id="cmpTable"></table></div>
   </section>
 
   <section id="tab-tune" role="tabpanel" aria-labelledby="bt-tune" hidden>
     <div class="panel">
-      <h3>Tune the ticked items</h3>
+      <h3 data-i18n="balance.tune_the_ticked_items">Tune the ticked items</h3>
       <div class="tool">
         <label>How <select id="tMode">
-          <option value="median">Match the group median</option><option value="percent">Change power by a percent</option>
-          <option value="target">Reach a score</option><option value="field">Set or scale one field</option></select></label>
-        <label id="tValBox">Value <input id="tVal" type="number" step="any"></label>
-        <span id="tFieldsBox" class="chipbar"><label><input type="checkbox" id="tDamage" checked> damage bonus</label><label><input type="checkbox" id="tAlt"> alternate damage</label><label><input type="checkbox" id="tElem"> elemental damage</label><label><input type="checkbox" id="tStats"> positive stats</label></span>
+          <option value="median" data-i18n="balance.match_the_group_median">Match the group median</option><option value="percent" data-i18n="balance.change_power_by_a">Change power by a percent</option>
+          <option value="target" data-i18n="balance.reach_a_score">Reach a score</option><option value="field" data-i18n="balance.set_or_scale_one">Set or scale one field</option></select></label>
+        <label id="tValBox"><span data-i18n="balance.value">Value</span> <input id="tVal" type="number" step="any"></label>
+        <span id="tFieldsBox" class="chipbar"><label><input type="checkbox" id="tDamage" checked> <span data-i18n="balance.damage_bonus">damage bonus</span></label><label><input type="checkbox" id="tAlt"> <span data-i18n="balance.alternate_damage">alternate damage</span></label><label><input type="checkbox" id="tElem"> <span data-i18n="balance.elemental_damage">elemental damage</span></label><label><input type="checkbox" id="tStats"> <span data-i18n="balance.positive_stats">positive stats</span></label></span>
         <span id="tOneBox" class="chipbar" hidden>
-          <select id="tField" aria-label="Field to tune"></select><select id="tIndex" aria-label="Slot"></select>
-          <select id="tOp"><option value="set">set to</option><option value="scale">change by %</option></select></span>
+          <select id="tField" aria-label="Field to tune" data-i18n-attr="aria-label:balance.field_to_tune"></select><select id="tIndex" aria-label="Slot" data-i18n-attr="aria-label:balance.slot"></select>
+          <select id="tOp"><option value="set" data-i18n="balance.set_to">set to</option><option value="scale" data-i18n="balance.change_by">change by %</option></select></span>
       </div>
       <p class="note" id="tHelp"></p>
-      <div class="tool"><button id="tPreview" class="primary">Preview</button><button id="tUndo" title="Put back what the last apply replaced">Undo last apply</button><span class="note" id="tInfo"></span></div>
+      <div class="tool"><button id="tPreview" class="primary" data-i18n="builds.rt.preview">Preview</button><button id="tUndo" title="Put back what the last apply replaced" data-i18n="balance.undo_last_apply" data-i18n-attr="title:balance.put_back_what_the">Undo last apply</button><span class="note" id="tInfo"></span></div>
     </div>
-    <div class="scroll" id="planBox" hidden><table class="bt"><thead><tr><th class="nosort"><input type="checkbox" id="planAll" checked title="Include all"></th><th class="nosort">Item</th><th class="nosort">Change</th><th class="num nosort">Power before</th><th class="num nosort">after</th></tr></thead><tbody id="planRows"></tbody></table></div>
-    <div class="sticky" id="applyBar" hidden><button id="tApply" class="primary">Apply selected changes</button> <span class="note" id="applyInfo"></span></div>
+    <div class="scroll" id="planBox" hidden><table class="bt"><thead><tr><th class="nosort"><input type="checkbox" id="planAll" checked title="Include all" data-i18n-attr="title:balance.include_all"></th><th class="nosort" data-i18n="builds.rt.lib_item">Item</th><th class="nosort" data-i18n="balance.change">Change</th><th class="num nosort" data-i18n="balance.power_before">Power before</th><th class="num nosort" data-i18n="balance.power_after">after</th></tr></thead><tbody id="planRows"></tbody></table></div>
+    <div class="sticky" id="applyBar" hidden><button id="tApply" class="primary" data-i18n="balance.apply_selected_changes">Apply selected changes</button> <span class="note" id="applyInfo"></span></div>
     <div class="panel" style="margin-top:14px">
-      <h3>Game files</h3>
-      <p class="note">Applying here stores edits like the main editor does (and sends them to the running game when Live is on). Writing them into the game files is the same Apply as on the main page; it needs the game closed.</p>
-      <div class="tool"><button id="gInstall">Write edits into game files</button><button id="gRevertAll" class="ghost" title="Discard every pending edit, not only balance edits">Discard all pending edits</button></div>
+      <h3 data-i18n="balance.game_files">Game files</h3>
+      <p class="note" data-i18n="balance.applying_here_stores_edits">Applying here stores edits like the main editor does (and sends them to the running game when Live is on). Writing them into the game files is the same Apply as on the main page; it needs the game closed.</p>
+      <div class="tool"><button id="gInstall" data-i18n="balance.write_edits_into_game">Write edits into game files</button><button id="gRevertAll" class="ghost" title="Discard every pending edit, not only balance edits" data-i18n="balance.discard_all_pending_edits" data-i18n-attr="title:balance.discard_every_pending_edit">Discard all pending edits</button></div>
     </div>
   </section>
 
   <section id="tab-settings" role="tabpanel" aria-labelledby="bt-settings" hidden>
-    <div class="note">The power model: score = (damage bonus x multiplier + alternate + elemental + weighted stats) x level factor. Weights are points per unit. Defaults are a starting point, change anything. Saved on this computer in data\balance-settings.json.</div>
+    <div class="note" data-i18n="balance.the_power_model_score">The power model: score = (damage bonus x multiplier + alternate + elemental + weighted stats) x level factor. Weights are points per unit. Defaults are a starting point, change anything. Saved on this computer in data\balance-settings.json.</div>
     <div id="form"></div>
-    <div class="sticky"><button id="sSave" class="primary">Save settings</button> <button id="sReset">Reset all to defaults</button> <span class="note" id="sInfo"></span></div>
+    <div class="sticky"><button id="sSave" class="primary" data-i18n="history.rt.save_settings">Save settings</button> <button id="sReset" data-i18n="balance.reset_all_to_defaults">Reset all to defaults</button> <span class="note" id="sInfo"></span></div>
   </section>
 </main>
 <dialog id="ask"></dialog>

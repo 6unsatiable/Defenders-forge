@@ -1,0 +1,222 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "Archipelago",
+ "id": "FG_Archipelago",
+ "objective": "Islands joined by narrow bridges: hold the middle one!",
+ "waves": {
+  "final": 12,
+  "FirstWaveBuildTime": 80,
+  "EnemyNumMultiplier": 0.85,
+  "GlobalTreasureChestNum": 5
+ },
+ "rooms": [
+  {
+   "center": [
+    0,
+    0
+   ],
+   "size": [
+    1280,
+    1280
+   ],
+   "material": "floor"
+  },
+  {
+   "center": [
+    -2304,
+    1792
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "material": "wood"
+  },
+  {
+   "center": [
+    2304,
+    1792
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "material": "wood"
+  },
+  {
+   "center": [
+    -2304,
+    -1792
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "material": "wood"
+  },
+  {
+   "center": [
+    2304,
+    -1792
+   ],
+   "size": [
+    896,
+    896
+   ],
+   "material": "wood"
+  }
+ ],
+ "lanes": [
+  {
+   "id": "bridgeNW",
+   "width": 256,
+   "path": [
+    [
+     -2304,
+     1792
+    ],
+    [
+     -640,
+     1792
+    ],
+    [
+     -640,
+     640
+    ]
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "bridgeNE",
+   "width": 256,
+   "path": [
+    [
+     2304,
+     1792
+    ],
+    [
+     640,
+     1792
+    ],
+    [
+     640,
+     640
+    ]
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "bridgeSW",
+   "width": 256,
+   "path": [
+    [
+     -2304,
+     -1792
+    ],
+    [
+     -640,
+     -1792
+    ],
+    [
+     -640,
+     -640
+    ]
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "bridgeSE",
+   "width": 256,
+   "path": [
+    [
+     2304,
+     -1792
+    ],
+    [
+     640,
+     -1792
+    ],
+    [
+     640,
+     -640
+    ]
+   ],
+   "material": "wood"
+  },
+  {
+   "id": "shoreW",
+   "width": 256,
+   "path": [
+    [
+     -2304,
+     1792
+    ],
+    [
+     -2304,
+     -1792
+    ]
+   ],
+   "material": "wood"
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   -192,
+   64
+  ],
+  "yaw": 0
+ },
+ "crystal": {
+  "pos": [
+   64,
+   64
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    -2304,
+    1792
+   ]
+  },
+  {
+   "pos": [
+    2304,
+    1792
+   ]
+  },
+  {
+   "pos": [
+    -2304,
+    -1792
+   ]
+  },
+  {
+   "pos": [
+    2304,
+    -1792
+   ]
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    320,
+    320
+   ],
+   "scale": 0.4,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -320,
+    -320
+   ],
+   "scale": 0.4,
+   "material": "floor"
+  }
+ ]
+}

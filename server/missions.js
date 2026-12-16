@@ -75,6 +75,11 @@ const readFstr = (b) => {
   return n < 0 ? b.toString('utf16le', 4, 4 + (-n - 1) * 2) : b.toString('latin1', 4, 4 + n - 1);
 };
 
+/**
+ * Custom campaign missions: stored in data/, patched into the hero manager object when the package is built (see server.js buildPackage),
+ * and written to the localisation files. Needs the package only when listing or patching.
+ * @param {{pkg: import('./upk').Package, data: string, cooked: string}} o
+ */
 module.exports = function missions({ pkg, data, cooked }) {
   const FILE = path.join(data, 'missions.json');
   let state = safe.readJson(FILE, { custom: [], applied: '' });

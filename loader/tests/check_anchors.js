@@ -1,7 +1,7 @@
 // Offline check: pulls the anchor table out of proxy.cpp and runs the same signature scan on the x64 exe on disk.
 // usage: node check_anchors.js [DunDefGame.exe (Win64)] [reDir with pe.js/sig.js]
 const fs=require('fs'),path=require('path');
-const exe=process.argv[2]||'D:/Cracked/Dungeon Defenders/Binaries/Win64/DunDefGame.exe';
+const exe=process.argv[2]||(process.env.DD_GAME||require('path').resolve(__dirname,'..','..','..'))+'/Binaries/Win64/DunDefGame.exe';
 const re=process.argv[3]||'re/x64';
 const load=require(path.join(re,'pe.js')),{search}=require(path.join(re,'sig.js'));
 const src=fs.readFileSync(path.join(__dirname,'..','proxy.cpp'),'utf8');

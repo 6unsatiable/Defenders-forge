@@ -32,6 +32,10 @@ function crc(buf) {
   return (~c) >>> 0;
 }
 
+/**
+ * Opens a DunDefHeroes.dun file: checks the version and inflates the payload.
+ * @param {Buffer} file @returns {{raw: Buffer, unknown: number}} raw payload and the header value pack() must carry over
+ */
 function unpack(file) {
   if (file.readUInt32LE(0) !== VERSION) throw new Error('Unsupported save version ' + file.readUInt32LE(0));
   if (crc(file.subarray(20)) !== file.readUInt32LE(16)) throw new Error('The save file checksum does not match.');
@@ -48,6 +52,7 @@ function unpack(file) {
 }
 
 // `unknown` is a header value whose meaning we have not worked out; it is carried over unchanged.
+/** Inverse of unpack: compresses the payload in blocks, with the CRCs the game checks. @param {Buffer} raw @param {number} unknown @returns {Buffer} */
 function pack(raw, unknown) {
   const blockSize = 0x20000;
   const blocks = [];
@@ -112,6 +117,7 @@ const writeRecord = (fields, values) => Buffer.concat(fields.flatMap(([name, typ
 const isTemplate = s => /^[\w-]+(\.[\w-]+)+$/.test(s);
 
 // Finds every hero and item. Items sit in lists that are prefixed by their length.
+/** Locates every hero and item in a save payload. @param {Buffer} raw @returns {{heroes: object[], items: object[], groups: object[]}} */
 function parse(raw) {
   const heroes = [], items = [];
   const eqF = schema.EquipmentSaveInfo, heroF = schema.HeroSaveInfo;
@@ -487,6 +493,7 @@ function modify(raw, request = {}, { random = randomId, catalog, report = [] } =
 }
 
 // Problems in the save as it is on disk (nothing repaired).
+/** @param {Buffer} raw @param {(templatePath: string) => object|null} catalog @returns {object[]} the issues found (see inspect) */
 function check(raw, catalog) {
   const data = parse(raw);
   return inspect({
@@ -495,6 +502,10 @@ function check(raw, catalog) {
   }, catalog);
 }
 
+/**
+ * The player's save on disk: load for display, write a checked change (with a backup first), undo the last write.
+ * All copies of the save (both builds, .bak, SteamData) are written together.
+ */
 class SaveFile {
   // catalog(templatePath) describes the game's templates (see inspect)
   constructor(game, backups, catalog) {
@@ -510,6 +521,7 @@ class SaveFile {
   copies(file) {
     return [file, file + '.bak', path.join(path.dirname(file), 'SteamData', 'DunDefHeroes.dun')].filter(f => fs.existsSync(f));
   }
+/** The state the Save page shows. @returns {{found: boolean, file?: string, version?: string, heroes?: object[], items?: object[], issues?: object[]}} */
   load() {
     const file = this.locate();
     if (!file) return { found: false };
@@ -527,6 +539,7 @@ class SaveFile {
   list() {
     return fs.existsSync(this.backups) ? fs.readdirSync(this.backups).filter(n => /^\d+$/.test(n)).sort((a, b) => a - b) : [];
   }
+/** Applies a change request and writes it. @param {string} version hash the page loaded (a changed save is refused) @returns {string[]} report lines @throws {Error} when the save changed or the result does not read back */
   write(version, request) {
     const file = this.locate();
     if (!file) throw new Error('No save file found.');
@@ -555,6 +568,7 @@ class SaveFile {
     fs.renameSync(dir + '.partial', dir);
   }
   // Puts back the files as they were before the last write.
+/** Restores the files as they were before the last write. @throws {Error} when there is no (complete) backup */
   undo() {
     const last = this.list().at(-1);
     if (!last) throw new Error('There is no backup to restore.');

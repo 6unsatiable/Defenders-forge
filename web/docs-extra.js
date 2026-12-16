@@ -4,6 +4,7 @@
 (function () {
   const content = document.getElementById('content'), nav = document.getElementById('nav'), toc = document.getElementById('toc');
   if (!content || !nav) return;
+  const T = (k, d, v) => Forge.t(k, d, v);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let spy = null;
 
@@ -28,7 +29,7 @@
     // a link on every h2 and h3 that copies the address of that section
     const slug = slugNow();
     page.querySelectorAll('h2[id],h3[id]').forEach(hd => {
-      const a = document.createElement('a'); a.className = 'anchor'; a.href = '#/' + slug + '/' + hd.id; a.textContent = '#'; a.setAttribute('aria-label', 'Link to this section');
+      const a = document.createElement('a'); a.className = 'anchor'; a.href = '#/' + slug + '/' + hd.id; a.textContent = '#'; a.setAttribute('aria-label', T('docs.rt.link_section', 'Link to this section'));
       hd.appendChild(a);
     });
     // pager as two cards
@@ -59,7 +60,7 @@
     const e = content.querySelector('.errbox:not([data-retry])');
     if (!e) return;
     e.dataset.retry = '1';
-    const b = document.createElement('button'); b.textContent = 'Try again';
+    const b = document.createElement('button'); b.textContent = T('ui.tryagain', 'Try again');
     b.onclick = () => location.reload();
     e.appendChild(b);
   }
@@ -69,7 +70,7 @@
 
   // a skeleton instead of the bare "Loading" line, and a hint of "/" in the search box
   const loading = content.querySelector('.muted');
-  if (loading && !content.querySelector('.page')) content.innerHTML = '<div class="skeleton" aria-busy="true" aria-label="Loading the page"><i class="t"></i><i class="m"></i><i class="s"></i><i class="m"></i><i class="s"></i></div>';
+  if (loading && !content.querySelector('.page')) content.innerHTML = '<div class="skeleton" aria-busy="true" aria-label="' + esc(T('docs.rt.loading_page', 'Loading the page')) + '"><i class="t"></i><i class="m"></i><i class="s"></i><i class="m"></i><i class="s"></i></div>';
   const sb = document.querySelector('.searchBox');
   if (sb && !sb.querySelector('.kbd')) { const k = document.createElement('span'); k.className = 'kbd'; k.setAttribute('aria-hidden', 'true'); k.textContent = '/'; sb.appendChild(k); }
 })();

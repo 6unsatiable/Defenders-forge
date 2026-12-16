@@ -108,6 +108,20 @@ Sub-tables of `forge` that the loader provides; the infrastructure mods `perfpro
 | `forge.perf.errors([sinceSeq])` | Errors raised by mod code (the last 40) as { {seq, mod, msg, t} }. |
 | `forge.mods()` | What the last load did with every mod file: { {name, state = "loaded" | "failed" | "off" | "guard", error, hooks, ticks, commands, loadMs} }. |
 
+### forge.settings: options the player can change (see Settings)
+
+| Call | What it does |
+|---|---|
+| `forge.settings.declare("mod", defs, [{label}])` | Declare the options of a mod once, at the top of the file: defs is { key = { type = "bool" | "int" | "number" | "string" | "choice", default, min, max, step, options, label, desc, order } }, a setting may also be just its default value, or a list of { key = "x", ... } to fix the order. Raises an error for a bad mod or key name, an unknown type, a choice without options or a default that does not fit. Declaring again replaces the earlier declaration. |
+| `forge.settings.get("mod", "key", [default])` | The stored value coerced to the declared type, else default, else the declared default. Without a declaration it returns what was stored (or default). Cheap: call it inside hooks, do not copy it at load. |
+| `forge.settings.set("mod", "key", value)` | Store a value (declared settings are coerced and clamped; a choice must be one of its options) and return what was stored. nil removes it. Raises an error for a value that does not fit, NaN, infinity or a table. Runs the onchange handlers when the value changed. |
+| `forge.settings.reset("mod", "key")` | Remove the stored value (same as set with nil); returns the default. |
+| `forge.settings.nudge("mod", "key", dir)` | One step up (dir = 1) or down (dir = -1): toggles a bool, cycles a choice, moves a number by its step inside min and max. Raises an error when the setting is not declared. |
+| `forge.settings.onchange("mod" | "*", fn)` | Call fn(key, new, old, mod) when a setting changes through set, nudge or the menu ("*" listens to every mod). An error in a handler is logged and ignored. |
+| `forge.settings.declared()` | Every declared mod with its settings and values: { { mod, label, settings = { { key, type, default, min, max, step, label, options, value } } } }. |
+| `forge.settings.definition("mod", "key")` | One declaration table, or nil. |
+| `forge.settings.format(def, [value])` | The text the menu shows for a value (ON / off, numbers without trailing zeros). |
+
 ### forge.guard: the crash guard (see crashguard.lua)
 
 | Call | What it does |
@@ -131,7 +145,10 @@ These globals exist only while the named mod file is installed and not switched 
 | `ForgeNet.localPC()` | The local player controller. |
 | `ForgeNet.players()` | List of { pc, name, pawn }. |
 | `ForgeNet.isLocalPawn(pawn)` | True if the pawn is your own hero. |
-| `ForgeNet.hostOnly(what)` | Logs and returns false on a client, true otherwise. |
+| `ForgeNet.hostOnly(what)` | Logs "<what> only works when you are the host" and returns false on a client, true otherwise. |
+| `ForgeNet.controllers()` | Every player controller (a table of objects), scanned for at most once every three seconds; a controller that left is dropped at once. |
+| `ForgeNet.first("Class", [ttl])` | The first live object of a class, remembered for ttl seconds (default 8) so per-frame code does not pay for forge.all. A new level and a dead handle look again at once. |
+| `ForgeNet.forget()` | Forget every remembered object (call it after you change level by hand). |
 
 ### PerfProbe (`perfprobe.lua`)
 
@@ -395,9 +412,126 @@ These globals exist only while the named mod file is installed and not switched 
 
 | Call | What it does |
 |---|---|
-| `ForgeMenu.page("Title", function() return { {label=fn, enter=fn} } end)` | Add a page to the Insert menu. |
+| `ForgeMenu.page("Title", build [, meta])` | Add a page to the Insert menu. build() returns the rows { {label = fn, enter = fn, left = fn, right = fn, hint = fn}, ... } and is called again whenever the page is drawn; meta is { group = "Gameplay", info = "short text" } for the More page. Mods that load before forgemenu.lua queue the call in ForgeMenuLater (see the menu page recipe). |
 | `ForgeMenu.isOpen()` | True while the menu is open. |
-| `ForgeMenu.flash("text")` | Show a message for five seconds. |
+| `ForgeMenu.flash("text")` | Show a message in the menu corner for five seconds (also while the menu is closed). |
+| `ForgeMenu.theme()` | The colours of the chosen menu theme (lists of {r, g, b}) so your own overlay can match the menu. |
+| `ForgeMenu.themeByName("gold" | "ocean" | "crimson")` | The colours of a named theme, or nil for an unknown name. |
+| `ForgeMenu.setOpen(bool)` | Open or close the menu (it starts on the main page). |
+| `ForgeMenu.goto_("page")` | Go to a page by its internal name ("main" is the main page). The trailing underscore is part of the name (goto is a Lua keyword). |
+| `ForgeMenu.state()` | { alpha, calls, msRows, msAll, open, page, cursor, scroll, mouseX, mouseY, hover, layout } for tests and overlays. |
+
+### ForgeKeys (`forgekeys.lua`)
+
+| Call | What it does |
+|---|---|
+| `ForgeKeys.register("id", { label, default, action, desc, group })` | Add a rebindable hotkey to the Key bindings page. id uses letters, digits and _. action() runs on the key press; it may return text to flash, and false means "I did not use the key" so the key reaches the game. default is a key name such as "F8" or "None". Mods that sort before forgekeys.lua must register from forge.timer(0.1, ...). |
+| `ForgeKeys.get("id")` | The key name bound to the binding ("None" when unbound or unknown). |
+| `ForgeKeys.matches("id", key)` | True when key is the bound key of that binding (never for "None"). |
+| `ForgeKeys.isBinding("id")` | True when a binding with that id was registered. |
+| `ForgeKeys.ids()` | The registered binding ids in registration order. |
+| `ForgeKeys.set("id", "Key")` | Bind a key by code (ignored when the key name is not valid). |
+| `ForgeKeys.reset("id")` | Back to the default key. |
+| `ForgeKeys.conflicts("Key", ["exceptId"])` | A list of texts: what else uses this key (the game's own commands, other bindings). |
+| `ForgeKeys.capturing()` | The id whose new key is being captured now, or nil. |
+| `ForgeKeys.beginCapture("id")` | Start capturing the next key press for a binding (what Enter on the row does). |
+| `ForgeKeys.cancelCapture()` | Stop capturing. |
+| `ForgeKeys.isHeld("Key")` | True while a press of that key was taken by a hotkey (so the menu must not act on it too). |
+| `ForgeKeys.insertFallback()` | True while "Insert always opens the menu" is on. |
+| `ForgeKeys.row("id", sayfn)` | A menu row table for a binding (what the Key bindings page uses). |
+
+### ForgeJoin (`forgejoin.lua`)
+
+| Call | What it does |
+|---|---|
+| `ForgeJoin.parse("ip:port")` | host, port (a number) from "ip", "ip:port", "[v6]:port" or "name:port"; nil and a reason when it is not an address. The port defaults to the port setting (7777). |
+| `ForgeJoin.validate(host, [port])` | The checked host and port as host, port, or nil and a reason (IPv4, [IPv6], host name; port 1 to 65535). |
+| `ForgeJoin.join(host, port, [force])` | Leave for another game (PlayerController.ClientTravel). Returns text; text that starts with "ERROR:" is a refusal. Refuses while you host other players unless force is true. |
+| `ForgeJoin.host(["Map"], [force])` | Host without the menu: ClientTravel("<Map>?listen"), default LobbyLevel_Normal. Returns text ("ERROR: ..." on refusal; the net driver must be ip). |
+| `ForgeJoin.leave([force])` | Go back to the main menu and keep asking until the menu level is up. Returns text. |
+| `ForgeJoin.leaving()` | True while a leave is in progress. |
+| `ForgeJoin.status()` | { mode = "none" | "host" | "client", netMode, map, difficulty, players = { count, max }, port, modset, netDriver, netDrivers, modsetError, writing, writeError, last }. |
+| `ForgeJoin.snapshot()` | The table written to bridge\mp.json (no names). |
+| `ForgeJoin.report()` | Log the status lines and return them as one text. |
+| `ForgeJoin.writeNow()` | Write bridge\mp.json now (needs Bridge=1). Returns true, or false and the reason. |
+| `ForgeJoin.modset([force])` | The mod set the tool wrote to bridge\modset.json { hash, mods = { {name, version, hash} }, build, gameBuild, generated }, or nil and the reason. |
+| `ForgeJoin.json(value)` | A small JSON writer (the sandbox has none): numbers, text, booleans, lists and tables with text keys. |
+| `ForgeJoin.parseJson("text")` | A small JSON reader: the value, or nil and an error text. |
+
+### ForgeMult (`forgemult.lua`)
+
+| Call | What it does |
+|---|---|
+| `ForgeMult.set("owner", "Prop", factor)` | Your factor for a Main value such as GlobalEnemyHealthMultiplier (replaces your earlier factor for that value). The game value becomes original x every owner's factor. The factor must be a number above 0 and at most 1000, otherwise it raises an error. |
+| `ForgeMult.clear("owner", ["Prop"])` | Remove one factor or all of the owner's factors; when the last one goes the original value comes back exactly. |
+| `ForgeMult.get("owner", "Prop")` | The owner's factor, or nil. |
+| `ForgeMult.effective("Prop")` | What Main holds now (nil when no level is loaded). |
+| `ForgeMult.list()` | { {owner, prop, factor}, ... } sorted by property and owner. |
+| `ForgeMult.reset()` | Forget every factor without writing (done by itself when a new level starts). |
+
+### ForgeCache (`forgemult.lua`)
+
+| Call | What it does |
+|---|---|
+| `ForgeCache.find("Package.Path.Object")` | forge.find with a memory: a remembered object is reused while its handle is alive. Use it where forge.find (a walk over the whole object table) would run per spawn or per drop. |
+| `ForgeCache.put("path", obj)` | Remember an object under a path yourself. |
+
+### Dashboard (`dashboard.lua`)
+
+| Call | What it does |
+|---|---|
+| `Dashboard.arm([seconds])` | Publish the live numbers for the tool's Dashboard page for 2 to 60 seconds (default 15). Returns "armed N". |
+| `Dashboard.armed()` | True while publishing. |
+| `Dashboard.command("name", value)` | Run one of the whitelisted dashboard controls (see Dashboard.names). Returns a result text, or "ERROR: ..." for an unknown name or a refused value. |
+| `Dashboard.names()` | The sorted names of the whitelisted controls. |
+
+### DamageMeter (`damagemeter.lua`)
+
+| Call | What it does |
+|---|---|
+| `DamageMeter.snapshot(["wave" | "level" | "session"], [split])` | { scope, wave, combat, total, dps, players = { {name, pet, petKills, isPet, dmg, dps, kills, max, share, ...}, ... } } sorted by damage. split = true lists pets as their own rows. |
+| `DamageMeter.history()` | The finished waves' summaries kept by the meter. |
+| `DamageMeter.reset(["wave" | "level" | "session" | "all"])` | Clear one scope, or everything when omitted. |
+| `DamageMeter.toggle()` | Show or hide the meter; returns the new value of the show setting. |
+| `DamageMeter.nextScope()` | Cycle wave, level, session; returns the new scope. |
+| `DamageMeter.perf()` | The meter's own cost counters (a table). |
+
+### CombatHud (`combathud.lua`)
+
+| Call | What it does |
+|---|---|
+| `CombatHud.waveMix()` | The wave preview: the enemy types of this wave and their weights, heaviest first. |
+| `CombatHud.bosses()` | The bosses the HUD is tracking. |
+| `CombatHud.tracked()` | The enemies that have a health bar right now. |
+| `CombatHud.perf()` | The HUD's own cost counters (a table). |
+| `CombatHud.toggle()` | Show or hide the combat HUD; returns the new value of the show setting. |
+
+### HostPanel (`hostpanel.lua`)
+
+| Call | What it does |
+|---|---|
+| `HostPanel.chat("text")` | Send a line to everybody (host only; returns true when it was sent). |
+| `HostPanel.find(nameOrNumber)` | A player of the roster by number or (part of) the name, or nil and a reason. |
+| `HostPanel.kick(who, [reason])` | Kick a player (host only, never the local player). Returns true, or false and the reason. |
+| `HostPanel.difficulty()` | The current difficulty 0 (Easy) to 5 (Ruthless), or nil. |
+| `HostPanel.setDifficulty(n)` | Change the difficulty (host only). Returns true, or false and the reason. |
+| `HostPanel.vote("diff", value, [proposer])` | Start a difficulty vote. Returns true, or false and the reason. |
+| `HostPanel.voteState()` | The running vote or nil. |
+| `HostPanel.readyStart()` | Start a ready check (host only). |
+| `HostPanel.readyState()` | { ready, total, left } or nil when no check is running. |
+| `HostPanel.scoreboard(["wave" | "level" | "session"])` | The scoreboard lines for a scope. |
+| `HostPanel.mvp(["wave" | "level" | "session"])` | The most valuable player of a scope. |
+
+### Levels (`levels.lua`)
+
+| Call | What it does |
+|---|---|
+| `Levels.define(tableOrJson, [source])` | Check and remember a level script. Returns its name, or nil and a list of problems. |
+| `Levels.load("name")` | Run a script on the level that is up now. Returns true, or nil and the reason. |
+| `Levels.stop(["name"])` | Destroy what the scripts spawned; returns how many things were removed. |
+| `Levels.list()` | The known scripts { {name, title, map, spawn, remove, source, matches, active}, ... }. |
+| `Levels.status()` | { level, spawned, active, scripts } for dashboards. |
+| `Levels.reload()` | Read ForgeMods\levels again (needs the loader's levels area); returns the number of scripts, or 0 and the reason. |
 
 ## Safe Lua libraries
 

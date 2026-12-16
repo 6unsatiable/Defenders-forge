@@ -1,6 +1,7 @@
 'use strict';
 // Live dashboard page. Polls /api/dashboard twice a second; the controls post one whitelisted command each to /api/dashboard/command.
 const $ = s => document.querySelector(s);
+const T = (k, d, v) => Forge.t(k, d, v);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
@@ -48,46 +49,46 @@ function setPill(id, text, cls) { const p = $(id); p.textContent = text; p.class
 
 function render(s) {
   fillLists(s.lists);
-  setPill('#pGame', s.gameRunning ? 'Game: running' : 'Game: not running', s.gameRunning ? 'ok' : 'bad');
-  setPill('#pBridge', s.bridge ? 'Bridge: on' : 'Bridge: off', s.bridge ? 'ok' : 'bad');
-  setPill('#pLive', s.fresh ? 'Live data: updating' : s.live ? 'Live data: stale' : 'Live data: none', s.fresh ? 'ok' : 'bad');
-  $('#status').textContent = s.fresh ? 'Live' : 'Waiting';
+  setPill('#pGame', s.gameRunning ? T('dashboard.rt.game_running', 'Game: running') : T('dashboard.rt.game_not_running', 'Game: not running'), s.gameRunning ? 'ok' : 'bad');
+  setPill('#pBridge', s.bridge ? T('dashboard.rt.bridge_on', 'Bridge: on') : T('dashboard.rt.bridge_off', 'Bridge: off'), s.bridge ? 'ok' : 'bad');
+  setPill('#pLive', s.fresh ? T('dashboard.rt.live_updating', 'Live data: updating') : s.live ? T('dashboard.rt.live_stale', 'Live data: stale') : T('dashboard.rt.live_none', 'Live data: none'), s.fresh ? 'ok' : 'bad');
+  $('#status').textContent = s.fresh ? T('dashboard.rt.live', 'Live') : T('dashboard.rt.waiting', 'Waiting');
   $('#status').className = 'pill' + (s.fresh ? ' live' : '');
-  $('#age').textContent = s.ageMs != null ? `last update ${(s.ageMs / 1000).toFixed(1)} s ago` : '';
+  $('#age').textContent = s.ageMs != null ? T('dashboard.rt.last_update', 'last update {s} s ago', { s: (s.ageMs / 1000).toFixed(1) }) : '';
   const notes = [];
-  if (!s.loaderInstalled) notes.push('The ' + s.build + '-bit mod loader is not installed. Use Mods > loader setup, or Play with Live Editing.');
-  else if (!s.modInstalled) notes.push('The dashboard mod (dashboard.lua) is not in the ' + s.build + '-bit mods folder. Copy it from Mods > Sync or install the package.');
-  else if (!s.bridge) notes.push('The test bridge is off. Close the game, open Dev tools > Lua console, switch the bridge on (it sets Bridge=1 in forge.ini), start the game again. Switch it off again when you are done.');
-  else if (!s.gameRunning) notes.push('Start the game (Play with Live Editing). The dashboard fills in by itself; the game window must be in the foreground, it only answers while it is.');
-  else if (!s.fresh) notes.push('Waiting for numbers. The game only answers while its window is in front. Bridge scripts also need the mods to be loaded (check the log in Dev tools).');
+  if (!s.loaderInstalled) notes.push(T('dashboard.rt.no_loader', 'The {build}-bit mod loader is not installed. Use Mods > loader setup, or Play with Live Editing.', { build: s.build }));
+  else if (!s.modInstalled) notes.push(T('dashboard.rt.no_mod', 'The dashboard mod (dashboard.lua) is not in the {build}-bit mods folder. Copy it from Mods > Sync or install the package.', { build: s.build }));
+  else if (!s.bridge) notes.push(T('dashboard.rt.bridge_off_note', 'The test bridge is off. Close the game, open Dev tools > Lua console, switch the bridge on (it sets Bridge=1 in forge.ini), start the game again. Switch it off again when you are done.'));
+  else if (!s.gameRunning) notes.push(T('dashboard.rt.start_game', 'Start the game (Play with Live Editing). The dashboard fills in by itself; the game window must be in the foreground, it only answers while it is.'));
+  else if (!s.fresh) notes.push(T('dashboard.rt.waiting_numbers', 'Waiting for numbers. The game only answers while its window is in front. Bridge scripts also need the mods to be loaded (check the log in Dev tools).'));
   $('#notes').replaceChildren(...notes.map(n => el('div', { className: 'note', textContent: n })));
   const d = s.live;
   if (!d) return;
   const hero = d.hero || {};
   $('#wave').textContent = d.wave ? `${d.wave}${d.finalWave && !d.infinite ? ' / ' + d.finalWave : ''}` : '-';
   $('#waveBar').style.width = pct(d.wave - (d.combat ? 0 : 1), d.finalWave) + '%';
-  $('#waveSub').textContent = (d.combat ? 'Combat phase' : 'Build phase') + (d.map ? ' · ' + d.map : '') + (d.infinite ? ' · survival' : '');
+  $('#waveSub').textContent = (d.combat ? T('dashboard.rt.combat', 'Combat phase') : T('dashboard.rt.build', 'Build phase')) + (d.map ? ' · ' + d.map : '') + (d.infinite ? ' · ' + T('dashboard.rt.survival', 'survival') : '');
   $('#hp').textContent = d.inLevel ? `${fmt(hero.hp)} / ${fmt(hero.hpMax)}` : '-';
   const hpp = pct(hero.hp, hero.hpMax);
   $('#hpBar').style.width = hpp + '%';
   $('#hpG').className = 'gauge hp' + (hpp < 60 && hpp >= 30 ? ' mid' : '');
-  $('#hero').textContent = hero.name ? `${hero.name}, level ${hero.level}, ${fmt(hero.xp)} xp` : '';
+  $('#hero').textContent = hero.name ? T('dashboard.rt.hero_line', '{name}, level {level}, {xp} xp', { name: hero.name, level: hero.level, xp: fmt(hero.xp) }) : '';
   $('#mana').textContent = d.inLevel ? `${fmt(hero.mana)} / ${fmt(hero.manaMax)}` : '-';
   $('#manaBar').style.width = pct(hero.mana, hero.manaMax) + '%';
-  $('#manaSub').textContent = hero.speed ? `Run speed ${fmt(hero.speed)}` : '';
+  $('#manaSub').textContent = hero.speed ? T('dashboard.rt.run_speed', 'Run speed {n}', { n: fmt(hero.speed) }) : '';
   $('#enemies').textContent = fmt(d.enemies);
-  $('#enemySub').textContent = `health x${(d.enemyHealthMult ?? 1).toFixed(2)} · damage x${(d.enemyDamageMult ?? 1).toFixed(2)}`;
+  $('#enemySub').textContent = T('dashboard.rt.enemy_sub', 'health x{h} · damage x{d}', { h: (d.enemyHealthMult ?? 1).toFixed(2), d: (d.enemyDamageMult ?? 1).toFixed(2) });
   $('#kills').textContent = fmt(d.kills || d.killsSeen);
-  $('#killSub').textContent = `${d.killsPerMin} per minute · score ${fmt(d.score)}`;
+  $('#killSub').textContent = T('dashboard.rt.kill_sub', '{n} per minute · score {score}', { n: d.killsPerMin, score: fmt(d.score) });
   $('#dps').textContent = fmt(d.dps);
   $('#fps').textContent = fmt(d.fps);
   $('#bank').textContent = fmt(d.bank);
-  $('#bankSub').textContent = `${d.box} item(s) in the item box`;
+  $('#bankSub').textContent = T('dashboard.rt.box_sub', '{n, plural, one {# item} other {# items}} in the item box', { n: d.box });
   if (s.fresh) {
     for (const [k, v] of [['dps', d.dps], ['fps', d.fps]]) { hist[k].push(v || 0); if (hist[k].length > 90) hist[k].shift(); }
   }
   spark($('#dpsC'), hist.dps, '#e8b455'); spark($('#fpsC'), hist.fps, '#6fd58a');
-  $('#mods').replaceChildren(...(d.modifiers && d.modifiers.length ? d.modifiers.map(m => el('span', { textContent: m })) : [el('em', { textContent: 'none' })]));
+  $('#mods').replaceChildren(...(d.modifiers && d.modifiers.length ? d.modifiers.map(m => el('span', { textContent: m })) : [el('em', { textContent: T('dashboard.rt.none', 'none') })]));
   // sync the switches with the game unless the user is changing them
   for (const [id, v] of [['god', d.god], ['chaos', d.chaos], ['boss', d.boss]]) { const c = $('#' + id); if (document.activeElement !== c && !c.dataset.busy) c.checked = !!v; }
 }
@@ -98,7 +99,7 @@ async function poll() {
   if (busy) return;
   busy = true;
   try { last = await api('/api/dashboard?build=' + build); render(last); markIdle(); }
-  catch (e) { setPill('#pLive', 'Tool: ' + e.message, 'bad'); }
+  catch (e) { setPill('#pLive', T('dashboard.rt.tool_err', 'Tool: {msg}', { msg: e.message }), 'bad'); }
   finally { busy = false; }
 }
 
@@ -108,7 +109,7 @@ function log(text, bad) {
   while (box.children.length > 40) box.lastChild.remove();
 }
 async function send(cmd, value, label) {
-  if (!$('#allow').checked) return toast('Tick "Allow controls" first.', true);
+  if (!$('#allow').checked) return toast(T('dashboard.rt.tick_allow', 'Tick "Allow controls" first.'), true);
   try {
     const r = await api('/api/dashboard/command', { build, cmd, value });
     if (!r.done) { log(`${label || cmd}: ${r.hint}`, true); toast(r.hint, true); }
@@ -123,10 +124,10 @@ document.querySelectorAll('button[data-cmd]').forEach(b => b.onclick = () => sen
 for (const id of ['god', 'chaos', 'boss']) {
   $('#' + id).onchange = async e => { const c = e.target; c.dataset.busy = '1'; await send(id, c.checked, id); delete c.dataset.busy; };
 }
-$('#manaSet').onclick = () => send('mana_set', +$('#manaN').value, 'Set max mana');
-$('#spawn').onclick = () => send('spawn', { enemy: $('#spEnemy').value, count: +$('#spCount').value }, 'Spawn');
-$('#bossNow').onclick = () => send('boss_now', $('#bossEv').value, 'Boss event');
-$('#give').onclick = () => send('give', { rarity: $('#gRar').value, kind: $('#gKind').value, count: +$('#gCount').value }, 'Give');
+$('#manaSet').onclick = () => send('mana_set', +$('#manaN').value, T('dashboard.rt.set_max_mana', 'Set max mana'));
+$('#spawn').onclick = () => send('spawn', { enemy: $('#spEnemy').value, count: +$('#spCount').value }, T('dashboard.spawn', 'Spawn'));
+$('#bossNow').onclick = () => send('boss_now', $('#bossEv').value, T('dashboard.boss_event', 'Boss event'));
+$('#give').onclick = () => send('give', { rarity: $('#gRar').value, kind: $('#gKind').value, count: +$('#gCount').value }, T('dashboard.give', 'Give'));
 for (const [id, cmd] of [['speed', 'speed'], ['eh', 'enemy_health'], ['ed', 'enemy_damage']]) {
   const r = $('#' + id), v = $('#' + id + 'V');
   r.oninput = () => v.textContent = 'x' + r.value;
@@ -137,13 +138,13 @@ async function loadBuilds() {
   try {
     const s = await api('/api/buildsync/state?build=' + build);
     const box = $('#builds');
-    box.replaceChildren(...(s.builds.length ? s.builds.map(b => el('div', {}, el('b', { textContent: b.name }), el('span', { className: 'tag', textContent: `${b.items} item(s)${b.hasHero ? ', hero stats' : ''}` }),
-      el('button', { textContent: 'Apply', title: 'Adds the items to your item box and sets the hero stats', onclick: () => send('build_apply', b.slug, 'build ' + b.name) }))) : [el('em', { className: 'tag', textContent: 'No saved builds yet (Builds page).' })]));
-    $('#buildNote').textContent = s.gameFile ? `sent ${new Date(s.gameFile.modified).toLocaleTimeString()}` : 'not sent yet';
+    box.replaceChildren(...(s.builds.length ? s.builds.map(b => el('div', {}, el('b', { textContent: b.name }), el('span', { className: 'tag', textContent: T('dashboard.rt.n_items', '{n, plural, one {# item} other {# items}}', { n: b.items }) + (b.hasHero ? ', ' + T('dashboard.rt.hero_stats', 'hero stats') : '') }),
+      el('button', { textContent: T('dashboard.rt.apply', 'Apply'), title: T('dashboard.rt.apply_tip', 'Adds the items to your item box and sets the hero stats'), onclick: () => send('build_apply', b.slug, 'build ' + b.name) }))) : [el('em', { className: 'tag', textContent: T('dashboard.rt.no_builds', 'No saved builds yet (Builds page).') })]));
+    $('#buildNote').textContent = s.gameFile ? T('dashboard.rt.sent_at', 'sent {time}', { time: new Date(s.gameFile.modified).toLocaleTimeString() }) : T('dashboard.rt.not_sent', 'not sent yet');
   } catch (e) { $('#builds').textContent = e.message; }
 }
 $('#sendBuilds').onclick = async () => {
-  try { const r = await api('/api/buildsync/send', { build }); toast('Sent ' + (r.sent[0].builds ?? 0) + ' build(s) to the ' + build + '-bit game folder.'); loadBuilds(); }
+  try { const r = await api('/api/buildsync/send', { build }); toast(T('dashboard.rt.sent_toast', '{n, plural, one {Sent # build} other {Sent # builds}} to the {build}-bit game folder.', { n: r.sent[0].builds ?? 0, build })); loadBuilds(); }
   catch (e) { toast(e.message, true); }
 };
 
@@ -151,5 +152,5 @@ loadBuilds();
 poll();
 setInterval(poll, 500);
 whenForge(f => {
-  f.registerCommand({ id: 'db-allow', title: 'Dashboard: allow or lock the controls', group: 'Dashboard', run: () => $('#allow').click() });
+  f.registerCommand({ id: 'db-allow', title: T('dashboard.rt.cmd_allow', 'Dashboard: allow or lock the controls'), group: T('dashboard.rt.cmd_group', 'Dashboard'), run: () => $('#allow').click() });
 });

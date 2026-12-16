@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Profiler</title>
+<title data-i18n="perf.defender_s_forge_profiler">Defender's Forge — Profiler</title>
 <link rel="stylesheet" href="style.css">
 <style>
 body{overflow:auto}
@@ -62,59 +62,60 @@ details.card summary{cursor:pointer;font-weight:700;color:var(--gold)}
 }
 .list .ui-empty h3{font:700 14px var(--font-display,Georgia,serif);text-transform:none;letter-spacing:0;color:var(--text-hi,#f3f1ea);margin:0}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Profiler</b><small id="sub">What each mod costs per frame</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="nav.perf.t">Profiler</b><small id="sub" data-i18n="perf.what_each_mod_costs">What each mod costs per frame</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status" aria-live="polite">Loading…</span>
 </header>
 <main class="pf">
   <div class="bar">
-    <label>Game build <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
-    <label class="toggle" title="Show generated example numbers instead of reading the game"><input type="checkbox" id="demo"> Demo data</label>
-    <button id="pause" title="Stop updating so you can read the numbers">Pause</button>
-    <span id="pGame" class="pill">Game: ?</span>
-    <span id="pBridge" class="pill">Bridge: ?</span>
-    <span id="pLive" class="pill">Profiler data: ?</span>
+    <label><span data-i18n="backups.game_build">Game build</span> <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
+    <label class="toggle" title="Show generated example numbers instead of reading the game" data-i18n-attr="title:perf.show_generated_example_numbers"><input type="checkbox" id="demo"> <span data-i18n="perf.demo_data">Demo data</span></label>
+    <button id="pause" title="Stop updating so you can read the numbers" data-i18n="mods.rt.pause" data-i18n-attr="title:perf.stop_updating_so_you">Pause</button>
+    <span id="pGame" class="pill"><span data-i18n="perf.game">Game: ?</span></span>
+    <span id="pBridge" class="pill"><span data-i18n="perf.bridge">Bridge: ?</span></span>
+    <span id="pLive" class="pill"><span data-i18n="perf.profiler_data">Profiler data: ?</span></span>
     <span class="tag" id="age"></span>
   </div>
-  <div id="demoBanner" class="demo" hidden>DEMO: these numbers are generated, not measured. Untick “Demo data” to read the running game.</div>
+  <div id="demoBanner" class="demo" hidden data-i18n="perf.demo_these_numbers_are">DEMO: these numbers are generated, not measured. Untick “Demo data” to read the running game.</div>
   <div id="notes"></div>
 
   <div class="grid">
-    <div class="card"><h3>Frame time</h3><div class="big" id="frame">-</div><div class="sub" id="frameSub"></div><canvas class="spark" id="frameC" width="400" height="60"></canvas></div>
-    <div class="card"><h3>All mods together</h3><div class="big" id="total">-</div><div class="sub" id="totalSub"></div><canvas class="spark" id="totalC" width="400" height="60"></canvas></div>
-    <div class="card"><h3>Heaviest mod</h3><div class="big" id="worst">-</div><div class="sub" id="worstSub"></div></div>
-    <div class="card"><h3>Hooks and draw calls</h3><div class="big" id="hooks">-</div><div class="sub" id="hooksSub"></div></div>
+    <div class="card"><h3 data-i18n="perf.frame_time">Frame time</h3><div class="big" id="frame">-</div><div class="sub" id="frameSub"></div><canvas class="spark" id="frameC" width="400" height="60"></canvas></div>
+    <div class="card"><h3 data-i18n="perf.all_mods_together">All mods together</h3><div class="big" id="total">-</div><div class="sub" id="totalSub"></div><canvas class="spark" id="totalC" width="400" height="60"></canvas></div>
+    <div class="card"><h3 data-i18n="perf.heaviest_mod">Heaviest mod</h3><div class="big" id="worst">-</div><div class="sub" id="worstSub"></div></div>
+    <div class="card"><h3 data-i18n="perf.hooks_and_draw_calls">Hooks and draw calls</h3><div class="big" id="hooks">-</div><div class="sub" id="hooksSub"></div></div>
   </div>
 
   <div id="warns"></div>
 
-  <h2>Cost per mod</h2>
+  <h2 data-i18n="perf.cost_per_mod">Cost per mod</h2>
   <div class="tools">
-    <input type="search" id="find" placeholder="Filter mods…" aria-label="Filter mods by name">
-    <label class="toggle"><input type="checkbox" id="onlyWarn"> Only warnings</label>
+    <input type="search" id="find" placeholder="Filter mods…" aria-label="Filter mods by name" data-i18n-attr="placeholder:perf.filter_mods;aria-label:perf.filter_mods_by_name">
+    <label class="toggle"><input type="checkbox" id="onlyWarn"> <span data-i18n="perf.only_warnings">Only warnings</span></label>
     <span class="spacer" style="flex:1"></span>
-    <button id="expJson" title="Download the current numbers, history and thresholds">Export JSON</button>
-    <button id="expCsv" title="Download the table as CSV">Export CSV</button>
+    <button id="expJson" title="Download the current numbers, history and thresholds" data-i18n="perf.export_json" data-i18n-attr="title:perf.download_the_current_numbers">Export JSON</button>
+    <button id="expCsv" title="Download the table as CSV" data-i18n="perf.export_csv" data-i18n-attr="title:perf.download_the_table_as">Export CSV</button>
   </div>
-  <div class="list" id="list" role="table" aria-label="Per-mod cost">
+  <div class="list" id="list" role="table" aria-label="Per-mod cost" data-i18n-attr="aria-label:perf.per_mod_cost">
     <div class="hd" role="row">
-      <button data-sort="name" class="c-name">Mod</button><button data-sort="avgMs" class="c-bar">Average ms per frame</button>
+      <button data-sort="name" class="c-name">Mod</button><button data-sort="avgMs" class="c-bar" data-i18n="perf.average_ms_per_frame">Average ms per frame</button>
       <button data-sort="avgMs" class="n" style="text-align:right">Avg</button><button data-sort="maxMs" class="c-max" style="text-align:right">Max</button>
-      <button data-sort="hooks" class="c-hooks" style="text-align:right">Hooks</button><button data-sort="drawCalls" class="c-draw" style="text-align:right">Draws</button><span class="c-spark">History</span>
+      <button data-sort="hooks" class="c-hooks" style="text-align:right" data-i18n="workshop.rt.th_hooks">Hooks</button><button data-sort="drawCalls" class="c-draw" style="text-align:right" data-i18n="perf.draws">Draws</button><span class="c-spark" data-i18n="devtools.rt.history">History</span>
     </div>
     <div id="rows"></div>
   </div>
 
-  <h2>Thresholds</h2>
+  <h2 data-i18n="perf.thresholds">Thresholds</h2>
   <details class="card" id="thrBox" open>
-    <summary>Warning levels (saved in this browser)</summary>
-    <p class="sub" style="margin:6px 0 10px">Rows turn amber at the warning level and red at the critical level. Changes apply at once and are remembered. Times are milliseconds per frame (60 fps is 16.7 ms in total).</p>
+    <summary data-i18n="perf.warning_levels_saved_in">Warning levels (saved in this browser)</summary>
+    <p class="sub" style="margin:6px 0 10px" data-i18n="perf.rows_turn_amber_at">Rows turn amber at the warning level and red at the critical level. Changes apply at once and are remembered. Times are milliseconds per frame (60 fps is 16.7 ms in total).</p>
     <div class="set" id="set"></div>
-    <div class="tools" style="margin-top:10px"><button id="reset" title="Put every threshold back to its default">Reset to defaults</button><span class="tag" id="setNote"></span></div>
+    <div class="tools" style="margin-top:10px"><button id="reset" title="Put every threshold back to its default" data-i18n="history.rt.reset_defaults" data-i18n-attr="title:perf.put_every_threshold_back">Reset to defaults</button><span class="tag" id="setNote"></span></div>
   </details>
 </main>
 <div id="toast"></div>

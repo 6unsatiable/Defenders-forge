@@ -3,7 +3,7 @@
 const fs=require('fs');
 const U=require('../../../server/upk');
 const {header}=require('./hdr');
-const CK='D:/Cracked/Dungeon Defenders/UDKGame/CookedPCConsole/';
+const CK=(process.env.DD_GAME||require('path').resolve(__dirname,'../../../..'))+'/UDKGame/CookedPCConsole/';
 function load(nameOrPath){
   const p=/[\\/]/.test(nameOrPath)?nameOrPath:CK+nameOrPath+'.upk';
   const raw=fs.readFileSync(p);

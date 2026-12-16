@@ -59,7 +59,7 @@ if (have) {
   const page = apilib.markdown(api);
   ok(page.includes('`forge.hook("Class.Function", fn)`') && page.includes('## Helpers from the bundled mods'), 'api page content');
 }
-const FORGE = new Set([...(have ? api.forge.map(e => e.name) : Object.keys(apilib.DESCRIPTIONS.forge)), 'settings']);   // forge.settings is a Lua table made by the loader's prelude
+const FORGE = new Set([...(have ? api.forge.map(e => e.name) : Object.keys(apilib.DESCRIPTIONS.forge)), 'settings', 'fs', 'perf', 'guard', 'mods']);   // forge.settings is a Lua table made by the loader's prelude
 const METHODS = new Set(['object', 'call', 'struct', 'list'].flatMap(g => Object.keys(apilib.DESCRIPTIONS[g])));
 // string/table methods that are called with ":" in Lua
 const LUA_METHODS = new Set(['match', 'gsub', 'gmatch', 'find', 'format', 'rep', 'sub', 'lower', 'upper', 'len', 'byte', 'reverse']);
@@ -67,10 +67,13 @@ const KNOWN_HOOKS = new Set([
   'DunDefGameReplicationInfo.BeganCombatPhase', 'DunDefGameReplicationInfo.EndedCombatPhase', 'DunDefGameReplicationInfo.PostBeginPlay',
   'DunDefPlayer.SetMyCustomColors', 'DunDefViewportClient.PostRender', 'Console.InputKey', 'DunDefPlayer.TakeDamage',
   'DunDefPlayerController.ControlEmulatorPlayer4', 'DunDefPlayer_Summoner.TakeDamage', 'Main.SetFinalWaveNumber',
-  'Main.WaveSpawnerCreateEnemy', 'PlayMovie', 'QuitToMainMenu', 'WipeKickedPlayers']);
+  'Main.WaveSpawnerCreateEnemy', 'PlayMovie', 'QuitToMainMenu', 'WipeKickedPlayers',
+  // also used by the bundled mods in the game (tests/docs-examples-tests.js holds the longer list the cookbook examples are checked against)
+  'DunDefEnemy.TakeDamage', 'DunDefEnemy.PostBeginPlay', 'DunDefEnemy.Died', 'Main.ShowGameOver', 'DunDefTower.PostBeginPlay', 'DunDefTower.DoUpgrade', 'DunDefDroppedEquipment.PostBeginPlay',
+  'DunDefPlayer.Died', 'DunDefGameReplicationInfo.DoLevelVictory', 'DunDefPlayer.UpdateStats', 'DunDefHUD.PostRender', 'PlayerController.ServerSay']);
 const KNOWN_CALLS = new Set(['ConsoleCommand', 'DrawTextShadowed', 'DrawTile', 'GetNudgedScaleTo768', 'SetDrawColor', 'SetPos', 'Server_Activate',
   'LoadLevel', 'LoadMission', 'ServerCreateDroppedEquipment', 'SetActiveHero', 'GetHeroManager', 'NotifyManaChanged',
-  'ServerWantToSkipBuildPhase', 'Spawn', 'IsLocalPlayerController']);
+  'ServerWantToSkipBuildPhase', 'Spawn', 'IsLocalPlayerController', 'HealDamage', 'GetHealth', 'GetCostToUpgradeTower', 'TextSize', 'GetNameIndex_QualityDescriptor', 'ClientTravel', 'GetMapName']);
 
 // ---- cookbook ----
 function findBin(cands) {
@@ -105,7 +108,8 @@ fs.writeFileSync(harness, `local file = ...
 local reg = {}
 local function rec(kind) return function(a, b) reg[#reg + 1] = kind .. ":" .. tostring(type(a) == "string" and a or "") ; return #reg end end
 forge = setmetatable({ hook = rec("hook"), after = rec("after"), command = rec("command"), tick = rec("tick"), timer = rec("timer"), every = rec("every"),
-  cancel = function() end, log = function() end, settings = { declare = function() end, get = function(_, _, d) return d or 1 end, set = function() end, nudge = function() end }, time = function() return 0 end, store = function() end,
+  cancel = function() end, log = function() end, settings = { declare = function() end, get = function(_, _, d) return d or 1 end, set = function() end, nudge = function() end, reset = function() end, onchange = function() end, declared = function() return {} end, definition = function() end, format = function() return '' end },
+  fs = {}, perf = {}, guard = {}, mods = function() return {} end, time = function() return 0 end, store = function() end,
   recall = function(_, d) return d end, all = function() return {} end, find = function() return nil end, call = function() end, callx = function() end }, { __index = function(_, k) error("unknown forge." .. k) end })
 local f, err = loadfile(file); if not f then print("LOADERR " .. err) os.exit(1) end
 local ok, e = pcall(f); if not ok then print("RUNERR " .. tostring(e)) os.exit(1) end
@@ -129,7 +133,7 @@ for (const m of mods) {
   for (const x of code.matchAll(/\bForge(Net|Menu)\.(\w+)/g)) ok(apilib.HELPERS['Forge' + x[1]].names[x[2]], `${id}: Forge${x[1]}.${x[2]} does not exist`);
   for (const x of code.matchAll(/forge\.(?:hook|after)\(\s*"([^"]+)"/g)) ok(KNOWN_HOOKS.has(x[1]), `${id}: hook ${x[1]} is not one proven in the game (add it to KNOWN_HOOKS only after testing)`);
   for (const x of code.matchAll(/forge\.callx?\(\s*[\w.]+\s*,\s*"(\w+)"/g)) ok(KNOWN_CALLS.has(x[1]), `${id}: forge.call of ${x[1]} is not a function used by the tested mods`);
-  ok(!/\b(os\.execute|io\.|require|dofile|loadfile|load\()/.test(code), id + ' uses only the sandboxed libraries');
+  ok(!/\b(os\.execute|io\.|require|dofile|loadfile)|(^|[^.\w])load\(/.test(code), id + ' uses only the sandboxed libraries');
   // mod names used in the cookbook must also match the real helper source when it is installed
 }
 // the helper tables match the bundled mods when those are installed

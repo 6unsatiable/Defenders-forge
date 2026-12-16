@@ -54,6 +54,11 @@ function structArray(pkg, raw) {
 }
 
 // -> {kind, value} ; kind 'struct' carries children, 'structs' carries items
+/**
+ * Decodes one property into something the editor shows. kind 'struct' carries children, 'structs' carries items.
+ * @param {import('./upk').Package} pkg @param {{name: string, type: string, raw: Buffer, sub?: string}} prop
+ * @returns {{kind: string, value: *, children?: Array, items?: Array, ref?: number, enum?: string, of?: string}}
+ */
 function decode(pkg, prop) {
   const b = prop.raw;
   const t = prop.type;
@@ -132,6 +137,10 @@ function writeElement(pkg, kind, b, at, v) {
 }
 
 // New raw bytes for `prop` holding `value`.
+/**
+ * Encodes an edited value back to property bytes (the inverse of decode). Throws an Error with a plain message for values that do not fit.
+ * @param {import('./upk').Package} pkg @param {object} prop @param {*} value @returns {Buffer}
+ */
 function encode(pkg, prop, value) {
   const d = decode(pkg, prop);
   const buf = n => Buffer.alloc(n);

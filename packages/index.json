@@ -1,14 +1,14 @@
 {
  "schema": 1,
  "name": "Defender's Forge local packages",
- "generated": "2026-12-16T12:10:26.183Z",
+ "generated": "2026-12-16T17:47:50.370Z",
  "packages": [
   {
    "id": "forge-starter",
    "name": "Forge Starter Pack",
-   "version": "2.1",
+   "version": "2.3",
    "author": "Defender's Forge",
-   "description": "All 47 Defender's Forge mods: cheats, in-game menu, key rebinding, damage meter, combat HUD, chaos, run modifiers, loot filter, layouts, bosses, dashboard, waves, perks, roguelike, profiler, replays, crash guard, join helper, level scripts.",
+   "description": "All 61 Defender's Forge mods: cheats, in-game menu, damage meter, combat HUD, run modifiers, loot, bosses, waves, perks, quests, arena, New Game+, bestiary, speedrun, item and hero packs, gamepad, colour-blind palettes, subtitles, HUD editor, main menu logo.",
    "tags": [
     "commands",
     "gameplay",
@@ -63,15 +63,29 @@
     "spectate",
     "waves",
     "forgejoin",
-    "levels"
+    "levels",
+    "forgelogo",
+    "arenawaves",
+    "bestiary",
+    "bounties",
+    "colorblind",
+    "forgepack",
+    "forgepad",
+    "heroquests",
+    "hudlayout2",
+    "lootrain",
+    "newgameplus",
+    "speedrun",
+    "subtitles",
+    "towerlab"
    ],
    "builds": [
     "32",
     "64"
    ],
-   "file": "forge-starter-2.1.forgemod",
-   "size": 281689,
-   "sha256": "589334f07228e801cba7591b42a6e6d4103f2ca3747b4c5cb9aa12db1fafc18c"
+   "file": "forge-starter-2.3.forgemod",
+   "size": 366353,
+   "sha256": "f4423475e325885c9b4b9df7d7ed7bfc2c17487ac0637efb03a3ea2e0ac5484b"
   }
  ]
 }

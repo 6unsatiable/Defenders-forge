@@ -5,7 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const LIMITS = { entries: 60, file: 200 * 1024, total: 2 * 1024 * 1024, package: 3 * 1024 * 1024 };
+const MAX_MODS = 200; // the starter package holds every bundled mod (61 in 0.8.0); tools up to 0.7.1 stop at 60
+const LIMITS = { entries: MAX_MODS + 1, file: 200 * 1024, total: 2 * 1024 * 1024, package: 3 * 1024 * 1024 };
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,59}$/;
 const NAME_RE = /^[A-Za-z0-9_-]{1,100}$/;
 const VER_RE = /^\d{1,4}(\.\d{1,4}){0,3}$/;
@@ -75,9 +76,13 @@ function hookTargets(src) { const r = new Set(); const re = /forge\.(?:hook|afte
 function commandNames(src) { const r = new Set(); const re = /forge\.command\s*\(\s*["']([^"']+)["']/g; let m; while ((m = re.exec(src))) r.add(m[1].toLowerCase()); return [...r]; }
 const cmpVer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; } return 0; };
 
+/**
+ * .forgemod packages (zip with a manifest): read, check compatibility, install into the build's mods manager, export.
+ * @param {ReturnType<typeof import('./mods')>} mods the manager of the build these packages install into
+ */
 module.exports = function createPacks(mods) {
   const REG = path.join(mods.paths.FORGE, 'packages.json');
-  const readReg = () => { try { const j = JSON.parse(fs.readFileSync(REG, 'utf8')); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; } catch { return {}; } };
+  const readReg = () => { try { const j = JSON.parse(fs.readFileSync(REG, 'utf8')); return j && typeof j === 'object' && !Array.isArray(j) ? Object.assign(Object.create(null), j) : Object.create(null); } catch { return Object.create(null); } }; // no prototype: a package id such as "constructor" must not find Object.prototype members
   const writeReg = (j) => { fs.mkdirSync(mods.paths.FORGE, { recursive: true }); const t = REG + '.tmp'; fs.writeFileSync(t, JSON.stringify(j, null, 1)); fs.renameSync(t, REG); };
   const installedSource = (name) => { try { return mods.source(name).source; } catch { return null; } };
 
@@ -87,7 +92,7 @@ module.exports = function createPacks(mods) {
     if (!ID_RE.test(m.id || '')) throw fail('Package id must be lowercase letters, digits, - and _.');
     if (!VER_RE.test(m.version || '')) throw fail('Version must look like 1.0 or 1.2.3.');
     if (typeof m.name !== 'string' || !m.name || m.name.length > 80) throw fail('The package needs a name.');
-    if (!Array.isArray(m.mods) || !m.mods.length || m.mods.length > 60 || !m.mods.every(n => NAME_RE.test(n))) throw fail('The package must list its mods by safe names.');
+    if (!Array.isArray(m.mods) || !m.mods.length || m.mods.length > MAX_MODS || !m.mods.every(n => NAME_RE.test(n))) throw fail('The package must list its mods by safe names.');
     if (m.loader != null && (!Number.isInteger(m.loader) || m.loader > LOADER_FORMAT)) throw fail('This package needs a newer loader (format ' + m.loader + ').');
     for (const k of ['depends', 'conflicts']) if (m[k] != null && (!Array.isArray(m[k]) || !m[k].every(x => ID_RE.test(x)))) throw fail(k + ' must be a list of package ids.');
     return m;
@@ -193,4 +198,4 @@ module.exports = function createPacks(mods) {
   api.post = (p, b) => { const m = { '/api/packs/export': 'export', '/api/packs/inspect': 'inspect', '/api/packs/install': 'install', '/api/packs/uninstall': 'uninstall' }[p]; if (m) return api[m](b && typeof b === 'object' ? b : {}); };
   return api;
 };
-module.exports.internals = { zipWrite, zipRead, crc32, hookTargets, commandNames, cmpVer };
+module.exports.internals = { MAX_MODS, zipWrite, zipRead, crc32, hookTargets, commandNames, cmpVer };

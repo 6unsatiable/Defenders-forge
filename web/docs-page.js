@@ -2,6 +2,7 @@
 // Docs page: loads pages from /api/docs, renders them with the shared markdown renderer (/api/docs/md.js).
 (function () {
   const $ = id => document.getElementById(id);
+  const T = (k, d, v) => Forge.t(k, d, v);
   const DEFAULTS = { size: 15, width: 'normal', wrap: false, toc: true, remember: true };
   const KEY = 'forge.docs.settings', LAST = 'forge.docs.last';
   const layout = document.querySelector('.docsLayout');
@@ -82,17 +83,17 @@
       box.innerHTML = '<div class="page">' + r.html + '<div class="pager"><span>' + (prev ? `<a href="#/${prev.slug}">← ${esc(prev.title)}</a>` : '') +
         '</span><span>' + (next ? `<a href="#/${next.slug}">${esc(next.title)} →</a>` : '') + '</span></div></div>';
       box.querySelectorAll('pre.code').forEach(pre => {
-        const b = document.createElement('button'); b.className = 'copy ghost'; b.textContent = 'Copy'; b.title = 'Copy the code';
-        b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C'; } setTimeout(() => b.textContent = 'Copy', 1400); };
+        const b = document.createElement('button'); b.className = 'copy ghost'; b.textContent = T('docs.rt.copy', 'Copy'); b.title = T('docs.rt.copy_code', 'Copy the code');
+        b.onclick = async () => { try { await navigator.clipboard.writeText(pre.querySelector('code').textContent); b.textContent = T('ui.copiedshort', 'Copied'); } catch { b.textContent = T('docs.rt.press_ctrlc', 'Press Ctrl+C'); } setTimeout(() => b.textContent = T('docs.rt.copy', 'Copy'), 1400); };
         pre.appendChild(b);
       });
-      $('toc').innerHTML = r.toc.filter(t => t.level > 1).length ? '<h4>On this page</h4>' + r.toc.filter(t => t.level > 1).map(t => `<a class="l${t.level}" href="#/${known}/${t.id}">${esc(t.text)}</a>`).join('') : '';
+      $('toc').innerHTML = r.toc.filter(t => t.level > 1).length ? '<h4>' + esc(T('docs.rt.on_this_page', 'On this page')) + '</h4>' + r.toc.filter(t => t.level > 1).map(t => `<a class="l${t.level}" href="#/${known}/${t.id}">${esc(t.text)}</a>`).join('') : '';
       document.title = /^Defender's Forge/.test(doc.title) ? doc.title : "Defender's Forge — " + doc.title;
       if (settings.remember) try { localStorage.setItem(LAST, known); } catch { }
       const target = anchor && document.getElementById(anchor);
       if (target) target.scrollIntoView(); else box.scrollTop = 0;
     } catch (e) {
-      box.innerHTML = `<div class="page"><div class="errbox">Could not load this page: ${esc(e.message)}</div></div>`;
+      box.innerHTML = `<div class="page"><div class="errbox">${esc(T('docs.rt.load_page_fail', 'Could not load this page: {msg}', { msg: e.message }))}</div></div>`;
     }
   }
 
@@ -128,7 +129,7 @@
       }
     }
     hits.sort((a, b) => b.score - a.score); hits = hits.slice(0, 12); sel = hits.length ? 0 : -1;
-    box.innerHTML = hits.length ? hits.map((h, i) => `<a href="#/${h.p.slug}" class="${i === 0 ? 'sel' : ''}"><b>${esc(h.p.title)}</b><small>${h.sn}</small></a>`).join('') : `<a><small>No page matches “${esc(t)}”</small></a>`;
+    box.innerHTML = hits.length ? hits.map((h, i) => `<a href="#/${h.p.slug}" class="${i === 0 ? 'sel' : ''}"><b>${esc(h.p.title)}</b><small>${h.sn}</small></a>`).join('') : `<a><small>${esc(T('docs.rt.no_match', 'No page matches “{q}”', { q: t }))}</small></a>`;
     box.hidden = false;
   }
   function bindSearch() {
@@ -156,12 +157,12 @@
     });
     try {
       const j = await api('/api/docs');
-      if (!j.available || !j.pages.length) { $('content').innerHTML = '<div class="page"><div class="errbox">The documentation folder (ModTool\\docs) was not found next to this tool, so there is nothing to show.</div></div>'; return; }
+      if (!j.available || !j.pages.length) { $('content').innerHTML = '<div class="page"><div class="errbox">' + esc(T('docs.rt.no_folder', 'The documentation folder (ModTool\\docs) was not found next to this tool, so there is nothing to show.')) + '</div></div>'; return; }
       pages = j.pages; renderNav();
       window.addEventListener('hashchange', route);
       route();
     } catch (e) {
-      $('content').innerHTML = `<div class="page"><div class="errbox">Could not load the documentation list: ${esc(e.message)}</div></div>`;
+      $('content').innerHTML = `<div class="page"><div class="errbox">${esc(T('docs.rt.load_list_fail', 'Could not load the documentation list: {msg}', { msg: e.message }))}</div></div>`;
     }
   }
   init();

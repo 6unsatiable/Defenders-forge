@@ -413,7 +413,7 @@ whether it is an update or an older version. Packages can be uninstalled again; 
 
 `mod.json`: `{ "format":1, "id":"my-pack", "name":"My Pack", "version":"1.0", "author":"", "description":"",
 "mods":["a","b"], "depends":["other-pack-id"], "conflicts":["bad-pack-id"], "loader":1 }`.
-`ModTool\packages\forge-starter-2.1.forgemod` holds all 47 mods (installs into the 32 and 64-bit builds).
+`ModTool\packages\forge-starter-2.3.forgemod` holds all 61 mods (installs into the 32 and 64-bit builds).
 
 
 ## In-game menu, item box editing and multiplayer helpers
@@ -603,6 +603,38 @@ From other mods: `LootFilter.judge(item)`, `.grade`, `.kind`, `.rating`, `.tier`
 
 `layout save <name>`, `layout load <name>`, `layout list|delete <name>|clear`, menu page **Defense layout** (four slots), settings `[layout]`. **Investigation result (read-only first, then implemented):** a defense is a `DunDefTower` actor with `Location`, `Rotation`, `UpgradeLevel`, `InstigatorController` and a base archetype (`GetBaseArchetype`); the hero's build abilities (`DunDefPlayerAbility_BuildTower`) carry the same archetype in `TowerArchetype`. `ServerActivate` and then `ServerRequestBuildTower(location, rotation)` on the matching ability builds one (the game summons it over a few seconds; calling `ServerCancel` right after cancels the summon). Loading builds one defense, waits until it exists, then the next, after `AllowTowerPlacementPosition` and the unit-cost check, so the game still charges mana and defense units, refuses bad ground and a defense without its build ability on your hotbar is skipped. Stops after `stop_on_fail` refusals. Saved: archetype, position, rotation, upgrade level. **Upgrade levels are not restored** (they cost mana per level in the game's own upgrade flow). Layouts are stored with `forge.store` (`layout-layouts.lua`), by default only loadable on the map they were saved on. Verified in game (32 and 64-bit): a Holy Cannon saved, sold, then rebuilt at the same position and rotation. Not verified: several defenses at once, other defense types (an Obelisk request was refused, probably for defense units), multiplayer. `Layout.place(name, list)` builds a list of `{a, x, y, z, yaw, pitch}` entries that is not a saved layout (used by `blueprint.lua`), `Layout.progress()` returns the running job.
 
+## Main menu logo (`forgelogo.lua`, package `FG_ForgeLogo.upk`, `tools/build-logo.js`)
+
+An original Defender's Forge logo (shield, crystal and anvil in gold on navy, the name, a small "MOD LOADER" line and the version) is drawn on the title screen and on the main menu. Screenshot: `docs/screenshots/ingame-main-menu.png`. Game art is not used or traced; the art is `assets/logo.svg` plus the title text.
+
+**What it does.** Console `forgelogo` (`on`, `off`, `style texture|vector`, `pos <place>`, `scale <n>`, `reload`, `release`, `perf`, `status`) and Mod settings > "Defender's Forge logo": `enabled`, `style` (texture or vector), `position` (top_right, top_left, top_center, bottom_right, bottom_left, bottom_center, center; default top_right, which keeps clear of the game's own title and buttons at 1280x720 and 1760x990), `scale` (1.0 = 34 % of the screen height wide), `opacity`, `show_version`, `animation` (slow fade in, a gentle pulse and a pale light sweep), `watermark_in_game` (a small faint copy in the tavern and in levels, off by default), `watermark_position` (default top_center), `watermark_opacity`. The Settings page of the tool reads the same ten options from the Lua source.
+
+**Two looks, same size and place.** `texture`: the picture in the optional package `UDKGame\CookedPCConsole\FG_ForgeLogo.upk` (below). `vector`: about 90 canvas boxes and two lines of text (0.3 ms per frame), no package. The vector look is used by itself when the package is not installed, cannot be loaded, or cannot be kept alive, so the mod never needs the package.
+
+**Which screen.** The mod listens to the game's Scaleform scenes (`DunDefUIScene.PostRender`, sampled ten times a second, one clock read per scene and frame). It shows only while the scenes are `UI_TitleScreen` and `UI_MainMenu` and fades out for any other (`UI_CharacterSelect`, `UI_HeroSelection`, `UI_DLCBillboard` ...), so it never covers a button or a dialog. A level HUD (`UI_PlayerHUD`, `UI_GlobalHUD`) means "in a level" (watermark only). While the Forge menu is open a logo that would overlap its panel (the left side; top_center, bottom_left ... ) steps aside. Drawing is `DunDefViewportClient.PostRender`; measured 0.07 ms per frame in both builds (4 canvas calls for the texture look, 10 while the light sweep passes).
+
+**The package (`node tools/build-logo.js ...`).**
+
+| command | what it does |
+|---|---|
+| `render [--png out.png]` | draws the logo with headless Edge or Chrome on black and on white and derives the alpha from the two shots (`assets/forge-logo.png`, 1024x512, committed, so this step is optional) |
+| `build --out <dir>` | texture import (DXT5, 11 mips, sRGB, clamp, UI texture group) into `<dir>\FG_ForgeLogo.upk` (about 700 KB, repeatable byte for byte; refuses a folder inside the game folder). The committed copy is `assets/logo/FG_ForgeLogo.upk` |
+| `install` | copies it into `UDKGame\CookedPCConsole`; refuses while the game runs, never replaces a `FG_ForgeLogo.upk` it did not install, records the md5 in `ModTool\data\logo-installed.json` |
+| `uninstall` | removes it again; refuses if the file was not installed by the tool or was changed since |
+| `status` | installed, md5, game running |
+
+The package is read when the game starts: install it with the game closed. The `FG_` prefix keeps it apart from the stock files and it is the only file the logo adds to the game folder. To remove everything: `node tools/build-logo.js uninstall` (or delete `FG_ForgeLogo.upk` by hand) and switch the mod off (`forgelogo=0` under `[Mods]` in `forge.ini`) or delete `forgelogo.lua`. The package system (`.forgemod`) only ships Lua files, so the package is installed with this command, not through the Workshop page; there is no button for it yet.
+
+**What the game taught (found while making it; all of this matters for any mod that wants a custom texture on the Canvas).**
+* `forge.find` only finds loaded objects, but the engine's own loader can be called: `forge.call(forge.all("Console")[1], "DynamicLoadObject", "FG_ForgeLogo.FG_ForgeLogo.ForgeLogo", forge.find("Engine.Texture2D"), true)` returns the texture from a loose package in `CookedPCConsole` (the package must exist when the game starts; a stock package like `DunDefEntry.TheWorld` loads the same way). The path has the package name twice: the tool's package has a `Package` object named like the file and the texture sits inside it. Never pass a nil or wrong class (a missing `forge.find("Core.Texture2D")` gave a null class and crashed the game); the last argument `true` makes a missing package return nil.
+* A package made for embedding in a map has its exports marked ForcedExport; in a standalone package those objects are never created (the load returned nil). `build-logo.js` clears the flag on every export (`eflags` 0) and keeps the package flags of stock content packages.
+* **The game's garbage collector crashes the game while a loaded texture is being drawn and nothing references it.** The engine collects every 30 seconds (`Engine.TimeBetweenPurgingPendingKillObjects`); `WorldInfo.ForceGarbageCollection(false)` reproduces it within 4 seconds, a full purge `ForceGarbageCollection(true)` hides it. Objects flagged `RF_Standalone` are not kept in the game (only in the editor), and setting `RF_DisregardForGC` on the texture and its package chain did not help. What works: a reference from a rooted object. The mod stores the texture in `DunDefEngine.WeightMapPlaceholderTexture` (a terrain texture slot; the game has no terrain) and puts the old value back with `forgelogo release`. After that natural and forced collections, level changes and the tavern ran without a crash (32 and 64-bit).
+* Load the texture from a timer (`forge.every`), not from inside the render hook; `Canvas.DrawTile(tex, w, h, 0, 0, texW, texH)` with the plain 7 arguments, alpha from the picture and `SetDrawColor` for tint and opacity. Passing the optional colour and blend arguments of `DrawTile` crashed the game, so the light sweep is a second plain `DrawTile` of a narrow UV strip in a pale tint.
+* `forge.after("DunDefUIScene.PostRender", f)` with `call:self():class()` names the Scaleform scene being drawn.
+* Screenshots: exclusive fullscreen shows only on a real screen capture of the front window; in windowed mode `PrintWindow` (flag 2) captures the game window by itself.
+
+Not verified: other aspect ratios than 16:9, 1920x1080 (the test PC's screen is 1760x990; the placement is relative to the screen height), a hero with a very different UI scale, the Linux build, other languages' menus (the scene class names are the same in every language), and a game that was started with the package installed but `Structs=0` (the reference is a plain object property and does not use structs; not run).
+
 ## Quality-of-life mods (`itemsorter.lua`, `shoppinglist.lua`, `blueprint.lua`, `effoverlay.lua`, `minimap.lua`, `heroswap.lua`, `resume.lua`)
 
 Seven mods, each a single file in `mods\` (both builds identical). Every option is declared with `forge.settings.declare` (label, min, max, step, description), so it shows in the Forge menu > Mod settings and in the tool's Settings page (checked with the tool's own parser: 16, 10, 9, 20, 23, 4 and 8 settings, all read in full); every mod has console commands, a Forge menu page (More > ...) and clear `forge.log` lines. All game calls are wrapped in `pcall`; a failure stops the action and says so, it never changes the item box, the save or the level half-way. Load order: `blueprint`, `effoverlay` and others load before `forgemenu`, so their pages are queued with the `onForgeMenu(fn)` helper (see `layout.lua`), and their hotkeys are registered one second after load, when `forgekeys.lua` exists.
@@ -730,6 +762,37 @@ Found with `forge.describe` and the real game: a dead hero has no pawn and the g
 The names of the people you play with, read every few seconds from the player list (`ForgeNet.players()`, each player's `PlayerReplicationInfo`, or the hero's name while the game shows "Player N"), with first / last seen, levels played together, the hero class, a **favourite** flag and a short **note**; persisted in `data\friends-state.lua`, sorted by recent / favourites / games / name, pruned after `prune_days` for non-favourites and capped at `max_entries`. When a known player is in a game the log and the menu flash say "Welcome back ..." (setting). Nothing is sent anywhere, and it cannot invite or message anyone (no way to do that from a mod).
 * **Commands**: `friends`, `friends recent [n]`, `friends fav|unfav <name|#>`, `friends note <name|#> <text>`, `friends forget <name|#>`, `friends search <text>`, `friends add <name>`, `friends now`, `friends sort <how>`, `friends clear confirm`.
 * **Verified in the real game**: the list, favourites, notes and the data file with the local player included (setting `include_self`, which is off by default); the menu page. **Not verified with real players**: a second player appearing in the list. That is unit-tested with forced players (names, default "Player N" names turned into hero names, one game per level, "welcome back", favourites, notes, ambiguous names, pruning, the cap, a destroyed player handle).
+
+## Gameplay mods (`bounties`, `newgameplus`, `bestiary`, `arenawaves`, `towerlab`, `lootrain`, `heroquests`, `speedrun`)
+
+All eight have a Forge menu page (**More**, group Gameplay), settings in **Mod settings** and a console command. Statuses are in `docs/feature-matrix.md`.
+
+| Mod | Console | What it does |
+|---|---|---|
+| `bounties` | `bounty [week\|all\|stats\|preview <date>]` | daily and weekly goals by date; pays perk points and a weekly title |
+| `newgameplus` | `ng [status\|accept\|set <n>\|off]` | host only: enemy health and damage per New Game+ level, offered after a win |
+| `bestiary` | `bestiary [<name>\|stats\|hud on\|off]` | book of enemies seen; card about the enemy under the crosshair |
+| `arenawaves` | `arena on\|off\|pick <n>\|preview <wave>` | host only: endless waves, extra enemies, time limit, upgrade picks |
+| `towerlab` | `lab [bench\|dummy [n]\|dummy clear\|overlay]` | dps per defense, benchmark records, target dummies (real enemies) |
+| `lootrain` | `rain [seconds]\|stop\|table\|test` | host only: a short rain of drops with your rarity weights |
+| `heroquests` | `quest [list\|chain <class>]` | a four step saga per hero class |
+| `speedrun` | `speedrun [splits\|pbs\|export]` | run clock, splits, best runs and a ghost |
+
+`bounties`, `heroquests` and `speedrun` count only in single player and on the host. Things learned: `Actor.Destroy` returns false for enemies; setting `GroundSpeed` alone does not hold an enemy (the game recomputes it, `Physics` 0 does); the pointer is hidden during play (`forge.cursor().visible` is false); the Forge menu lists only its own page groups.
+
+## Accessibility mods and content pack (`forgepad`, `colorblind`, `hudlayout2`, `subtitles`, `forgepack`)
+
+Statuses are in `docs/feature-matrix.md`; settings are in **Mod settings**, pages under **More**.
+
+| Mod | Console | What it does |
+|---|---|---|
+| `forgepad` | `forgepad [on\|off\|keys\|reset]` | a controller drives the Forge menu (hold LB, press Back) and picks drafts |
+| `colorblind` | `colorblind [off\|deuteranopia\|protanopia\|tritanopia\|high contrast\|next\|preview]` | colour palettes for the menu and the panels that read its theme (`ForgeTheme`) |
+| `hudlayout2` | `hudedit [on\|off\|reset\|save\|load <name>]` | drag, reset and resize HUD panels with the mouse |
+| `subtitles` | `subtitles [on\|off\|history\|test]` | text panel with wave, boss, drop, death, achievement and victory lines (off by default) |
+| `forgepack` | `pack [list\|give <key>\|reward\|heroes\|status]` | host only: 30 custom items; writes 6 hero variants to `ForgeMods\heroes` for `ch use` (see `docs/content-packs.md`) |
+
+Things learned: `Console.InputKey` called from Lua runs the Lua hooks, so a mod can send a menu key; `hero:array("ItemBoxEquipments")` is on the hero manager; a mod that creates items should set `Loot.making` so they are not counted as drops.
 
 ## Save backups (tool page **Backups**, `server/ext/savebackup.js`)
 

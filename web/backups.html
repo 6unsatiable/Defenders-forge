@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Save backups</title>
+<title data-i18n="backups.defender_s_forge_save">Defender's Forge — Save backups</title>
 <link rel="stylesheet" href="style.css">
 <style>
 .bk-opts{display:flex;flex-wrap:wrap;gap:var(--s-3) var(--s-5);align-items:flex-end;margin:var(--s-3) 0}
@@ -30,41 +30,42 @@
   .bk-table td[data-l]::before{content:attr(data-l) ": ";color:var(--faint)}
 }
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Save backups</b><small>Copies of your hero save, made when the game starts</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="backups.save_backups">Save backups</b><small data-i18n="backups.copies_of_your_hero">Copies of your hero save, made when the game starts</small></div></div>
   <div class="spacer"></div>
   <span id="status" class="pill" role="status">Loading…</span>
 </header>
 <main class="ui-page">
 <div class="ui-wrap bk" style="display:flex;flex-direction:column;gap:var(--s-4)">
   <section class="ui-card" aria-labelledby="h-auto">
-    <h3 id="h-auto">Automatic backup</h3>
-    <p class="bk-note" style="margin-top:0">Every time the game starts, the tool copies your hero save so a bad edit or a crash never costs you progress.</p>
+    <h3 id="h-auto" data-i18n="backups.automatic_backup">Automatic backup</h3>
+    <p class="bk-note" style="margin-top:0" data-i18n="backups.every_time_the_game">Every time the game starts, the tool copies your hero save so a bad edit or a crash never costs you progress.</p>
     <div class="bk-opts">
-      <label class="ui-switch"><input type="checkbox" id="enabled" role="switch"><span class="ui-track"></span><span>Back up my save when the game starts</span></label>
-      <div class="ui-field"><label for="keep">Keep the newest</label><input type="number" id="keep" min="1" max="200" step="1" inputmode="numeric" aria-describedby="keepHelp"><span class="ui-help" id="keepHelp">automatic backups (1 to 200)</span><span class="ui-error" id="keepErr" hidden></span></div>
-      <fieldset class="bk-builds" style="border:0;padding:0;margin:0"><legend class="sr-only">Game builds to back up</legend>
-        <label class="ui-check"><input type="checkbox" id="b32"> 32-bit</label>
-        <label class="ui-check"><input type="checkbox" id="b64"> 64-bit</label>
+      <label class="ui-switch"><input type="checkbox" id="enabled" role="switch"><span class="ui-track"></span><span data-i18n="backups.back_up_my_save">Back up my save when the game starts</span></label>
+      <div class="ui-field"><label for="keep" data-i18n="backups.keep_the_newest">Keep the newest</label><input type="number" id="keep" min="1" max="200" step="1" inputmode="numeric" aria-describedby="keepHelp"><span class="ui-help" id="keepHelp" data-i18n="backups.automatic_backups_1_to">automatic backups (1 to 200)</span><span class="ui-error" id="keepErr" hidden></span></div>
+      <fieldset class="bk-builds" style="border:0;padding:0;margin:0"><legend class="sr-only" data-i18n="backups.game_builds_to_back">Game builds to back up</legend>
+        <label class="ui-check"><input type="checkbox" id="b32"> <span>32-bit</span></label>
+        <label class="ui-check"><input type="checkbox" id="b64"> <span>64-bit</span></label>
       </fieldset>
     </div>
-    <div class="ui-row"><button id="saveCfg" class="primary">Save settings</button><span class="ui-faint" id="cfgState"></span></div>
+    <div class="ui-row"><button id="saveCfg" class="primary" data-i18n="play.save_settings">Save settings</button><span class="ui-faint" id="cfgState"></span></div>
     <p class="bk-note">The tool watches for <code>DunDefGame.exe</code> while it is open and copies <code>DunDefHeroes.dun</code>, its <code>.bak</code> and the SteamData copy into <code id="folder"></code>. A save that has not changed since the last backup is not copied again. Manual backups and "before restore" backups are never deleted automatically. In-game Lua mods cannot read or write files, so this lives in the tool, not in a mod.</p>
   </section>
   <section class="ui-card" aria-labelledby="h-list">
     <div class="bk-head">
-      <h3 id="h-list">Backups</h3>
-      <label class="sr-only" for="build">Game build</label>
+      <h3 id="h-list" data-i18n="backups.backups">Backups</h3>
+      <label class="sr-only" for="build" data-i18n="backups.game_build">Game build</label>
       <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select>
       <span class="ui-spacer"></span>
       <span class="ui-faint" id="info"></span>
-      <button id="now" class="primary">Back up now</button>
+      <button id="now" class="primary" data-i18n="backups.back_up_now">Back up now</button>
     </div>
     <div id="list" aria-live="polite" aria-busy="true"></div>
-    <p class="bk-note">Restore is refused while the game is running (it rewrites the save when it closes). Before every restore the current save is backed up as "pre-restore", so a restore can be undone.</p>
+    <p class="bk-note" data-i18n="backups.restore_is_refused_while">Restore is refused while the game is running (it rewrites the save when it closes). Before every restore the current save is backed up as "pre-restore", so a restore can be undone.</p>
   </section>
 </div>
 </main>

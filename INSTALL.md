@@ -308,13 +308,14 @@ Mods are Lua files in `Binaries\Win32\ForgeMods\mods` (or `Win64`). Each build h
 
 ### The starter package (all example mods)
 
-`packages\forge-starter-2.1.forgemod` contains all 47 Forge mods (god mode, cheats, in-game menu, damage meter, combat HUD,
-loot filter and more). Install it for each build you play:
+`packages\forge-starter-2.3.forgemod` contains all 61 Forge mods (god mode, cheats, in-game menu, damage meter, combat HUD,
+loot filter, quests, arena, New Game+, item and hero packs, accessibility mods and more). Install it for each build you play:
 
 1. Open the **Workshop** page in the tool.
 2. Pick the **32-bit** or **64-bit** build switch at the top.
 3. Find **Forge Starter Pack** and press **Install**. A review opens first (what is inside, overlaps with installed mods, anything
-   risky). Confirm.
+   risky). Confirm. The review flags `maps`, `layout` and `shoppinglist` for `load(`; in this package those are the mods' own
+   functions with that name, not code loaded from text, so you can accept it.
 
 The Setup wizard has a button for the same thing. Mods are copied into `ForgeMods\mods`; the loader picks them up within a
 second, even while the game runs. Installed packages are listed in `ForgeMods\packages.json`.
@@ -332,6 +333,23 @@ Structs=1
 ```
 
 Then type `forge reload` in the in-game console (F1) or restart the game for it to take effect.
+
+### The logo package (optional, `FG_ForgeLogo.upk`)
+
+The mod `forgelogo.lua` draws a Defender's Forge logo on the title screen and the main menu. It works by itself (it draws the logo from boxes and text).
+For the sharper picture version install the texture package. It is one file, `UDKGame\CookedPCConsole\FG_ForgeLogo.upk` (about 700 KB), and the game reads it
+when it starts, so close the game first. The `.forgemod` packages only carry Lua files, so this is a command (Node.js needed):
+
+```powershell
+cd "$game\ModTool"
+node tools\build-logo.js status      # is it installed, which md5, is the game running
+node tools\build-logo.js install     # copies assets\logo\FG_ForgeLogo.upk; refuses while the game runs; never replaces a file it did not install
+node tools\build-logo.js uninstall   # removes it again (only the file it installed, unchanged)
+```
+
+It records what it did in `ModTool\data\logo-installed.json`. Uninstalling by hand works as well: delete `FG_ForgeLogo.upk` from `CookedPCConsole` with the game closed (the mod
+then draws the vector look). To turn the logo off without touching files: Mod settings > Defender's Forge logo > off, or `forgelogo=0` under `[Mods]` in `forge.ini`.
+Options, positions and what was learned: MODDING.md, section "Main menu logo".
 
 ### A single mod
 
@@ -495,7 +513,7 @@ Close the game first.
    Remove-Item "$game\Binaries\Win64\dinput8.dll"
    ```
 
-3. **Remove the mods.** Delete the `ForgeMods` folder in `Binaries\Win32` and `Binaries\Win64`. If you wrote your own mods,
+3. **Remove the mods.** If you installed the logo package, run `node tools\build-logo.js uninstall` (or delete `UDKGame\CookedPCConsole\FG_ForgeLogo.upk`). Delete the `ForgeMods` folder in `Binaries\Win32` and `Binaries\Win64`. If you wrote your own mods,
    copy them out first. (Your saves are not in this folder.)
 4. **Check the intro videos.** The loader hides `UDKGame\Movies\Logo.mp4`, `UE3_logo.mp4` and `Cinematic0.mp4` as `*.mp4.forge`
    only while the game starts and puts them back. If a `.mp4.forge` file is left (the game crashed during start), rename it back

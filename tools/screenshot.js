@@ -124,6 +124,13 @@ class Browser {
       try { this.proc.kill(); } catch { /* gone */ }
       for (let i = 0; i < 30 && !this.exited; i++) await sleep(100);
     }
+    // the EdgeCore launcher can leave helper processes behind: end every process that still uses OUR temp profile (and only those)
+    try {
+      if (process.platform === 'win32') {
+        const key = String(this.dir).replace(/'/g, "''");
+        require('child_process').spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('${key}') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { windowsHide: true, timeout: 15000 });
+      }
+    } catch { /* best effort */ }
     for (let i = 0; i < 25; i++) { try { fs.rmSync(this.dir, { recursive: true, force: true }); break; } catch { await sleep(200); } }
   }
 }

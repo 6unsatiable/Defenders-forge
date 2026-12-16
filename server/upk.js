@@ -2,6 +2,11 @@
 // Reader/writer for Dungeon Defenders (UE3 v679) cooked packages.
 const lzo = require('./lzo');
 
+/**
+ * Decompresses one chunk of an Unreal compressed package (a header of block sizes followed by LZO1X blocks).
+ * @param {Buffer} src whole file @param {number} at offset of the chunk header @param {Buffer} dst output @param {number} dstAt output offset
+ * @returns {number} uncompressed bytes written
+ */
 function chunked(src, at, dst, dstAt) {
   const blockSize = src.readInt32LE(at + 4), total = src.readInt32LE(at + 12);
   const n = Math.ceil(total / blockSize);
@@ -15,6 +20,11 @@ function chunked(src, at, dst, dstAt) {
 }
 
 // Returns an equivalent uncompressed package.
+/**
+ * Decompresses a whole package: the result has the same layout with the compression flag cleared. A package that is not compressed is returned as is.
+ * Takes about 1.3 s for the 243 MB Startup package (570 MB unpacked). Throws 'Not an Unreal package' on a wrong signature.
+ * @param {Buffer} d file contents @returns {Buffer}
+ */
 function decompress(d) {
   if (d.readUInt32LE(0) !== 0x9E2A83C1) throw new Error('Not an Unreal package');
   let o = 12;
@@ -48,6 +58,12 @@ const readString = (d, o) => {
   return [d.toString('latin1', o + 4, o + 4 + n - 1), o + 4 + n];
 };
 
+/**
+ * A parsed cooked package: names, imports, exports and tagged-property reading / writing.
+ * Object references (ref) are 1-based export numbers, negative numbers are imports, 0 is none.
+ * @property {Buffer} d the (uncompressed) package bytes
+ * @property {string[]} names @property {Map<string, number>} nameIndex @property {Array<object>} exports @property {Array<object>} imports
+ */
 class Package {
   constructor(data) {
     const d = this.d = data;
@@ -77,12 +93,14 @@ class Package {
   fname(index, number) { return this.names[index] + (number ? '_' + (number - 1) : ''); }
   obj(ref) { return ref > 0 ? this.exports[ref - 1] : ref < 0 ? this.imports[-ref - 1] : null; }
   name(ref) { return ref ? this.obj(ref).name : ''; }
+/** Class name of an object. @param {number} ref @returns {string} */
   className(ref) {
     if (!ref) return '';
     if (ref < 0) return this.imports[-ref - 1].cls;
     const c = this.exports[ref - 1].cls;
     return c ? this.name(c) : 'Class';
   }
+/** Dotted full path (Package.Group.Name). @param {number} ref @returns {string} */
   path(ref) {
     if (!ref) return '';
     let p = this._paths.get(ref);
@@ -93,6 +111,7 @@ class Package {
     }
     return p;
   }
+/** Looks an object up by full path (exports first). @param {string} path @returns {number} ref, 0 when not found */
   findPath(path) {
     if (!this._byPath) {
       this._byPath = new Map();
@@ -157,6 +176,11 @@ class Package {
   }
 
   // Whole export: some objects have a few bytes before the property list.
+/**
+   * Parses an export's tagged properties.
+   * @param {number} ref export number
+   * @returns {{head: Buffer, props: Array<{name: string, type: string, index: number, raw: Buffer, sub?: string}>, tail: Buffer}|null}
+   */
   parseExport(ref) {
     const e = this.exports[ref - 1];
     const buf = this.d.subarray(e.offset, e.offset + e.size);

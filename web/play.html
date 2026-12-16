@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Defender's Forge — Play together</title>
+<title data-i18n="play.defender_s_forge_play">Defender's Forge — Play together</title>
 <link rel="stylesheet" href="style.css">
 <style>
 body{overflow:auto}
@@ -68,131 +68,132 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
 @media(max-width:700px){main.pl{padding:10px 10px 40px}.fld{grid-template-columns:1fr}.fld .help{grid-column:1}header .brand small{display:none}.tabs button{padding:8px 12px}}
 .card .ui-empty h3{font:700 14px var(--font-display,Georgia,serif);text-transform:none;letter-spacing:0;color:var(--text-hi,#f3f1ea);margin:0}
 </style>
+<script src="/i18n.js"></script>
 <script src="/nav.js" defer></script>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gem"></span><div><b>Play together</b><small>Join friends by address or invite code, host, browse lobbies</small></div></div>
+  <div class="brand"><span class="gem"></span><div><b data-i18n="play.play_together">Play together</b><small data-i18n="play.join_friends_by_address">Join friends by address or invite code, host, browse lobbies</small></div></div>
   <div class="spacer"></div>
 </header>
 <main class="pl" id="root">
   <div class="bar">
-    <label>Game build <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
+    <label><span data-i18n="backups.game_build">Game build</span> <select id="build"><option value="32">32-bit</option><option value="64">64-bit</option></select></label>
     <span id="pGame" class="pill">Game: ?</span>
     <span id="pBridge" class="pill">Bridge: ?</span>
     <span id="pMode" class="pill">In-game state: ?</span>
-    <span id="pTunnel" class="pill" title="Easy connect: host or join without port forwarding (Settings)">Easy connect: off</span>
-    <span class="tag" id="privacy">Nothing is sent anywhere unless you add a lobby server in Settings.</span>
+    <span id="pTunnel" class="pill" title="Easy connect: host or join without port forwarding (Settings)" data-i18n-attr="title:play.easy_connect_host_or">Easy connect: off</span>
+    <span class="tag" id="privacy" data-i18n="play.nothing_is_sent_anywhere">Nothing is sent anywhere unless you add a lobby server in Settings.</span>
   </div>
-  <div class="tabs" id="tabs" role="tablist" aria-label="Play sections">
-    <button data-tab="join" class="on" role="tab" id="tb-join" aria-controls="tab-join" aria-selected="true">Join</button>
-    <button data-tab="host" role="tab" id="tb-host" aria-controls="tab-host" aria-selected="false" tabindex="-1">Host</button>
-    <button data-tab="lobbies" role="tab" id="tb-lobbies" aria-controls="tab-lobbies" aria-selected="false" tabindex="-1">Lobbies</button>
-    <button data-tab="settings" role="tab" id="tb-settings" aria-controls="tab-settings" aria-selected="false" tabindex="-1">Settings</button>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Play sections" data-i18n-attr="aria-label:play.play_sections">
+    <button data-tab="join" class="on" role="tab" id="tb-join" aria-controls="tab-join" aria-selected="true" data-i18n="play.join">Join</button>
+    <button data-tab="host" role="tab" id="tb-host" aria-controls="tab-host" aria-selected="false" tabindex="-1" data-i18n="play.host">Host</button>
+    <button data-tab="lobbies" role="tab" id="tb-lobbies" aria-controls="tab-lobbies" aria-selected="false" tabindex="-1" data-i18n="play.lobbies">Lobbies</button>
+    <button data-tab="settings" role="tab" id="tb-settings" aria-controls="tab-settings" aria-selected="false" tabindex="-1" data-i18n="settings.settings">Settings</button>
   </div>
 
   <section id="tab-join" role="tabpanel" aria-labelledby="tb-join">
     <div class="card">
-      <h2>Join a game</h2>
-      <div class="row grow"><input type="text" id="joinIn" placeholder="Paste an invite code (DDJ1-…) or type an address such as 203.0.113.5:7777" spellcheck="false" autocomplete="off"><button class="primary" id="joinCheck">Check</button></div>
+      <h2 data-i18n="play.join_a_game">Join a game</h2>
+      <div class="row grow"><input type="text" id="joinIn" placeholder="Paste an invite code (DDJ1-…) or type an address such as 203.0.113.5:7777" spellcheck="false" autocomplete="off" data-i18n-attr="placeholder:play.paste_an_invite_code"><button class="primary" id="joinCheck" data-i18n="play.check">Check</button></div>
       <div class="tag">Works without any server. The code carries the address and the host's mod list; a plain address skips the mod check. Default port <span id="defPort">7777</span>.</div>
       <div id="joinResult" class="hide">
-        <h3>Server</h3>
+        <h3 data-i18n="play.server">Server</h3>
         <div class="row"><b id="jrAddr" style="font:700 17px Consolas,monospace;color:var(--gold)"></b><span id="jrMeta" class="tag"></span></div>
         <div class="row"><span id="jrVerdict" class="verdict unknown"></span><span id="jrBuild" class="tag"></span></div>
         <ul class="why" id="jrWhy"></ul>
         <div id="jrDiff"></div>
         <div class="row">
-          <button class="primary" id="jrJoin" title="Sends one fixed console command to the running game">Join</button>
-          <button id="jrInstall" class="hide">Install missing mods</button>
-          <button id="jrPing" title="Measures the connection time to this address (only when you press it)">Ping</button>
-          <button id="jrStar" class="star" title="Add to favourites">☆ Favourite</button>
-          <button id="jrCopy" class="ghost" title="Copy the console command">Copy console command</button>
+          <button class="primary" id="jrJoin" title="Sends one fixed console command to the running game" data-i18n="play.join" data-i18n-attr="title:play.sends_one_fixed_console">Join</button>
+          <button id="jrInstall" class="hide" data-i18n="play.install_missing_mods">Install missing mods</button>
+          <button id="jrPing" title="Measures the connection time to this address (only when you press it)" data-i18n="play.ping" data-i18n-attr="title:play.measures_the_connection_time">Ping</button>
+          <button id="jrStar" class="star" title="Add to favourites" data-i18n-attr="title:play.add_to_favourites">☆ Favourite</button>
+          <button id="jrCopy" class="ghost" title="Copy the console command" data-i18n="play.copy_console_command" data-i18n-attr="title:play.copy_the_console_command">Copy console command</button>
         </div>
         <div id="jrOut"></div>
         <div id="jrEasy" class="note info hide" style="margin-top:10px">
-          <b>Easy connect available.</b> <span id="jrEasyText">This invite works without port forwarding.</span>
-          <div class="row"><button class="primary" id="jrEasyGo">Join with Easy connect</button><span class="tag" id="jrEasyHint"></span></div>
+          <b data-i18n="play.easy_connect_available">Easy connect available.</b> <span id="jrEasyText" data-i18n="play.this_invite_works_without">This invite works without port forwarding.</span>
+          <div class="row"><button class="primary" id="jrEasyGo" data-i18n="play.join_with_easy_connect">Join with Easy connect</button><span class="tag" id="jrEasyHint"></span></div>
         </div>
       </div>
     </div>
     <div class="card easy hide" id="tunnelJoin">
-      <h2>Easy connect: your connection</h2>
+      <h2 data-i18n="play.easy_connect_your_connection">Easy connect: your connection</h2>
       <div class="st" id="tjStats"></div>
       <div id="tjPred" class="tag"></div>
       <div id="tjMsg"></div>
       <div id="tjManual" class="hide">
-        <h3>No lobby: send this reply code to the host</h3>
-        <div class="tag">The host pastes it into the Host tab (Easy connect card). Keep this page open until you are connected.</div>
-        <textarea class="code" id="tjReply" aria-label="Reply to send back" readonly></textarea>
-        <div class="row"><button id="tjCopyReply">Copy reply code</button></div>
+        <h3 data-i18n="play.no_lobby_send_this">No lobby: send this reply code to the host</h3>
+        <div class="tag" data-i18n="play.the_host_pastes_it">The host pastes it into the Host tab (Easy connect card). Keep this page open until you are connected.</div>
+        <textarea class="code" id="tjReply" aria-label="Reply to send back" readonly data-i18n-attr="aria-label:play.reply_to_send_back"></textarea>
+        <div class="row"><button id="tjCopyReply" data-i18n="play.copy_reply_code">Copy reply code</button></div>
       </div>
-      <div class="row"><button class="ghost" id="tjStop">Disconnect</button><button id="tjCopyAddr" class="ghost" title="Address the game connects to">Copy console command</button></div>
+      <div class="row"><button class="ghost" id="tjStop" data-i18n="play.disconnect">Disconnect</button><button id="tjCopyAddr" class="ghost" title="Address the game connects to" data-i18n="play.copy_console_command" data-i18n-attr="title:play.address_the_game_connects">Copy console command</button></div>
       <div id="tjOut"></div>
     </div>
     <div class="cols">
-      <div class="card"><h2>Recent servers</h2><div class="list" id="histList"></div><div class="row"><button class="sm ghost" id="histClear">Clear history</button></div></div>
-      <div class="card"><h2>Favourites</h2><div class="list" id="favList"></div></div>
+      <div class="card"><h2 data-i18n="play.recent_servers">Recent servers</h2><div class="list" id="histList"></div><div class="row"><button class="sm ghost" id="histClear" data-i18n="play.clear_history">Clear history</button></div></div>
+      <div class="card"><h2 data-i18n="play.favourites">Favourites</h2><div class="list" id="favList"></div></div>
     </div>
   </section>
 
   <section id="tab-host" role="tabpanel" aria-labelledby="tb-host" class="hide">
-    <div class="note info" id="hostNote">Hosting is done in the game itself (Start Game menu). This page makes the invite code, shows the numbers friends need and, if you choose, lists your game on a lobby server you set up.</div>
+    <div class="note info" id="hostNote" data-i18n="play.hosting_is_done_in">Hosting is done in the game itself (Start Game menu). This page makes the invite code, shows the numbers friends need and, if you choose, lists your game on a lobby server you set up.</div>
     <div class="card easy" id="tunnelHost">
-      <h2>Easy connect: no port forwarding</h2>
-      <div class="tag" id="thIntro">Friends connect to you through a tunnel that this tool sets up in the background while this card is running. Start the game's own Start Game menu first, then press Start here. Nothing is sent anywhere until you press Start.</div>
-      <div id="thOff" class="note hide">Easy connect is switched off. It sends your public IP address to STUN servers and opens a UDP port while a session is open. Read the disclosure and switch it on in <a href="#" id="thGoSettings">Settings</a>.</div>
-      <div class="row"><button class="primary" id="thStart">Start Easy connect</button><button id="thStop">Stop</button><button id="thInvite" title="Makes an invite code that includes the tunnel and copies it">Copy invite code</button><button id="thTest" class="ghost" title="Sends one STUN request to the servers in Settings and judges your router">Check my connection</button></div>
+      <h2 data-i18n="play.easy_connect_no_port">Easy connect: no port forwarding</h2>
+      <div class="tag" id="thIntro" data-i18n="play.friends_connect_to_you">Friends connect to you through a tunnel that this tool sets up in the background while this card is running. Start the game's own Start Game menu first, then press Start here. Nothing is sent anywhere until you press Start.</div>
+      <div id="thOff" class="note hide">Easy connect is switched off. It sends your public IP address to STUN servers and opens a UDP port while a session is open. Read the disclosure and switch it on in <a href="#" id="thGoSettings" data-i18n="settings.settings">Settings</a>.</div>
+      <div class="row"><button class="primary" id="thStart" data-i18n="play.start_easy_connect">Start Easy connect</button><button id="thStop" data-i18n="play.stop">Stop</button><button id="thInvite" title="Makes an invite code that includes the tunnel and copies it" data-i18n="play.copy_invite_code" data-i18n-attr="title:play.makes_an_invite_code">Copy invite code</button><button id="thTest" class="ghost" title="Sends one STUN request to the servers in Settings and judges your router" data-i18n="play.check_my_connection" data-i18n-attr="title:play.sends_one_stun_request">Check my connection</button></div>
       <div class="st" id="thStats"></div>
       <div id="thVerdict" class="tag"></div>
       <div id="thMsg"></div>
-      <h3>Friends connected</h3>
-      <div class="scroll"><table class="t" id="thPeers"><thead><tr><th>Friend</th><th>Route</th><th>Latency</th><th>Received</th><th>Sent</th><th>Idle</th></tr></thead><tbody></tbody></table></div>
-      <h3>Reply code from a friend (only needed when no lobby server is used)</h3>
-      <div class="row grow"><input type="text" id="thReply" placeholder="DDR1-…" spellcheck="false" autocomplete="off"><button id="thAccept">Accept</button></div>
+      <h3 data-i18n="play.friends_connected">Friends connected</h3>
+      <div class="scroll"><table class="t" id="thPeers"><thead><tr><th data-i18n="play.friend">Friend</th><th data-i18n="play.route">Route</th><th data-i18n="play.latency">Latency</th><th data-i18n="play.received">Received</th><th data-i18n="play.sent">Sent</th><th data-i18n="play.idle">Idle</th></tr></thead><tbody></tbody></table></div>
+      <h3 data-i18n="play.reply_code_from_a">Reply code from a friend (only needed when no lobby server is used)</h3>
+      <div class="row grow"><input type="text" id="thReply" placeholder="DDR1-…" spellcheck="false" autocomplete="off"><button id="thAccept" data-i18n="play.accept">Accept</button></div>
     </div>
     <div class="cols">
       <div class="card">
-        <h2>Your game</h2>
-        <div class="fld"><label for="hName">Game name</label><input type="text" id="hName" maxlength="32" placeholder="Friday run"></div>
-        <div class="fld"><label for="hPublic">Public address</label>
-          <div class="row" style="margin:0"><input type="text" id="hPublic" placeholder="your public IP or host name" style="flex:1;min-width:150px" spellcheck="false"><button class="sm" id="hAsk" title="Asks the lobby server you configured which address it sees. Never a third-party site.">Ask my lobby server</button></div>
-          <div class="help">What friends type to reach you. The tool never looks this up on the internet by itself: find it in your router, from a VPN overlay (ZeroTier, Radmin, Tailscale) or ask your own lobby server.</div></div>
-        <div class="fld"><label for="hLan">Local addresses</label><select id="hLan"><option value="">(pick one to copy it into the field)</option></select><div class="help">Use a local address for friends on the same network or VPN.</div></div>
-        <div class="fld"><label for="hPort">Port</label><input type="number" id="hPort" min="1" max="65535"><div class="help">7777 is the game's default. The game uses <b>UDP</b> only (checked with netstat while hosting): forward UDP 7777 on your router.</div></div>
-        <div class="fld"><label for="hMap">Map</label><input type="text" id="hMap" maxlength="48" placeholder="DD_Lev_02" spellcheck="false"></div>
-        <div class="fld"><label for="hMode">Mode</label><input type="text" id="hMode" maxlength="24" placeholder="Survival"></div>
-        <div class="fld"><label for="hDiff">Difficulty</label><input type="text" id="hDiff" maxlength="16" placeholder="Hard"></div>
-        <div class="fld"><label for="hMax">Max players</label><input type="number" id="hMax" min="1" max="32"></div>
-        <div class="fld"><label>Options</label><div><label class="row" style="margin:0"><input type="checkbox" id="hPw"> The game has a password (shown as a lock; the password itself is never shared)</label><label class="row" style="margin:0"><input type="checkbox" id="hInc"> Put the mod list in the invite code (longer code, shows exactly what differs)</label></div></div>
-        <div class="row"><button class="primary" id="hInvite">Make invite code</button><button id="hSave">Save</button></div>
+        <h2 data-i18n="play.your_game">Your game</h2>
+        <div class="fld"><label for="hName" data-i18n="play.game_name">Game name</label><input type="text" id="hName" maxlength="32" placeholder="Friday run"></div>
+        <div class="fld"><label for="hPublic" data-i18n="play.public_address">Public address</label>
+          <div class="row" style="margin:0"><input type="text" id="hPublic" placeholder="your public IP or host name" style="flex:1;min-width:150px" spellcheck="false" data-i18n-attr="placeholder:play.your_public_ip_or"><button class="sm" id="hAsk" title="Asks the lobby server you configured which address it sees. Never a third-party site." data-i18n="play.ask_my_lobby_server" data-i18n-attr="title:play.asks_the_lobby_server">Ask my lobby server</button></div>
+          <div class="help" data-i18n="play.what_friends_type_to">What friends type to reach you. The tool never looks this up on the internet by itself: find it in your router, from a VPN overlay (ZeroTier, Radmin, Tailscale) or ask your own lobby server.</div></div>
+        <div class="fld"><label for="hLan" data-i18n="play.local_addresses">Local addresses</label><select id="hLan"><option value="" data-i18n="play.pick_one_to_copy">(pick one to copy it into the field)</option></select><div class="help" data-i18n="play.use_a_local_address">Use a local address for friends on the same network or VPN.</div></div>
+        <div class="fld"><label for="hPort" data-i18n="play.port">Port</label><input type="number" id="hPort" min="1" max="65535"><div class="help">7777 is the game's default. The game uses <b>UDP</b> only (checked with netstat while hosting): forward UDP 7777 on your router.</div></div>
+        <div class="fld"><label for="hMap" data-i18n="play.map">Map</label><input type="text" id="hMap" maxlength="48" placeholder="DD_Lev_02" spellcheck="false"></div>
+        <div class="fld"><label for="hMode" data-i18n="play.mode">Mode</label><input type="text" id="hMode" maxlength="24" placeholder="Survival"></div>
+        <div class="fld"><label for="hDiff" data-i18n="play.difficulty">Difficulty</label><input type="text" id="hDiff" maxlength="16" placeholder="Hard"></div>
+        <div class="fld"><label for="hMax" data-i18n="play.max_players">Max players</label><input type="number" id="hMax" min="1" max="32"></div>
+        <div class="fld"><label data-i18n="play.options">Options</label><div><label class="row" style="margin:0"><input type="checkbox" id="hPw"> <span data-i18n="play.the_game_has_a">The game has a password (shown as a lock; the password itself is never shared)</span></label><label class="row" style="margin:0"><input type="checkbox" id="hInc"> <span data-i18n="play.put_the_mod_list">Put the mod list in the invite code (longer code, shows exactly what differs)</span></label></div></div>
+        <div class="row"><button class="primary" id="hInvite" data-i18n="play.make_invite_code">Make invite code</button><button id="hSave" data-i18n="workshop.save">Save</button></div>
       </div>
       <div>
-        <div class="card"><h2>Invite code</h2>
-          <textarea class="code" id="hCode" readonly placeholder="Press “Make invite code”"></textarea>
-          <div class="row"><button id="hCopyCode" disabled>Copy code</button><button id="hCopyText" disabled>Copy share text</button><span class="tag" id="hCodeInfo"></span></div>
+        <div class="card"><h2 data-i18n="play.invite_code">Invite code</h2>
+          <textarea class="code" id="hCode" readonly placeholder="Press “Make invite code”" data-i18n-attr="placeholder:play.press_make_invite_code"></textarea>
+          <div class="row"><button id="hCopyCode" disabled data-i18n="play.copy_code">Copy code</button><button id="hCopyText" disabled data-i18n="play.copy_share_text">Copy share text</button><span class="tag" id="hCodeInfo"></span></div>
         </div>
-        <div class="card"><h2>What the game reports</h2>
+        <div class="card"><h2 data-i18n="play.what_the_game_reports">What the game reports</h2>
           <div id="mpBox" class="tag">…</div>
         </div>
-        <div class="card"><h2>Start hosting (console)</h2>
-          <div class="tag">Press the console key in the game and type one of these. Selecting a map through the game's own Start Game menu is the reliable way.</div>
+        <div class="card"><h2 data-i18n="play.start_hosting_console">Start hosting (console)</h2>
+          <div class="tag" data-i18n="play.press_the_console_key">Press the console key in the game and type one of these. Selecting a map through the game's own Start Game menu is the reliable way.</div>
           <div id="hostCmds"></div>
         </div>
       </div>
     </div>
     <div class="cols" style="margin-top:14px">
-      <div class="card"><h2>Mod set</h2>
-        <div class="row"><span class="tag">Hash</span><code class="cmd" id="msHash"></code><button class="sm" id="msCopy">Copy</button></div>
+      <div class="card"><h2 data-i18n="play.mod_set">Mod set</h2>
+        <div class="row"><span class="tag">Hash</span><code class="cmd" id="msHash"></code><button class="sm" id="msCopy" data-i18n="play.copy">Copy</button></div>
         <div class="tag" id="msInfo"></div>
-        <h3>Enabled mods in the set</h3><div class="chips" id="msMods"></div>
-        <h3>Left out (client-only helpers, see Settings)</h3><div class="chips" id="msIgn"></div>
-        <div class="row"><button class="sm" id="msWrite" title="Writes ForgeMods\bridge\modset.json so the in-game mod can read it">Write modset.json for the game</button><span class="tag" id="msWritten"></span></div>
+        <h3 data-i18n="play.enabled_mods_in_the">Enabled mods in the set</h3><div class="chips" id="msMods"></div>
+        <h3 data-i18n="play.left_out_client_only">Left out (client-only helpers, see Settings)</h3><div class="chips" id="msIgn"></div>
+        <div class="row"><button class="sm" id="msWrite" title="Writes ForgeMods\bridge\modset.json so the in-game mod can read it" data-i18n="play.write_modset_json_for" data-i18n-attr="title:play.writes_forgemods_bridge_modset">Write modset.json for the game</button><span class="tag" id="msWritten"></span></div>
       </div>
-      <div class="card"><h2>List on a lobby server (optional)</h2>
+      <div class="card"><h2 data-i18n="play.list_on_a_lobby">List on a lobby server (optional)</h2>
         <div class="note" id="pubNote"></div>
         <div id="pubUrls" class="list"></div>
-        <div class="row"><button class="primary" id="pubStart">Publish and keep alive</button><button id="pubOnce">Publish once</button><button id="pubStop">Remove my listing</button></div>
+        <div class="row"><button class="primary" id="pubStart" data-i18n="play.publish_and_keep_alive">Publish and keep alive</button><button id="pubOnce" data-i18n="play.publish_once">Publish once</button><button id="pubStop" data-i18n="play.remove_my_listing">Remove my listing</button></div>
         <div class="tag" id="pubInfo"></div>
       </div>
     </div>
@@ -200,47 +201,47 @@ button.star.on{color:var(--gold);border-color:var(--gold2)}
 
   <section id="tab-lobbies" role="tabpanel" aria-labelledby="tb-lobbies" class="hide">
     <div class="card">
-      <div class="row grow"><input type="search" id="lbSearch" placeholder="Search name, map, mode, mod…"><select id="lbSort"><option value="players">Most players</option><option value="ping">Lowest ping</option><option value="name">Name</option><option value="age">Newest</option><option value="compat">Best match</option></select><button class="primary" id="lbRefresh">Refresh</button></div>
-      <div class="row"><label class="row" style="margin:0"><input type="checkbox" id="lbCompat"> Only games I can join</label><label class="row" style="margin:0"><input type="checkbox" id="lbFull"> Hide full</label><label class="row" style="margin:0"><input type="checkbox" id="lbPw"> Hide password games</label><span class="tag" id="lbCount"></span></div>
+      <div class="row grow"><input type="search" id="lbSearch" placeholder="Search name, map, mode, mod…" data-i18n-attr="placeholder:play.search_name_map_mode"><select id="lbSort"><option value="players" data-i18n="play.most_players">Most players</option><option value="ping" data-i18n="play.lowest_ping">Lowest ping</option><option value="name" data-i18n="play.name">Name</option><option value="age" data-i18n="play.newest">Newest</option><option value="compat" data-i18n="play.best_match">Best match</option></select><button class="primary" id="lbRefresh" data-i18n="play.refresh">Refresh</button></div>
+      <div class="row"><label class="row" style="margin:0"><input type="checkbox" id="lbCompat"> <span data-i18n="play.only_games_i_can">Only games I can join</span></label><label class="row" style="margin:0"><input type="checkbox" id="lbFull"> <span data-i18n="play.hide_full">Hide full</span></label><label class="row" style="margin:0"><input type="checkbox" id="lbPw"> <span data-i18n="play.hide_password_games">Hide password games</span></label><span class="tag" id="lbCount"></span></div>
       <div id="lbHowto" class="note info hide"></div>
       <div id="lbErr"></div>
-      <div class="scroll"><table class="t" id="lbTable"><thead><tr><th>Game</th><th>Map / mode</th><th>Players</th><th>Mods</th><th>Ping</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll"><table class="t" id="lbTable"><thead><tr><th data-i18n="play.game">Game</th><th data-i18n="play.map_mode">Map / mode</th><th data-i18n="play.players">Players</th><th data-i18n="settings.mods">Mods</th><th data-i18n="play.ping">Ping</th><th></th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
 
   <section id="tab-settings" role="tabpanel" aria-labelledby="tb-settings" class="hide">
-    <div class="card"><h2>Settings</h2>
-      <div class="fld"><label for="sUrls">Lobby servers</label><textarea id="sUrls" rows="3" placeholder="http://192.168.1.20:8780" spellcheck="false"></textarea><div class="help" id="sUrlsH"></div></div>
-      <div class="fld"><label for="sKey">Private room key</label><input type="password" id="sKey" autocomplete="off" placeholder="(unchanged)"><div class="help">Only for a lobby server started with --key. Sent to your lobby URLs and nowhere else; stored in data\play.json on this PC. <label><input type="checkbox" id="sKeyClear"> remove the stored key</label></div></div>
-      <div class="fld"><label for="sName">Display name</label><input type="text" id="sName" maxlength="24"><div class="help" id="sNameH"></div></div>
-      <div class="fld"><label for="sAuto">Auto-publish</label><div><label class="row" style="margin:0"><input type="checkbox" id="sAuto"> List my game automatically while the game reports that I host</label></div><div class="help" id="sAutoH"></div></div>
-      <div class="fld"><label for="sHb">Heartbeat (seconds)</label><input type="number" id="sHb" min="10" max="60"><div class="help" id="sHbH"></div></div>
-      <div class="fld"><label for="sPing">Ping timeout (ms)</label><input type="number" id="sPing" min="200" max="10000"><div class="help" id="sPingH"></div></div>
-      <div class="fld"><label for="sHist">History size</label><input type="number" id="sHist" min="0" max="100"><div class="help" id="sHistH"></div></div>
-      <div class="fld"><label for="sPort">Default port</label><input type="number" id="sPort" min="1" max="65535"><div class="help" id="sPortH"></div></div>
-      <div class="fld"><label for="sIgn">Mods left out of the set</label><input type="text" id="sIgn" spellcheck="false"><div class="help" id="sIgnH"></div></div>
-      <div class="row"><button class="primary" id="sSave">Save settings</button><button id="sReset" class="ghost">Reset to defaults</button></div>
+    <div class="card"><h2 data-i18n="settings.settings">Settings</h2>
+      <div class="fld"><label for="sUrls" data-i18n="play.lobby_servers">Lobby servers</label><textarea id="sUrls" rows="3" placeholder="http://192.168.1.20:8780" spellcheck="false"></textarea><div class="help" id="sUrlsH"></div></div>
+      <div class="fld"><label for="sKey" data-i18n="play.private_room_key">Private room key</label><input type="password" id="sKey" autocomplete="off" placeholder="(unchanged)"><div class="help">Only for a lobby server started with --key. Sent to your lobby URLs and nowhere else; stored in data\play.json on this PC. <label><input type="checkbox" id="sKeyClear"> <span data-i18n="play.remove_the_stored_key">remove the stored key</span></label></div></div>
+      <div class="fld"><label for="sName" data-i18n="play.display_name">Display name</label><input type="text" id="sName" maxlength="24"><div class="help" id="sNameH"></div></div>
+      <div class="fld"><label for="sAuto" data-i18n="play.auto_publish">Auto-publish</label><div><label class="row" style="margin:0"><input type="checkbox" id="sAuto"> <span data-i18n="play.list_my_game_automatically">List my game automatically while the game reports that I host</span></label></div><div class="help" id="sAutoH"></div></div>
+      <div class="fld"><label for="sHb" data-i18n="play.heartbeat_seconds">Heartbeat (seconds)</label><input type="number" id="sHb" min="10" max="60"><div class="help" id="sHbH"></div></div>
+      <div class="fld"><label for="sPing" data-i18n="play.ping_timeout_ms">Ping timeout (ms)</label><input type="number" id="sPing" min="200" max="10000"><div class="help" id="sPingH"></div></div>
+      <div class="fld"><label for="sHist" data-i18n="play.history_size">History size</label><input type="number" id="sHist" min="0" max="100"><div class="help" id="sHistH"></div></div>
+      <div class="fld"><label for="sPort" data-i18n="play.default_port">Default port</label><input type="number" id="sPort" min="1" max="65535"><div class="help" id="sPortH"></div></div>
+      <div class="fld"><label for="sIgn" data-i18n="play.mods_left_out_of">Mods left out of the set</label><input type="text" id="sIgn" spellcheck="false"><div class="help" id="sIgnH"></div></div>
+      <div class="row"><button class="primary" id="sSave" data-i18n="play.save_settings">Save settings</button><button id="sReset" class="ghost" data-i18n="play.reset_to_defaults">Reset to defaults</button></div>
     </div>
-    <div class="card easy" id="tunnelSettings"><h2>Easy connect (no port forwarding)</h2>
+    <div class="card easy" id="tunnelSettings"><h2 data-i18n="play.easy_connect_no_port2">Easy connect (no port forwarding)</h2>
       <div class="note info disc" id="tsDisc"></div>
-      <div class="fld"><label for="tEnabled">Easy connect</label><div><label class="row" style="margin:0"><input type="checkbox" id="tEnabled"> Switch Easy connect on (I have read what it sends, above)</label></div><div class="help" id="tEnabledH"></div></div>
-      <div class="fld"><label for="tStun">STUN servers</label><textarea id="tStun" rows="3" spellcheck="false" placeholder="stun.example.com:3478"></textarea><div class="help" id="tStunH"></div></div>
-      <div class="fld"><label for="tGame">Game port</label><input type="number" id="tGame" min="1" max="65535"><div class="help" id="tGameH"></div></div>
-      <div class="fld"><label for="tLocal">Local proxy port</label><input type="number" id="tLocal" min="0" max="65535"><div class="help" id="tLocalH"></div></div>
-      <div class="fld"><label for="tMax">Max friends</label><input type="number" id="tMax" min="1" max="16"><div class="help" id="tMaxH"></div></div>
-      <div class="fld"><label for="tRelay">Relay</label><div><label class="row" style="margin:0"><input type="checkbox" id="tRelay"> Allow the lobby server's relay when a direct connection fails</label></div><div class="help" id="tRelayH"></div></div>
-      <div class="fld"><label for="tKeep">Keepalive (ms)</label><input type="number" id="tKeep" min="500" max="60000"><div class="help" id="tKeepH"></div></div>
-      <div class="fld"><label for="tPunch">Direct attempt (ms)</label><input type="number" id="tPunch" min="1000" max="120000"><div class="help" id="tPunchH"></div></div>
-      <div class="fld"><label for="tPeer">Silent peer (ms)</label><input type="number" id="tPeer" min="1000" max="300000"><div class="help" id="tPeerH"></div></div>
-      <div class="fld"><label for="tStunT">STUN timeout (ms)</label><input type="number" id="tStunT" min="200" max="10000"><div class="help" id="tStunTH"></div></div>
-      <div class="fld"><label for="tPps">Packets per second</label><input type="number" id="tPps" min="50" max="5000"><div class="help" id="tPpsH"></div></div>
-      <div class="fld"><label for="tLocalAddr">Local addresses</label><div><label class="row" style="margin:0"><input type="checkbox" id="tLocalAddr"> Also share my local network address</label></div><div class="help" id="tLocalAddrH"></div></div>
-      <div class="fld"><label for="tPubKey">Lobby listing</label><div><label class="row" style="margin:0"><input type="checkbox" id="tPubKey"> Publish the tunnel key with my lobby listing</label></div><div class="help" id="tPubKeyH"></div></div>
-      <div class="row"><button class="primary" id="tSave">Save Easy connect settings</button><button id="tTest">Check my connection now</button><button id="tReset" class="ghost">Reset Easy connect</button></div>
-      <div class="tag">Changes apply the next time a session starts. Sessions stop when you close them, switch Easy connect off, or close the tool.</div>
+      <div class="fld"><label for="tEnabled" data-i18n="play.easy_connect">Easy connect</label><div><label class="row" style="margin:0"><input type="checkbox" id="tEnabled"> <span data-i18n="play.switch_easy_connect_on">Switch Easy connect on (I have read what it sends, above)</span></label></div><div class="help" id="tEnabledH"></div></div>
+      <div class="fld"><label for="tStun" data-i18n="play.stun_servers">STUN servers</label><textarea id="tStun" rows="3" spellcheck="false" placeholder="stun.example.com:3478"></textarea><div class="help" id="tStunH"></div></div>
+      <div class="fld"><label for="tGame" data-i18n="play.game_port">Game port</label><input type="number" id="tGame" min="1" max="65535"><div class="help" id="tGameH"></div></div>
+      <div class="fld"><label for="tLocal" data-i18n="play.local_proxy_port">Local proxy port</label><input type="number" id="tLocal" min="0" max="65535"><div class="help" id="tLocalH"></div></div>
+      <div class="fld"><label for="tMax" data-i18n="play.max_friends">Max friends</label><input type="number" id="tMax" min="1" max="16"><div class="help" id="tMaxH"></div></div>
+      <div class="fld"><label for="tRelay" data-i18n="play.relay">Relay</label><div><label class="row" style="margin:0"><input type="checkbox" id="tRelay"> <span data-i18n="play.allow_the_lobby_server">Allow the lobby server's relay when a direct connection fails</span></label></div><div class="help" id="tRelayH"></div></div>
+      <div class="fld"><label for="tKeep" data-i18n="play.keepalive_ms">Keepalive (ms)</label><input type="number" id="tKeep" min="500" max="60000"><div class="help" id="tKeepH"></div></div>
+      <div class="fld"><label for="tPunch" data-i18n="play.direct_attempt_ms">Direct attempt (ms)</label><input type="number" id="tPunch" min="1000" max="120000"><div class="help" id="tPunchH"></div></div>
+      <div class="fld"><label for="tPeer" data-i18n="play.silent_peer_ms">Silent peer (ms)</label><input type="number" id="tPeer" min="1000" max="300000"><div class="help" id="tPeerH"></div></div>
+      <div class="fld"><label for="tStunT" data-i18n="play.stun_timeout_ms">STUN timeout (ms)</label><input type="number" id="tStunT" min="200" max="10000"><div class="help" id="tStunTH"></div></div>
+      <div class="fld"><label for="tPps" data-i18n="play.packets_per_second">Packets per second</label><input type="number" id="tPps" min="50" max="5000"><div class="help" id="tPpsH"></div></div>
+      <div class="fld"><label for="tLocalAddr" data-i18n="play.local_addresses">Local addresses</label><div><label class="row" style="margin:0"><input type="checkbox" id="tLocalAddr"> <span data-i18n="play.also_share_my_local">Also share my local network address</span></label></div><div class="help" id="tLocalAddrH"></div></div>
+      <div class="fld"><label for="tPubKey" data-i18n="play.lobby_listing">Lobby listing</label><div><label class="row" style="margin:0"><input type="checkbox" id="tPubKey"> <span data-i18n="play.publish_the_tunnel_key">Publish the tunnel key with my lobby listing</span></label></div><div class="help" id="tPubKeyH"></div></div>
+      <div class="row"><button class="primary" id="tSave" data-i18n="play.save_easy_connect_settings">Save Easy connect settings</button><button id="tTest" data-i18n="play.check_my_connection_now">Check my connection now</button><button id="tReset" class="ghost" data-i18n="play.reset_easy_connect">Reset Easy connect</button></div>
+      <div class="tag" data-i18n="play.changes_apply_the_next">Changes apply the next time a session starts. Sessions stop when you close them, switch Easy connect off, or close the tool.</div>
       <div id="tTestOut" class="tag"></div>
     </div>
-    <div class="card"><h2>How a lobby server works</h2>
+    <div class="card"><h2 data-i18n="play.how_a_lobby_server">How a lobby server works</h2>
       <div class="tag">Run <code>node tools/lobby-server.js --port 8780</code> on any PC both of you can reach (a home PC with a forwarded port, a small VPS, or a machine on your ZeroTier / Tailscale network). Add its address above. Hosts send it: the game name, map, mode, difficulty, players, game build id, the mod names with versions and short hashes, the port and their address. Nothing else. Listings disappear 90 seconds after the last heartbeat. With <code>--relay</code> it also offers a UDP relay for Easy connect (used only when a direct connection fails) and carries short-lived Easy connect set-up data (a random session id and candidate addresses).</div>
     </div>
   </section>

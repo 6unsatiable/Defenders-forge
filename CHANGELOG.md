@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.8.0 release (2026-12-16)
+- **61 mods** in both builds (47 in 0.7.1), all in `packages/forge-starter-2.3.forgemod` (2.1 removed). Thirteen came in from `contrib` (quests and modes, accessibility, item and hero pack) and `forgelogo` draws the main menu logo (`tools/build-logo.js`).
+- **Tool interface in seven languages** (English, es, de, fr, pt-BR, ru, zh-CN; machine-assisted drafts).
+- **Ten generated maps** as JSON in `contrib/levels`, built and installed with the Level editor.
+- Server split into modules with hardened requests (security and fuzz tests), lint, CI, release and pages workflows, more documentation.
+- A mod package may now hold 200 mods (the old limit of 60 was below the starter package). Tools up to 0.7.1 cannot install it.
+- `node tests/all.js` runs 51 test and check runs, all ok (luasim, contrib, translation, documentation example, security, fuzz, server, lint and workflow checks are part of it now).
+- Not verified: multiplayer beyond two windows on one PC, the Linux executable (never run), a physical controller, progress counting on a multiplayer client (does not work), and more; see `RELEASE-NOTES-0.8.0.md`. The sections below describe the rounds that went into this version.
+
+
+## Review of the promoted mods (2026-12-16)
+- Fixed: `replay` recorded every Forge notice twice once `subtitles` had been switched on; `subtitles` would announce only the first boss of each class (objects were told apart by path) and `subtitles history` printed every tag twice; the `speedrun` export wrote `"victory": null` for a lost run, its clock showed wave 0 after a game over in wave 1, and its status line called the cleared waves "wave"; `hudedit reset all` left the subtitle panel where it was.
+- Checked in the game after the fixes: the replay notice, the export and the panel reset (32-bit); a sanity run with all 61 mods on both builds. The boss line was not seen in the game.
+
+## Accessibility mods, content pack, map pack (2026-12-16)
+- Promoted to both builds (61 mods): `forgepad` (controller drives the Forge menu and drafts), `colorblind` (palettes and high contrast), `hudlayout2` (mouse HUD editor), `subtitles` (event text panel), `forgepack` (30 items, 6 hero variants).
+- Ten generated levels tested in the game; shipped as JSON in `contrib/levels` (build and install with the Level editor).
+- Fixed: menu pages with a named switch row and no value stayed empty (`forgemenu.lua`); gamepad hint line wider than the menu; colour preview card under the menu and stale switch; subtitle panel over the mana panel; pack items counted as real drops.
+- Not verified: a physical controller, equipping pack items, the boss subtitle line. Details at the top of `docs/feature-matrix.md`.
+
+## Gameplay mods promoted (2026-12-16)
+- Eight mods moved from `contrib` into the live set of both builds (56 mods): `bounties`, `newgameplus`, `bestiary`, `arenawaves`, `towerlab`, `lootrain`, `heroquests`, `speedrun`. Verified statuses are in `docs/feature-matrix.md`.
+- Fixed while testing in the game: HUD positions, missing menu entries, Guardian and Barbarian quest sagas, the bestiary hover card (uses the crosshair), tower lab dummies, arena mode restore, New Game+ double offer, speedrun level names and wave number, bounty progress after a settings change.
+- Known limit: progress is not counted on a multiplayer client.
+
+## Main menu logo round (2026-12-16)
+- New mod `forgelogo.lua` (mod 48, both builds, byte-identical): an original Defender's Forge logo (shield, crystal, anvil, gold on navy, name, "MOD LOADER" line, version) on the title screen and the main menu. Ten settings (`enabled`, `style` texture / vector, `position`, `scale`, `opacity`, `show_version`, `animation`, `watermark_in_game`, `watermark_position`, `watermark_opacity`), console `forgelogo`, shown in Mod settings and on the tool's Settings page. It listens to the Scaleform scenes, so it shows on `UI_TitleScreen` / `UI_MainMenu` only and fades out for hero selection, options and pop-ups. Fade in, pulse and light sweep; 0.07 ms per frame.
+- New tool `tools/build-logo.js` (`render`, `build`, `install`, `uninstall`, `status`): draws `assets/forge-logo.png` (1024x512, alpha from a black and a white render), imports it as a DXT5 texture package `assets/logo/FG_ForgeLogo.upk` (about 700 KB, repeatable), guarded install into `UDKGame\CookedPCConsole` (refuses while the game runs, never replaces or removes a file it did not install). Without the package the mod draws the vector look from Canvas boxes by itself.
+- Found in the game and documented in MODDING.md "Main menu logo": a loose package texture can be loaded at run time with `Object.DynamicLoadObject` (path `FG_ForgeLogo.FG_ForgeLogo.ForgeLogo`); a standalone package must not have ForcedExport exports; the engine's garbage collector (every 30 s) crashed the game while an unreferenced texture was drawn (kept alive now by a reference from the engine); optional `DrawTile` arguments crash; load from a timer, not from the render hook.
+- Tests: `tests/logo-tests.js` (54 checks: artwork, alpha maths, package round trip and repeatability, guarded install and uninstall on a scratch tree, command line, mod files, Settings page parser) and `tests/lua/forgelogo_test.lua` (66 checks on both builds' mods against a fake forge API); `node tests/all.js` runs 38 suites.
+- Not done: the starter package (`.forgemod` holds Lua files only; `forgelogo.lua` is not in `forge-starter-2.1` yet and the texture package is installed with the command, there is no button), other aspect ratios, 1920x1080 on a real screen of that size (the test PC's screen is 1760x990).
+
 ## 0.7.1 release (2026-12-16)
 - Version 0.7.1, a performance and polish release. Package `packages/forge-starter-2.1.forgemod` holds all 47 mods exactly as they are in both builds (2.0 removed; it held the mod versions from before the performance round); `packages/index.json`, `docs/site-index`, the docs site, the assets and the executables were regenerated. `node tests/all.js` runs 37 suites, all ok.
 - Since 0.7.0 (details in the follow-up round below): all 47 mods together cost about 1.1 ms per frame in a busy wave (was 5.2 to 5.7 ms); faster `obj:get`, `obj:set` and `forge.call` in the loader; the "mod ran too long" limit counts CPU time of the game thread; new command `forgeleave`; Frostdale box dismissed by a real click in the smoke test (147 checks, both builds).

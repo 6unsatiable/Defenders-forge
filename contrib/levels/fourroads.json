@@ -1,0 +1,216 @@
+{
+ "skeleton": "DD_Entryway_03",
+ "lighting": "dynamic",
+ "name": "Four Roads",
+ "id": "FG_FourRoads",
+ "objective": "Four roads, one crystal. Watch every gate!",
+ "waves": {
+  "final": 10,
+  "FirstWaveBuildTime": 80,
+  "EnemyNumMultiplier": 1,
+  "GlobalTreasureChestNum": 4
+ },
+ "rooms": [
+  {
+   "center": [
+    0,
+    0
+   ],
+   "size": [
+    1280,
+    1280
+   ]
+  },
+  {
+   "center": [
+    -2688,
+    0
+   ],
+   "size": [
+    768,
+    768
+   ]
+  },
+  {
+   "center": [
+    2688,
+    0
+   ],
+   "size": [
+    768,
+    768
+   ]
+  },
+  {
+   "center": [
+    0,
+    2688
+   ],
+   "size": [
+    768,
+    768
+   ]
+  },
+  {
+   "center": [
+    0,
+    -2688
+   ],
+   "size": [
+    768,
+    768
+   ]
+  }
+ ],
+ "lanes": [
+  {
+   "id": "west",
+   "width": 384,
+   "path": [
+    [
+     -2688,
+     64
+    ],
+    [
+     64,
+     64
+    ]
+   ]
+  },
+  {
+   "id": "east",
+   "width": 384,
+   "path": [
+    [
+     64,
+     64
+    ],
+    [
+     2688,
+     64
+    ]
+   ]
+  },
+  {
+   "id": "north",
+   "width": 384,
+   "path": [
+    [
+     64,
+     64
+    ],
+    [
+     64,
+     2688
+    ]
+   ]
+  },
+  {
+   "id": "south",
+   "width": 384,
+   "path": [
+    [
+     64,
+     -2688
+    ],
+    [
+     64,
+     64
+    ]
+   ]
+  }
+ ],
+ "playerStart": {
+  "pos": [
+   -320,
+   -320
+  ],
+  "yaw": 0
+ },
+ "crystal": {
+  "pos": [
+   64,
+   64
+  ]
+ },
+ "forge": {
+  "pos": [
+   320,
+   -320
+  ]
+ },
+ "chest": {
+  "pos": [
+   -320,
+   320
+  ]
+ },
+ "spawns": [
+  {
+   "pos": [
+    -2816,
+    64
+   ],
+   "lane": "west"
+  },
+  {
+   "pos": [
+    2816,
+    64
+   ],
+   "lane": "east"
+  },
+  {
+   "pos": [
+    64,
+    2816
+   ],
+   "lane": "north"
+  },
+  {
+   "pos": [
+    64,
+    -2816
+   ],
+   "lane": "south"
+  }
+ ],
+ "props": [
+  {
+   "mesh": "cube",
+   "pos": [
+    -192,
+    192
+   ],
+   "scale": 0.35,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    320,
+    320
+   ],
+   "scale": 0.35,
+   "material": "wood"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    320,
+    -192
+   ],
+   "scale": 0.35,
+   "material": "floor"
+  },
+  {
+   "mesh": "cube",
+   "pos": [
+    -192,
+    -192
+   ],
+   "scale": 0.35,
+   "material": "floor"
+  }
+ ]
+}

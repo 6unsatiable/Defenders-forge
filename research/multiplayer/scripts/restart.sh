@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # restart.sh: stop the game (only DunDefGame.exe), install the freshly built loader, start the game, wait for mods.
-G="/d/Cracked/Dungeon Defenders"
+G="${DD_GAME:?set DD_GAME}"
 powershell -NoProfile -Command "Get-Process DunDefGame -ErrorAction SilentlyContinue | Stop-Process -Force -Confirm:\$false" >/dev/null 2>&1
 for i in $(seq 1 60); do tasklist | grep -qi dundefgame || break; sleep 1; done
 cp "$G/ModTool/loader/build/dinput8.dll" "$G/Binaries/Win32/dinput8.dll" || exit 1

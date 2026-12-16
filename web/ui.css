@@ -151,7 +151,7 @@ table.ui-table{border-collapse:collapse;width:100%;font-size:var(--fs-md)}
 
 /* ---- keys and code ---- */
 kbd,.ui-kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:5px;border:1px solid var(--line-strong);border-bottom-width:2px;background:var(--panel2);color:var(--text);font:600 11px/1.5 var(--font-mono);text-align:center;white-space:nowrap}
-.ui-code{font-family:var(--font-mono);font-size:.92em;background:#0e1016;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#f0d9a5}
+[data-i18n-html] code,.ui-code{font-family:var(--font-mono);font-size:.92em;background:#0e1016;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#f0d9a5}
 pre.ui-pre{font:12.5px/1.5 var(--font-mono);background:#0b0c11;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s-3) var(--s-4);overflow:auto;white-space:pre}
 
 /* ---- modal dialogs (built by Forge.modal / confirm / prompt) ---- */
@@ -239,3 +239,28 @@ dialog.ui-palette{padding:0;width:min(600px,94vw);margin:12vh auto auto;border-r
 @media(max-width:760px){.ui-page{padding:var(--s-4) var(--s-3) var(--s-7)}.ui-h1{font-size:var(--fs-2xl)}.ui-hero{padding:var(--s-4) 0}}
 @media(prefers-reduced-motion:reduce){.ui-skel{animation:none}.ui-spinner{animation-duration:1.6s!important;animation-iteration-count:infinite!important}.ui-progress.indeterminate>i{animation:none;width:100%;opacity:.5}}
 @media(forced-colors:active){.ui-badge,.ui-alert,.ui-toast,.ui-card{border:1px solid CanvasText}.ui-switch .ui-track,.ui-progress{border:1px solid ButtonText}.ui-palette-item[aria-selected=true]{outline:2px solid Highlight}}
+
+/* ---- right-to-left languages (Forge.i18n sets dir="rtl" on <html> for Arabic, Hebrew, Persian, Urdu) ---- */
+[dir=rtl] body{text-align:start}
+[dir=rtl] th,[dir=rtl] td,[dir=rtl] .ui-table th,[dir=rtl] .ui-table td,[dir=rtl] .ui-table caption,[dir=rtl] .tableish th,[dir=rtl] .tableish td{text-align:right}
+[dir=rtl] .ui-table .num{text-align:left}
+[dir=rtl] .ui-btn-group>button{margin-left:0;margin-right:-1px}
+[dir=rtl] .ui-btn-group>button:first-child{border-radius:0 7px 7px 0;margin-right:0}
+[dir=rtl] .ui-label .req{margin-left:0;margin-right:3px}
+[dir=rtl] .ui-input-wrap>.ui-suffix{right:auto;left:9px}
+[dir=rtl] .ui-input-wrap>button{right:auto;left:3px}
+[dir=rtl] .ui-switch .ui-track::after{left:auto;right:2px}
+[dir=rtl] .ui-toasts{right:auto;left:var(--s-4)}
+[dir=rtl] .ui-toast::before{left:auto;right:0}
+[dir=rtl] .ui-toast-bar{left:0;right:4px;transform-origin:right}
+@media(max-width:560px){[dir=rtl] .ui-toasts{left:12px;right:12px}}
+[dir=rtl] #siteNav .nav-grp{margin-left:0;margin-right:8px;padding-left:0;padding-right:10px;border-left:0;border-right:1px solid var(--line,#282c3a)}
+[dir=rtl] #siteNav .nav-grp:first-child{margin-right:0;padding-right:0;border-right:0}
+[dir=rtl] #siteNav .nav-gl{padding:0 2px 0 7px}
+[dir=rtl] .side{border-right:0;border-left:1px solid var(--line)}
+[dir=rtl] .sw i::after{left:auto;right:3px}
+[dir=rtl] .sw input:checked+i::after{right:23px;left:auto}
+[dir=rtl] .ui-keys-h,[dir=rtl] .ui-fine{text-align:right}
+[dir=rtl] kbd,[dir=rtl] code,[dir=rtl] pre,[dir=rtl] input[type=url],[dir=rtl] input[data-ltr]{direction:ltr;unicode-bidi:isolate}
+.nav-lang option{background:#14161e;color:#e8e6df}
+[dir=rtl] .skip-link{left:auto;right:12px}

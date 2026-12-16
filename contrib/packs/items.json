@@ -1,0 +1,776 @@
+{
+ "format": 1,
+ "pack": "forgepack",
+ "version": "1.0",
+ "items": [
+  {
+   "key": "rustwatch_blade",
+   "name": "Rustwatch Blade",
+   "rarity": "common",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentSquire.BroadswordStyle1",
+   "lore": "A sentry sword, still sharp where it counts.",
+   "fields": {
+    "UserEquipmentName": "Rustwatch Blade",
+    "Level": 12,
+    "MaxEquipmentLevel": 12,
+    "WeaponDamageBonus": 133,
+    "StatModifiers": {
+     "0": 23
+    },
+    "PrimaryColorOverride": {
+     "r": 0.8,
+     "g": 0.8,
+     "b": 0.8,
+     "a": 1
+    },
+    "MinimumSellWorth": 1250,
+    "MaximumSellWorth": 1563
+   }
+  },
+  {
+   "key": "fieldhand_mallet",
+   "name": "Fieldhand Mallet",
+   "rarity": "common",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentSquire.BroadswordStyle10",
+   "lore": "Built for fence posts. Works on goblins.",
+   "fields": {
+    "UserEquipmentName": "Fieldhand Mallet",
+    "Level": 10,
+    "MaxEquipmentLevel": 10,
+    "WeaponDamageBonus": 108,
+    "StatModifiers": {
+     "2": 27
+    },
+    "PrimaryColorOverride": {
+     "r": 0.8,
+     "g": 0.8,
+     "b": 0.8,
+     "a": 1
+    },
+    "MinimumSellWorth": 1080,
+    "MaximumSellWorth": 1350
+   }
+  },
+  {
+   "key": "ashwood_rod",
+   "name": "Ashwood Rod",
+   "rarity": "common",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentMage.MagicStaffStyle1",
+   "lore": "Smells of woodsmoke.",
+   "fields": {
+    "UserEquipmentName": "Ashwood Rod",
+    "Level": 12,
+    "MaxEquipmentLevel": 12,
+    "WeaponDamageBonus": 116,
+    "StatModifiers": {
+     "3": 50
+    },
+    "PrimaryColorOverride": {
+     "r": 0.8,
+     "g": 0.8,
+     "b": 0.8,
+     "a": 1
+    },
+    "MinimumSellWorth": 1330,
+    "MaximumSellWorth": 1663
+   }
+  },
+  {
+   "key": "wayfarer_crossbow",
+   "name": "Wayfarer's Crossbow",
+   "rarity": "common",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentHuntress.CrossbowStyle1",
+   "lore": "Light, quiet and always cocked.",
+   "fields": {
+    "UserEquipmentName": "Wayfarer's Crossbow",
+    "Level": 11,
+    "MaxEquipmentLevel": 11,
+    "WeaponDamageBonus": 123,
+    "StatModifiers": {
+     "1": 22
+    },
+    "PrimaryColorOverride": {
+     "r": 0.8,
+     "g": 0.8,
+     "b": 0.8,
+     "a": 1
+    },
+    "MinimumSellWorth": 1160,
+    "MaximumSellWorth": 1450
+   }
+  },
+  {
+   "key": "pilgrim_staff",
+   "name": "Pilgrim's Staff",
+   "rarity": "common",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentMonk.MonkSpearStyle1",
+   "lore": "Walked a thousand miles.",
+   "fields": {
+    "UserEquipmentName": "Pilgrim's Staff",
+    "Level": 12,
+    "MaxEquipmentLevel": 12,
+    "WeaponDamageBonus": 130,
+    "StatModifiers": {
+     "0": 33
+    },
+    "PrimaryColorOverride": {
+     "r": 0.8,
+     "g": 0.8,
+     "b": 0.8,
+     "a": 1
+    },
+    "MinimumSellWorth": 1300,
+    "MaximumSellWorth": 1625
+   }
+  },
+  {
+   "key": "patchwork_boots",
+   "name": "Patchwork Boots",
+   "rarity": "common",
+   "kind": "armor",
+   "base": "DunDefEquipment.EquipmentGeneric.BootsArmorBase_Chain",
+   "lore": "More patch than boot.",
+   "fields": {
+    "UserEquipmentName": "Patchwork Boots",
+    "Level": 10,
+    "MaxEquipmentLevel": 10,
+    "StatModifiers": {
+     "0": 65,
+     "1": 65
+    },
+    "PrimaryColorOverride": {
+     "r": 0.8,
+     "g": 0.8,
+     "b": 0.8,
+     "a": 1
+    },
+    "MinimumSellWorth": 1040,
+    "MaximumSellWorth": 1300
+   }
+  },
+  {
+   "key": "gloamsteel_katana",
+   "name": "Gloamsteel Katana",
+   "rarity": "uncommon",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentSquire.BroadswordStyle4",
+   "lore": "Forged in the hour between day and night.",
+   "fields": {
+    "UserEquipmentName": "Gloamsteel Katana",
+    "Level": 18,
+    "MaxEquipmentLevel": 18,
+    "WeaponDamageBonus": 332,
+    "StatModifiers": {
+     "2": 83
+    },
+    "PrimaryColorOverride": {
+     "r": 0.3,
+     "g": 0.9,
+     "b": 0.35,
+     "a": 1
+    },
+    "MinimumSellWorth": 3320,
+    "MaximumSellWorth": 4150
+   }
+  },
+  {
+   "key": "cobalt_warstaff",
+   "name": "Cobalt Warstaff",
+   "rarity": "uncommon",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentMage.MagicStaffStyle5",
+   "lore": "Hums when mana runs high.",
+   "fields": {
+    "UserEquipmentName": "Cobalt Warstaff",
+    "Level": 18,
+    "MaxEquipmentLevel": 18,
+    "WeaponDamageBonus": 278,
+    "StatModifiers": {
+     "3": 86,
+     "4": 64
+    },
+    "PrimaryColorOverride": {
+     "r": 0.3,
+     "g": 0.9,
+     "b": 0.35,
+     "a": 1
+    },
+    "MinimumSellWorth": 3420,
+    "MaximumSellWorth": 4275
+   }
+  },
+  {
+   "key": "thornwhistle_repeater",
+   "name": "Thornwhistle Repeater",
+   "rarity": "uncommon",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentHuntress.CrossbowStyle4",
+   "lore": "It whistles before it bites.",
+   "fields": {
+    "UserEquipmentName": "Thornwhistle Repeater",
+    "Level": 18,
+    "MaxEquipmentLevel": 18,
+    "WeaponDamageBonus": 325,
+    "StatModifiers": {
+     "3": 81
+    },
+    "PrimaryColorOverride": {
+     "r": 0.3,
+     "g": 0.9,
+     "b": 0.35,
+     "a": 1
+    },
+    "MinimumSellWorth": 3250,
+    "MaximumSellWorth": 4063
+   }
+  },
+  {
+   "key": "ironbark_spear",
+   "name": "Ironbark Spear",
+   "rarity": "uncommon",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentMonk.MonkSpearStyle5",
+   "lore": "Grown, not forged.",
+   "fields": {
+    "UserEquipmentName": "Ironbark Spear",
+    "Level": 18,
+    "MaxEquipmentLevel": 18,
+    "WeaponDamageBonus": 293,
+    "StatModifiers": {
+     "0": 126
+    },
+    "PrimaryColorOverride": {
+     "r": 0.3,
+     "g": 0.9,
+     "b": 0.35,
+     "a": 1
+    },
+    "MinimumSellWorth": 3350,
+    "MaximumSellWorth": 4188
+   }
+  },
+  {
+   "key": "wardweaver_gauntlets",
+   "name": "Wardweaver Gauntlets",
+   "rarity": "uncommon",
+   "kind": "armor",
+   "base": "DunDefEquipment.EquipmentGeneric.GauntletArmorBase_Chain",
+   "lore": "Rune-stitched knuckles that steady a builder.",
+   "fields": {
+    "UserEquipmentName": "Wardweaver Gauntlets",
+    "Level": 16,
+    "MaxEquipmentLevel": 16,
+    "StatModifiers": {
+     "6": 298,
+     "8": 298
+    },
+    "PrimaryColorOverride": {
+     "r": 0.3,
+     "g": 0.9,
+     "b": 0.35,
+     "a": 1
+    },
+    "MinimumSellWorth": 2860,
+    "MaximumSellWorth": 3575
+   }
+  },
+  {
+   "key": "hollowbark_mantle",
+   "name": "Hollowbark Mantle",
+   "rarity": "uncommon",
+   "kind": "armor",
+   "base": "DunDefEquipment.EquipmentGeneric.TorsoArmorBase_Chain",
+   "lore": "Light as a leaf, tough as a trunk.",
+   "fields": {
+    "UserEquipmentName": "Hollowbark Mantle",
+    "Level": 18,
+    "MaxEquipmentLevel": 18,
+    "StatModifiers": {
+     "0": 290,
+     "6": 207
+    },
+    "PrimaryColorOverride": {
+     "r": 0.3,
+     "g": 0.9,
+     "b": 0.35,
+     "a": 1
+    },
+    "MinimumSellWorth": 3310,
+    "MaximumSellWorth": 4138
+   }
+  },
+  {
+   "key": "ember_sprite",
+   "name": "Ember Sprite",
+   "rarity": "uncommon",
+   "kind": "pet",
+   "base": "DunDefEquipment_Familiars.Equipment_Familiar_Imp",
+   "lore": "Warms towers, scorches nothing.",
+   "fields": {
+    "UserEquipmentName": "Ember Sprite",
+    "Level": 16,
+    "MaxEquipmentLevel": 16,
+    "StatModifiers": {
+     "6": 380,
+     "9": 253
+    },
+    "PrimaryColorOverride": {
+     "r": 0.3,
+     "g": 0.9,
+     "b": 0.35,
+     "a": 1
+    },
+    "MinimumSellWorth": 3040,
+    "MaximumSellWorth": 3800
+   }
+  },
+  {
+   "key": "cinder_hawk",
+   "name": "Cinder Hawk",
+   "rarity": "uncommon",
+   "kind": "pet",
+   "base": "DunDefEquipment_Familiars.Equipment_Familiar_Hawk",
+   "lore": "Hunts by firelight.",
+   "fields": {
+    "UserEquipmentName": "Cinder Hawk",
+    "Level": 18,
+    "MaxEquipmentLevel": 18,
+    "WeaponDamageBonus": 325,
+    "StatModifiers": {
+     "0": 81
+    },
+    "PrimaryColorOverride": {
+     "r": 0.3,
+     "g": 0.9,
+     "b": 0.35,
+     "a": 1
+    },
+    "MinimumSellWorth": 3250,
+    "MaximumSellWorth": 4063
+   }
+  },
+  {
+   "key": "duskfang_cleaver",
+   "name": "Duskfang Cleaver",
+   "rarity": "rare",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentSquire.BroadswordStyle3",
+   "lore": "Two fangs of black glass along the spine.",
+   "fields": {
+    "UserEquipmentName": "Duskfang Cleaver",
+    "Level": 24,
+    "MaxEquipmentLevel": 24,
+    "WeaponDamageBonus": 733,
+    "StatModifiers": {
+     "0": 98,
+     "2": 147
+    },
+    "PrimaryColorOverride": {
+     "r": 0.25,
+     "g": 0.55,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 7820,
+    "MaximumSellWorth": 9775
+   }
+  },
+  {
+   "key": "stormcaller_staff",
+   "name": "Stormcaller Staff",
+   "rarity": "rare",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentMage.MagicStaffStyle9",
+   "lore": "Every thunderclap tastes of iron.",
+   "fields": {
+    "UserEquipmentName": "Stormcaller Staff",
+    "Level": 24,
+    "MaxEquipmentLevel": 24,
+    "WeaponDamageBonus": 562,
+    "StatModifiers": {
+     "3": 187,
+     "4": 94,
+     "5": 94
+    },
+    "PrimaryColorOverride": {
+     "r": 0.25,
+     "g": 0.55,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 7500,
+    "MaximumSellWorth": 9375
+   }
+  },
+  {
+   "key": "windrazor_bow",
+   "name": "Windrazor Bow",
+   "rarity": "rare",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentHuntress.CrossbowStyle7",
+   "lore": "Cuts the air before the arrow does.",
+   "fields": {
+    "UserEquipmentName": "Windrazor Bow",
+    "Level": 24,
+    "MaxEquipmentLevel": 24,
+    "WeaponDamageBonus": 677,
+    "StatModifiers": {
+     "1": 145,
+     "3": 145
+    },
+    "PrimaryColorOverride": {
+     "r": 0.25,
+     "g": 0.55,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 7740,
+    "MaximumSellWorth": 9675
+   }
+  },
+  {
+   "key": "moonlit_halberd",
+   "name": "Moonlit Halberd",
+   "rarity": "rare",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentMonk.MonkSpearStyle9",
+   "lore": "Pale as a silver coin.",
+   "fields": {
+    "UserEquipmentName": "Moonlit Halberd",
+    "Level": 24,
+    "MaxEquipmentLevel": 24,
+    "WeaponDamageBonus": 649,
+    "StatModifiers": {
+     "0": 200,
+     "2": 150
+    },
+    "PrimaryColorOverride": {
+     "r": 0.25,
+     "g": 0.55,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 7990,
+    "MaximumSellWorth": 9988
+   }
+  },
+  {
+   "key": "bastion_helm",
+   "name": "Bastion Helm",
+   "rarity": "rare",
+   "kind": "armor",
+   "base": "DunDefEquipment.EquipmentGeneric.HelmetArmorBase_Plate",
+   "lore": "Gazes calmly back at the horde.",
+   "fields": {
+    "UserEquipmentName": "Bastion Helm",
+    "Level": 24,
+    "MaxEquipmentLevel": 24,
+    "StatModifiers": {
+     "0": 474,
+     "6": 474,
+     "9": 316
+    },
+    "PrimaryColorOverride": {
+     "r": 0.25,
+     "g": 0.55,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 7580,
+    "MaximumSellWorth": 9475
+   }
+  },
+  {
+   "key": "tidewalker_greaves",
+   "name": "Tidewalker Greaves",
+   "rarity": "rare",
+   "kind": "armor",
+   "base": "DunDefEquipment.EquipmentGeneric.BootsArmorBase_Plate",
+   "lore": "Never slip on wet stone.",
+   "fields": {
+    "UserEquipmentName": "Tidewalker Greaves",
+    "Level": 22,
+    "MaxEquipmentLevel": 22,
+    "StatModifiers": {
+     "0": 359,
+     "1": 359,
+     "7": 299
+    },
+    "PrimaryColorOverride": {
+     "r": 0.25,
+     "g": 0.55,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 7180,
+    "MaximumSellWorth": 8975
+   }
+  },
+  {
+   "key": "quiet_watch_visage",
+   "name": "Visage of the Quiet Watch",
+   "rarity": "rare",
+   "kind": "accessory",
+   "base": "DunDef_CDT_Update3.GargoyleMask.AccessoryEquipment_GargoyleMask",
+   "lore": "It never blinks, never sleeps.",
+   "fields": {
+    "UserEquipmentName": "Visage of the Quiet Watch",
+    "Level": 22,
+    "MaxEquipmentLevel": 22,
+    "StatModifiers": {
+     "0": 344,
+     "4": 258,
+     "5": 258
+    },
+    "PrimaryColorOverride": {
+     "r": 0.25,
+     "g": 0.55,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 6880,
+    "MaximumSellWorth": 8600
+   }
+  },
+  {
+   "key": "pearl_serpent",
+   "name": "Pearl Serpent",
+   "rarity": "rare",
+   "kind": "pet",
+   "base": "DunDefEquipment_Familiars.Equipment_Familiar_Serpent",
+   "lore": "Coiled round a stolen pearl.",
+   "fields": {
+    "UserEquipmentName": "Pearl Serpent",
+    "Level": 24,
+    "MaxEquipmentLevel": 24,
+    "WeaponDamageBonus": 726,
+    "StatModifiers": {
+     "8": 403
+    },
+    "PrimaryColorOverride": {
+     "r": 0.25,
+     "g": 0.55,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 7740,
+    "MaximumSellWorth": 9675
+   }
+  },
+  {
+   "key": "emberguard_cuirass",
+   "name": "Emberguard Cuirass",
+   "rarity": "epic",
+   "kind": "armor",
+   "base": "DunDefEquipment.EquipmentGeneric.TorsoArmorBase_Plate",
+   "lore": "Still warm from the forge.",
+   "fields": {
+    "UserEquipmentName": "Emberguard Cuirass",
+    "Level": 30,
+    "MaxEquipmentLevel": 30,
+    "StatModifiers": {
+     "0": 1283,
+     "6": 891,
+     "9": 535
+    },
+    "PrimaryColorOverride": {
+     "r": 0.7,
+     "g": 0.3,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 17110,
+    "MaximumSellWorth": 21388
+   }
+  },
+  {
+   "key": "emberguard_gauntlets",
+   "name": "Emberguard Gauntlets",
+   "rarity": "epic",
+   "kind": "armor",
+   "base": "DunDefEquipment.EquipmentGeneric.GauntletArmorBase_Plate",
+   "lore": "Grip of a smith, temper of a flame.",
+   "fields": {
+    "UserEquipmentName": "Emberguard Gauntlets",
+    "Level": 30,
+    "MaxEquipmentLevel": 30,
+    "StatModifiers": {
+     "2": 812,
+     "5": 406,
+     "8": 1354
+    },
+    "PrimaryColorOverride": {
+     "r": 0.7,
+     "g": 0.3,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 16240,
+    "MaximumSellWorth": 20300
+   }
+  },
+  {
+   "key": "skyreaver_griffon",
+   "name": "Skyreaver Griffon",
+   "rarity": "epic",
+   "kind": "pet",
+   "base": "DunDefEquipment_Familiars.Equipment_Familiar_Griffon",
+   "lore": "Dives faster than it can be seen.",
+   "fields": {
+    "UserEquipmentName": "Skyreaver Griffon",
+    "Level": 30,
+    "MaxEquipmentLevel": 30,
+    "WeaponDamageBonus": 1676,
+    "StatModifiers": {
+     "0": 210,
+     "8": 349
+    },
+    "PrimaryColorOverride": {
+     "r": 0.7,
+     "g": 0.3,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 16760,
+    "MaximumSellWorth": 20950
+   }
+  },
+  {
+   "key": "hollow_king_horns",
+   "name": "Horns of the Hollow King",
+   "rarity": "epic",
+   "kind": "accessory",
+   "base": "DunDef_CDT_Update3.GargoyleHorns.AccessoryEquipment_GargoyleHorns",
+   "lore": "A crown of the forgotten.",
+   "fields": {
+    "UserEquipmentName": "Horns of the Hollow King",
+    "Level": 28,
+    "MaxEquipmentLevel": 28,
+    "StatModifiers": {
+     "0": 656,
+     "2": 656,
+     "4": 562
+    },
+    "PrimaryColorOverride": {
+     "r": 0.7,
+     "g": 0.3,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 14990,
+    "MaximumSellWorth": 18738
+   }
+  },
+  {
+   "key": "wardens_brace",
+   "name": "Warden's Brace",
+   "rarity": "epic",
+   "kind": "accessory",
+   "base": "DunDef_CDT_Update3.GargoyleBracers.AccessoryEquipment_GargoyleBracers",
+   "lore": "Binds spells and oaths alike.",
+   "fields": {
+    "UserEquipmentName": "Warden's Brace",
+    "Level": 28,
+    "MaxEquipmentLevel": 28,
+    "StatModifiers": {
+     "4": 581,
+     "5": 774,
+     "8": 968
+    },
+    "PrimaryColorOverride": {
+     "r": 0.7,
+     "g": 0.3,
+     "b": 1,
+     "a": 1
+    },
+    "MinimumSellWorth": 15490,
+    "MaximumSellWorth": 19363
+   }
+  },
+  {
+   "key": "dawnbreaker",
+   "name": "Dawnbreaker",
+   "rarity": "legendary",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentSquire.BroadswordStyle4",
+   "lore": "The sun does not wait for the brave. It follows them.",
+   "fields": {
+    "UserEquipmentName": "Dawnbreaker",
+    "Level": 36,
+    "MaxEquipmentLevel": 36,
+    "WeaponDamageBonus": 3421,
+    "StatModifiers": {
+     "0": 428,
+     "2": 428
+    },
+    "PrimaryColorOverride": {
+     "r": 2,
+     "g": 1.1,
+     "b": 0.2,
+     "a": 1
+    },
+    "MinimumSellWorth": 34220,
+    "MaximumSellWorth": 42775
+   }
+  },
+  {
+   "key": "archon_lexicon_staff",
+   "name": "Archon's Lexicon",
+   "rarity": "legendary",
+   "kind": "weapon",
+   "base": "DunDefEquipment.EquipmentMage.MagicStaffStyle1",
+   "lore": "Every page is a different storm.",
+   "fields": {
+    "UserEquipmentName": "Archon's Lexicon",
+    "Level": 36,
+    "MaxEquipmentLevel": 36,
+    "WeaponDamageBonus": 2436,
+    "StatModifiers": {
+     "3": 609,
+     "4": 508,
+     "5": 508
+    },
+    "PrimaryColorOverride": {
+     "r": 2,
+     "g": 1.1,
+     "b": 0.2,
+     "a": 1
+    },
+    "MinimumSellWorth": 32490,
+    "MaximumSellWorth": 40613
+   }
+  },
+  {
+   "key": "ancestral_drake",
+   "name": "Ancestral Drake",
+   "rarity": "legendary",
+   "kind": "pet",
+   "base": "DunDefEquipment_Familiars.Equipment_Familiar_Dragon",
+   "lore": "Remembers the first crystal.",
+   "fields": {
+    "UserEquipmentName": "Ancestral Drake",
+    "Level": 38,
+    "MaxEquipmentLevel": 38,
+    "WeaponDamageBonus": 3096,
+    "StatModifiers": {
+     "0": 442,
+     "6": 737,
+     "8": 737
+    },
+    "PrimaryColorOverride": {
+     "r": 2,
+     "g": 1.1,
+     "b": 0.2,
+     "a": 1
+    },
+    "MinimumSellWorth": 35380,
+    "MaximumSellWorth": 44225
+   }
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+title: "[Show]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Show us what you made: a mod, a package, a hero build, a level description, a guide or a video. Please read the [community guide](https://github.com/6unsatiable/Defenders-forge/blob/main/docs/community.md) on how to share safely.
+
+        **Never attach anything from the game:** no `.upk` files, textures, models, saves or built map packages. For a map, share the level description (the JSON from the Level editor) instead. Anything you share is your own work or shared with the author's permission.
+  - type: input
+    id: title
+    attributes:
+      label: What is it called?
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of thing is it?
+      options:
+        - A Lua mod
+        - A .forgemod package
+        - A hero build (DDF1 share code)
+        - A level description (JSON)
+        - A guide, tip or video
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What does it do?
+      description: Two or three sentences a player would understand. Add a screenshot or a link if you have one (demo data only, no personal data).
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Tested on which game build?
+      options:
+        - 32-bit
+        - 64-bit
+        - Both
+        - Not a game build thing
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything people should know before they try it?
+      description: Other mods it needs, whether it works in multiplayer, whether it changes heroes or items, how to remove it, its license.
