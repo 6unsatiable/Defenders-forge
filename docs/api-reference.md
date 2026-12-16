@@ -412,6 +412,7 @@ Mods get `string`, `table`, `math`, `utf8`, `coroutine`, the basic functions, an
 | `[Forge]` | `SafeMode` | 0 |  |
 | `[Forge]` | `Structs` | 0 | Struct and list access (obj:array, struct handles, forge.callx). Experimental. |
 | `[Forge]` | `SkipLauncher` | 1 | Press Play on the launcher automatically (1 = yes). |
+| `[Forge]` | `Background` | 0 |  |
 | `[Forge]` | `BootCheckSeconds` | 20 | Seconds the game must run before the start counts as good (the boot guard and the crash guard use this window; 5 to 120). |
 | `[Forge]` | `AutoSafeMode` | 0 |  |
 | `[Forge]` | `SkipIntro` | 1 | Hide the startup videos while the game starts (1 = yes). |

@@ -32,12 +32,21 @@ function classImport(pkg, name) {
 
 // ---- RB_BodySetup ---------------------------------------------------------------------------------------------------
 function aggGeomProp(pkg, shape, model) {
-  const verts = [];
+  let verts = [];
   const d = SM.decode(model, 0);
   for (let i = 0; i < d.positions.length; i += 3) verts.push([d.positions[i], d.positions[i + 1], d.positions[i + 2]]);
   const mk = (n, t, raw, sub) => pkg.mkProp(n, t, raw, sub);
   let inner;
+  // In-game finding (research/assets/05-ingame-results.md, 64-bit): a body setup with a raw KBoxElem makes the StaticMeshComponent unusable (component bounds stay
+  // garbage, the mesh is invisible and does not collide), a body setup with a convex element works. So 'box' = the bounding box written as a convex hull of its 8
+  // corners; 'boxelem' keeps the raw KBoxElem layout for experiments only (not reachable from the project options).
   if (shape === 'box') {
+    const b0 = bounds(verts);
+    const cs = [];
+    for (const x of [b0.min[0], b0.max[0]]) for (const y of [b0.min[1], b0.max[1]]) for (const z of [b0.min[2], b0.max[2]]) cs.push([x, y, z]);
+    verts = cs; shape = 'hull';
+  }
+  if (shape === 'boxelem') {
     const b = bounds(verts);
     const c = [0, 1, 2].map(a => (b.min[a] + b.max[a]) / 2), sz = [0, 1, 2].map(a => Math.max(b.max[a] - b.min[a], 0.01));
     const tm = f32s([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, c[0], c[1], c[2], 1]);

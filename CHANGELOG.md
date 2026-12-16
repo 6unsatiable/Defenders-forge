@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0 release (2026-12-16)
+- Version 0.6.0. Package `packages/forge-starter-1.9.forgemod` holds all 47 mods (adds `levels`; 1.8 removed); `packages/index.json`, `docs/site-index`, the docs site, the assets and the executables were regenerated. `node tests/all.js` runs 35 suites, all ok.
+- New since 0.5.0 (details in the rounds below): `levels.lua` runtime level scripts and the loader file area `levels`; `forge.ini Background=1` (borderless window so a second game window cannot wait at the splash); pet damage and pet kills in `damagemeter.lua` (settings `pets`, `col_pet`); scripted levels finished when their boss dies (`maps.lua`); the patched Frostdale copy (`patchmap.js`); custom asset writers (mesh, texture, material) and the level editor; multiplayer on loopback.
+- Review fixes: `map Frostdale` redirects to `FG_Frostdale` only when the setting "map Frostdale uses FG_Frostdale" is on (a missing file sent the game back to the menu); `levels.lua` no longer keeps a script that names no map active after a level change.
+- Not verified: 32-bit for the custom asset tests and for pet attribution, loose-package import, SkeletalMesh and sound, multiplayer pets, a real network, more than two players, the Linux executable (never run). See `docs/feature-matrix.md` (third part) and `PROJECT_STATUS.md`.
+
+## Worker B round, 64-bit (2026-12-15, night): pets, custom assets, heroes, menu
+- `damagemeter.lua` (both builds): the pets patch from `research/limits/proposed` is applied and verified in the game: settings `pets` (fold / split / off) and `col_pet`, pet damage and pet kills per player, summoned-ally credit (untested). Real values: pet hits arrive with `instigator` = hero controller, `causer` = hero pawn, `WhatHitMe` = the pet equipment object.
+- Assets: **raw `KBoxElem` collision made generated meshes invisible and non-colliding in the real game** (component bounds garbage); `server/assetgen/meshpkg.js` now writes collision `box` as a convex hull of the 8 bounding-box corners (the raw layout stays as the internal shape `boxelem`); `server/mapgen/layout.js` keeps the prop field `importResident`; the pack checker warns that the unlit parent ignores texture alpha and the lit-parent warning says what was seen. Notebook: `research/assets/05-ingame-results.md`, status table in `docs/custom-assets.md`.
+- Heroes: three imported heroes with worn weapon, armour and pet loaded and played in the 64-bit game; pets need the hero to reach their level requirement.
+- Not verified: 32-bit for all of this, loose-package import, SkeletalMesh / sound, multiplayer pets.
+
+
+## Maps worker round (2026-12-15, night, 32-bit)
+- `maps.lua`: scripted levels (CrystalArea1, patched Frostdale) are finished when their boss dies (`FinishArea<N>` then `DoLevelVictory`, setting "Win scripted levels"); the three start events are fired one per tick (a mod tick may only use 0.1 s: one slow tick stopped the mod once); `map Frostdale` uses the patched copy `FG_Frostdale` only when the setting "map Frostdale uses FG_Frostdale" is on (default off: a missing file sends the game back to the menu, found in the live review); a stale `seenWorld` reset was fixed.
+- New mod `levels.lua`: runtime level scripts (`Levels.define`, `levels list|load|stop|reload|status`). Needs the loader area `levels` to read files (`research/limits/proposed/levels-fs.patch.md`).
+- Research: `research/limits/frostdale.md` section 7 (game test), corrected Frostdale / `SPECSV` text in MODDING.md.
+
 ## 0.5.0 release (2026-12-15)
 - Version 0.5.0. Package `packages/forge-starter-1.8.forgemod` holds all 46 mods as they are now in both builds (1.7 removed); `packages/index.json`, `docs/site-index`, the assets and the executables were regenerated.
 - Multiplayer works on loopback (two real game windows, 32-bit host and 64-bit client): see the "Multiplayer works" entry below and `docs/multiplayer.md`. Not proven: a real network, more than two players, whole missions with two players.

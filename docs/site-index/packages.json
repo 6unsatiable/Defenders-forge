@@ -1,14 +1,14 @@
 {
  "schema": 1,
  "name": "Defender's Forge package index",
- "generated": "2026-12-16T02:25:16.689Z",
+ "generated": "2026-12-16T04:31:52.019Z",
  "packages": [
   {
    "id": "forge-starter",
    "name": "Forge Starter Pack",
-   "version": "1.8",
+   "version": "1.9",
    "author": "Defender's Forge",
-   "description": "All 46 Defender's Forge mods: cheats and tools, in-game menu, key rebinding, damage meter, combat HUD, chaos waves, run modifiers, loot filter, layouts, bosses, dashboard, wave runner, perks, achievements, roguelike, profiler, replays, crash guard, self-test, multiplayer join helper.",
+   "description": "All 47 Defender's Forge mods: cheats, in-game menu, key rebinding, damage meter, combat HUD, chaos, run modifiers, loot filter, layouts, bosses, dashboard, waves, perks, roguelike, profiler, replays, crash guard, join helper, level scripts.",
    "tags": [
     "commands",
     "gameplay",
@@ -62,15 +62,16 @@
     "shoppinglist",
     "spectate",
     "waves",
-    "forgejoin"
+    "forgejoin",
+    "levels"
    ],
    "builds": [
     "32",
     "64"
    ],
-   "file": "forge-starter-1.8.forgemod",
-   "size": 252569,
-   "sha256": "ceff5be6539b1fa01b0ac644c5d0d4a8aab15285558e655189d1c9571e894650"
+   "file": "forge-starter-1.9.forgemod",
+   "size": 263382,
+   "sha256": "852d67201291a03ee31e143382ec8c886e52260f518fad14f6d4bb5dc7308aec"
   }
  ]
 }

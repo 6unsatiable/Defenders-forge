@@ -1,5 +1,7 @@
 # Frostdale game-test plan (for the game worker)
 
+**Done 2026-12-15 (32-bit): results in `frostdale.md` section 7.** Variant A and B both load and spawn the hero; the level is scripted (no waves); every load shows the modal message "Attempted to load official map in a non-official manner". Original plan follows.
+
 Goal: find out which of the offline-prepared variants of `Frostdale.upk` gives a playable level, without ever risking the stock file.
 Background and evidence: `research/limits/frostdale.md`. Everything below is **unverified in the game**; the offline part (patched files re-parse,
 only one or two exports differ, the source is untouched) is covered by `node tests/patchmap-tests.js`.

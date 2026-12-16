@@ -8,14 +8,14 @@ Files: `web/assets.html`, `web/assets-page.js`, `web/assets-render.js` (page and
 
 | Part | Offline (proven by tests) | In the game |
 |---|---|---|
-| StaticMesh from OBJ (vertices, tangents, UV sets, vertex colours, sections, kDOP, box / hull collision) | every stock mesh re-serializes byte-identical; generated packages re-parse and validate; a stock mesh exported to OBJ and imported again has the same triangles and winding | **not yet loaded in the game** |
-| Texture2D from PNG (DXT1, DXT5, uncompressed, G8, V8U8 normal maps, mip chains) | every stock Texture2D re-serializes byte-identical; DXT encoder quality measured (stock DXT1 re-encoded: 41-50 dB) | **not yet** |
-| Material | a MaterialInstanceConstant over a stock parent material (new Materials need shaders cooked by the editor, impossible offline) | **not yet** |
-| Embedded in a generated map (props) | the map validator accepts it, stock exports stay byte-identical, builds are repeatable | **not yet** (test A1 below) |
+| StaticMesh from OBJ (vertices, tangents, UV sets, vertex colours, sections, kDOP, box / hull collision) | every stock mesh re-serializes byte-identical; generated packages re-parse and validate; a stock mesh exported to OBJ and imported again has the same triangles and winding | **loaded and drawn (64-bit, 2026-12-15)**: cubes, a two-material tower and a re-imported stock mesh; hull and no collision work; the raw box collision did not and was replaced (see `research/assets/05-ingame-results.md`) |
+| Texture2D from PNG (DXT1, DXT5, uncompressed, G8, V8U8 normal maps, mip chains) | every stock Texture2D re-serializes byte-identical; DXT encoder quality measured (stock DXT1 re-encoded: 41-50 dB) | **drawn (64-bit)**: DXT1 with mips, DXT1 without, A8R8G8B8, DXT5; the engine reads back the format / size / mip tail we wrote. Alpha is ignored by the unlit parent (a half transparent PNG is solid) |
+| Material | a MaterialInstanceConstant over a stock parent material (new Materials need shaders cooked by the editor, impossible offline) | **resolved and drawn (64-bit)**: unlit parent with `Texture`; the `lit` parent (`SM_Opaque_Lit`, `DiffuseMap`) loads and draws, light response not told apart |
+| Embedded in a generated map (props) | the map validator accepts it, stock exports stay byte-identical, builds are repeatable | **yes (64-bit)**: A1 passed, then stock map and back, no crash. 32-bit not run |
 | Loose package in `CookedPCConsole` that other packages import | builds, validates | **unknown** (test A2); the Install button is off for this reason |
 | SkeletalMesh (animated, weapons) and SoundNodeWave | research only: `research/assets/03-skeletal-sound.md` | no |
 
-Everything marked "not yet" is a hypothesis until the game worker runs the in-game test kit at the end of this page. The page and every build report say so.
+What is marked "not yet" is still a hypothesis. The 64-bit in-game results are in `research/assets/05-ingame-results.md`. The page and every build report say so.
 
 ## Workflow (the Assets page)
 
@@ -53,7 +53,7 @@ A **MaterialInstanceConstant** feeding one texture to a stock parent. `unlit` (`
 | Scale | one number or `sx,sy,sz`; 1 unit is about 1 cm, a hero is roughly 180 units tall. Warnings appear for meshes over 20,000 or under 4 units. |
 | Flip V | default on (OBJ V runs up, UE V runs down) |
 | Split by | material (`usemtl`), group (`g`/`o`) or one slot. Each slot becomes one mesh element with its own material. |
-| Collision | none, box, convex hull (the `RB_BodySetup` with a `KBoxElem` / `KConvexElem`, plain properties; stock body setups carry no cooked PhysX data) |
+| Collision | none, box, convex hull. **`box` is written as a convex hull of the 8 bounding-box corners**: a raw `KBoxElem` made the mesh invisible and non-colliding in the real game (garbage component bounds). `hull` and the hull-box stop the hero about 75 units before the face |
 | Smoothing angle | used when the OBJ has no normals |
 | UV precision | auto (half where it fits), half, full; up to 4 UV sets are kept as the OBJ provides (the importer reads one `vt` set) |
 | Lightmap size | `LightMapResolution`; 0 = leave the engine default |

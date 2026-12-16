@@ -157,3 +157,21 @@ the new projectile id; the structure of the patch (flag written in the pre-hook,
   read property access and call targets, not argument order of a call.
 * Scratch (not part of the repo): `D:\ddlimits\pets\` (export lists of `UDKGame.upk` and `Startup_INT.upk`, working copy of the patch).
 * Packages used: `UDKGame.upk` (classes), `Startup_INT.upk` (CDT classes and archetypes). Read with `server/upk.js`.
+
+## 10. In-game results (64-bit, 2026-12-15; patch applied to `damagemeter.lua` in both builds)
+
+Setup that finally gave a working pet: **a pet only works when the hero meets its level requirement.** A level 10 hero wearing a Giraffe (needs level 14, the Builds page health check warns "needs level 14, Aliz is level 10", rule I7) had the pet attached and visible but its AI never targeted anything (`BestTargetRef` nil, `DoFamiliarAbilities` false). Three heroes made with the Builds page API (levels 30 to 40, each with a worn weapon, four armour pieces and a pet) were loaded by the game; the pet then fought at once.
+Spawning route used (for the L10 hero): `give <template>`, then `hero:AddEquipment(item, true, 0)` on `TheHeroManager.LocalLoadedHeroes[i]` and a level reload (attach at spawn).
+
+| test (plan section 8) | result |
+|---|---|
+| 2 projectile pet (Destructoid, Apprentice L35), hero idle, no towers | **pass**: every pet hit logged `instigator = DunDefPlayerController`, `causer = DunDefPlayer`, **`whatHitMe = HeroEquipment_Familiar_WithProjectileAI` (the pet equipment object itself, not a DunDefProjectile)**; flagged `[pet]`; wave scope after 5 pet kills: 425 damage = 425 pet, `ForgeM (pet)` row (split mode), owner row 0, `petKills` 4 |
+| 3 melee pet (Tiger2, Squire L40) | **pass**: `whatHitMe = HeroEquipment_Familiar_Melee`, 2 damage per hit, flagged |
+| 1 / 5 hero hit while pet is active (forced `TakeDamage`, `WhatHitMe` nil) | **pass**: not flagged; own row 3 damage, pet row separate; folded snapshot = own + pet |
+| 7 pet + trap (Spiky Blockade built through the build ability) | **pass**: tower damage 173 on the owner row (not pet), pet 168 on the pet row, folded 341 = `meter` line "341 ... [pets 168 dmg 0 kills]" |
+| 6 pet kill | **pass**: `pkills` and total kills both counted |
+| 8 `pets` modes | the stored numbers are the same in all three; `split` / `fold` change only the rows (`snapshot(scope, true)` returns split rows, `snapshot()` one row with `pet` fields) |
+| 12 cost | `meter perf`: 101 hits, 0.111 ms per hit |
+| 4 CDT `Melee_TowerScaling`, 9 summoned allies, 10 owner dies, 11 two heroes in multiplayer | **not tested** |
+
+Findings: (1) every pet hit was flagged, but I did not separate WHICH branch of `isPetHit` fired: for the melee pet it is the swing bracket, for the projectile pet `WhatHitMe` was the pet equipment object (not a `DunDefProjectile`) so either `bIsPetOwned` reads true on that object or the flag came from the other test; a hook that checks `WhatHitMe` class name `HeroEquipment_Familiar*` would be a more direct test and is not in the patch; (2) `instigator`/`causer` are the hero's controller / pawn as predicted; (3) the split row name is cut to 6 characters plus " (pet)" to fit the overlay (a 9 letter hero shows "ForgeM (pet)"); (4) hero import: the game loaded all four heroes of the test save with the right worn items (`HeroEquipments` 6 each: weapon, 4 armour pieces, pet) and wrote the save back without losing them.

@@ -116,7 +116,7 @@ function normalizeInner(input) {
     if (typeof p.mesh !== 'string' || !isPt(p.pos)) return err(src + ': need mesh (object path or alias) and pos [x,y]');
     const c = cellAt(p.pos[0], p.pos[1]);
     if (!c && !isNum(p.z)) warnings.push(`${src}: pos is not over a walkable cell; using floorZ`);
-    L.propList.push({ mesh: p.mesh, x: p.pos[0], y: p.pos[1], z: isNum(p.z) ? p.z : c ? c.z : L.floorZ, yaw: isNum(p.yaw) ? p.yaw : 0, scale: isNum(p.scale) ? p.scale : 1, material: p.material, collide: p.collide !== false });
+    L.propList.push({ mesh: p.mesh, x: p.pos[0], y: p.pos[1], z: isNum(p.z) ? p.z : c ? c.z : L.floorZ, yaw: isNum(p.yaw) ? p.yaw : 0, scale: isNum(p.scale) ? p.scale : 1, material: p.material, collide: p.collide !== false, importResident: p.importResident === true });
   });
   // ---- imported assets (Assets page projects, docs/custom-assets.md): "assets": ["Proj"], and props / materials named FG_Assets_<Proj>.<Object> pull their project in ----
   L.assets = [];

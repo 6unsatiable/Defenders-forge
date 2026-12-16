@@ -136,7 +136,9 @@ function checkShape(p) {
     if (!claim('material', m, i)) return;
     if (!texNames.has(m.texture)) e(`Material "${m.name}": texture "${m.texture}" is not in this project.`);
     if (m.parent !== undefined && !M.PARENTS[m.parent]) e(`Material "${m.name}": parent must be one of ${Object.keys(M.PARENTS).join(', ')}.`);
-    if (m.parent === 'lit') warnings.push(`Material "${m.name}": the lit parent is a hypothesis (needs level lighting; not yet seen in game). Use "unlit" to be safe.`);
+    if (m.parent === 'lit') warnings.push(`Material "${m.name}": the lit parent loads and draws the texture in the game (64-bit test), but whether it reacts to level lights is still a hypothesis (the test could not tell it from unlit). Use "unlit" to be safe.`);
+    const tx = p.textures.find(t => t && t.name === m.texture);
+    if (tx && (tx.format === 'PF_DXT5' || tx.format === 'PF_A8R8G8B8') && m.parent !== 'lit') warnings.push(`Material "${m.name}": the unlit parent is opaque; in the game the alpha of "${tx.name}" is ignored (a half transparent texture drew as a solid colour). Translucent materials are not available offline.`);
   });
   const matNames = new Set(p.materials.map(m => m && m.name));
   p.meshes.forEach((m, i) => {

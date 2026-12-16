@@ -322,10 +322,17 @@ ok(variants.none.buf.length < variants.box.buf.length && variants.box.buf.length
   const el = pkg.readProps(ce.raw, 4);
   eq(el.props.map(p => p.name), ['VertexData', 'PermutedVertexData', 'FaceTriData', 'EdgeDirections', 'FaceNormalDirections', 'FacePlaneData', 'ElemBox'], 'convex element property order = stock order');
   eq(el.end, ce.raw.length, 'convex element property list consumes exactly the array');
-  const bpkg = new Pkg(variants.box.buf), bb = bpkg.exports.findIndex((e, i) => bpkg.className(i + 1) === 'RB_BodySetup') + 1;
+  // 'box' is written as a convex hull of the 8 bounding-box corners (a raw KBoxElem broke the component in the real game: see research/assets/05-ingame-results.md)
+  const bpkg0 = new Pkg(variants.box.buf), bb0 = bpkg0.exports.findIndex((e, i) => bpkg0.className(i + 1) === 'RB_BodySetup') + 1;
+  const bag0 = bpkg0.parseObj(bb0).props.find(p => p.name === 'AggGeom');
+  const bce = bpkg0.readProps(bag0.raw, 0).props[0];
+  eq(bce.name, 'ConvexElems', "collision 'box' is a convex element (not a KBoxElem)");
+  const bel = bpkg0.readProps(bce.raw, 4);
+  eq(bel.props.find(p => p.name === 'VertexData').raw.readInt32LE(0), 8, "box collision = 8 corner vertices");
+  const bpkg = new Pkg(MP.makeMeshPackage('FG_T_boxelem', [{ name: 'Tower', md: OBJ.toMeshData(OBJ.parseObj(demo.towerObj()), {}), collision: 'boxelem' }], { seed: 'tests' }).buf), bb = bpkg.exports.findIndex((e, i) => bpkg.className(i + 1) === 'RB_BodySetup') + 1;
   const bag = bpkg.parseObj(bb).props.find(p => p.name === 'AggGeom');
   const box = bpkg.readProps(bpkg.readProps(bag.raw, 0).props[0].raw, 4);
-  eq(box.props.map(p => p.name), ['TM', 'X', 'Y', 'Z', 'bNoRBCollision', 'bPerPolyShape'], 'box element property order = stock KBoxElem');
+  eq(box.props.map(p => p.name), ['TM', 'X', 'Y', 'Z', 'bNoRBCollision', 'bPerPolyShape'], 'legacy boxelem layout = stock KBoxElem property order (experiments only)');
   eq([box.props[1].raw.readFloatLE(0), box.props[2].raw.readFloatLE(0), box.props[3].raw.readFloatLE(0)], [320, 320, 760], 'tower box collision = full extents of the mesh');
 }
 // bulk data offsets are absolute file positions of the byte after the field

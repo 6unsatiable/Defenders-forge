@@ -1,4 +1,4 @@
-# Proposed patches (NOT applied). Owner of the target files applies them.
+# Proposed patches. `damagemeter.pets.patched.lua` is APPLIED (damagemeter.lua in both builds, 2026-12-15, results in `research/limits/pets.md` section 10); the rest is NOT applied. Owner of the target files applies them.
 
 ## P1. Launch switch (simplest, rank 1)
 `Play 64-bit with Mods.bat` line 10 and `Play with Live Editing.bat` line 9 (and whatever launches the game for the Smoke Test / QA scripts):

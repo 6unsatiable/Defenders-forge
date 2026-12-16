@@ -1,6 +1,6 @@
 # Frostdale (no game type) and CrystalArea1 (scripted boss level)
 
-Offline research on COPIES of the real packages (scratch `D:\ddlimits`, parsed with `server/mapgen/pkgmodel.js`). Nothing here was run in the game.
+Offline research on COPIES of the real packages (scratch `D:\ddlimits`, parsed with `server/mapgen/pkgmodel.js`). Sections 1 to 6 and the appendices were written offline; **section 7 holds the game test of 2026-12-15 (32-bit)**, which corrects some of the offline guesses.
 Tags: **[E]** read from the package bytes, **[I]** inferred from several [E] facts, **[H]** hypothesis that needs the game. Test plan: `frostdale-test-plan.md`.
 
 ## 1. Corrections to what MODDING.md says today
@@ -152,3 +152,31 @@ Fixed: (1) `setEnum` / `setBytes` with a struct kept the OLD enum/struct name of
 (4) the verifier forgave a changed table row of ANY top-level Package export; now only the renamed root;
 (5) `--help` exited 2. Known limits, not fixed: a new `Package.Class` import is not checked against the game's classes (the report prints `addedImports`; read it), `setIntArray` / `setFloatArray` / `setObjectArray` do not check the existing element type, static-array
 properties (index > 0) are not addressable, `forbiddenOutput` does not follow symlinks or junctions.
+
+## 7. Game test, 32-bit, 2026-12-15 (results of the test plan)
+
+Setup: `patchmap.js` built `FG_Frostdale` (variant A), `FG_FrostdaleCampaign` (variant B), plus two controls (`FG_Noop`: Frostdale with only the rename and a new GUID; `FG_CA1`: the same for `CrystalArea1`); the copies were put into `CookedPCConsole` with the game closed and removed afterwards.
+Loaded from the menu with `map <stem>` (`LoadLevel`), hero Aliz, `maps.lua` as in the repository. Evidence: bridge reads of `WorldInfo.Game`, the controllers, the enemy list, the log and screenshots.
+
+| Check | Variant A `FG_Frostdale` | Variant B `FG_FrostdaleCampaign` | Stock `Frostdale` (control) |
+|---|---|---|---|
+| A1 loads, no crash | yes, ticks for minutes | yes | yes (`LoadLevel`), as before |
+| A2 `WorldInfo.Game` | `GameInfo_Delivery` | `Main` | nil |
+| A3 GRI | 1 (`WaveNumber` 1, `FinalWaveNumber` 0) | 1 | 0 |
+| A4 hero | spawned by the game itself (`DunDefPlayerController_Delivery` with a `DunDefPlayer`, health 352, at 17044,25267) **also with `maps.lua` scripted starts and "fix_spawn" switched off** | pawn present | none |
+| A5 waves | **no build phase and no waves**: this level is scripted (see below); after `maps.lua` fires its events enemies spawn (a SharkMan within 25 s, 7 enemies in the first minute) | same | none |
+| A8 way out | `ClientTravel("MenuLevel")` worked | worked | worked |
+
+What the level really is **[E, from the running game]**: its remote events are `StartArea1`, `SetupEnemiesArea1` (x12), `SpawnEnemiesArea1`, `SpawnChestsArea1`, `SetupEnemyGroups_MonsterFest`, `BossSTart` (x13), `BossSpawned` (x14), `BossDied` (x13), `FinishedWaveSpawning` (x13), `FreeHero`.
+It is a scripted boss level of the CrystalArea1 kind ("Monster Fest"), not a Christmas wave level: the guess of section 1 that the wave prefabs give a build/combat cycle was wrong (`FinalWaveNumber` stays 0).
+`scriptedLevel()` of `maps.lua` therefore recognises it and fires `StartArea1`, `SetupEnemiesArea1` (12) and `SpawnEnemiesArea1`; that is what makes enemies come. A boss kill / victory flow was not tested here (the boss class is unknown;
+`maps.lua`'s "Win scripted levels" would finish it the way it finishes CrystalArea1: boss gone, `FinishArea<N>`, `DoLevelVictory`).
+
+H1 / H2 of section 3 are not separated (the probes of test plan section 3 were not needed). The null game type list is the cause: a copy whose list is `[GameInfo_Delivery]` (A) and a copy whose list is empty (B) both run, the stock file with `[null]` does not.
+
+**Open blocker, a message box.** Every load of any of the four Frostdale copies shows a modal Windows message box **"Attempted to load official map in a non-official manner"** (a native check in `DunDefGame.exe`, next to the strings
+`DefaultServerGame` and `?load`; not in any package). The game is frozen until OK is pressed (the bridge stops answering), after OK the level runs normally. Controls: the stock `Frostdale.upk` loaded through the same `LoadLevel` does not show it, neither does `CrystalArea1` or `FG_CA1` (a renamed copy
+of `CrystalArea1`); `FG_Noop` (nothing but the rename and a new GUID) and a copy named `FG_Snowdale` do. So it does not depend on the name or on the game type: the engine recognises the Frostdale content (probably by its level data) and refuses it from another file name. Not understood further (no disassembly). Ideas for the lead:
+a loader hook on `MessageBoxW` that auto-answers this one text (the loader is the lead's), or finding the check next to the strings. Until then `map Frostdale` works but the player must click OK once per load.
+
+Conclusion: **Frostdale is playable as a scripted level with the patched copy**; `maps.lua` redirects `map Frostdale` to `FG_Frostdale` only when its setting `patched_frostdale` is on (default off; with the file missing the game returned to the menu, live review 2026-12-15) (it has to be installed before the game starts; the tool has no install route for it yet, copy by hand after `patchmap.js`). Not tested: 64-bit, multiplayer, the Delivery rules (presents / trees), the boss, a mission menu entry.

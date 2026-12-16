@@ -308,7 +308,7 @@ Mods are Lua files in `Binaries\Win32\ForgeMods\mods` (or `Win64`). Each build h
 
 ### The starter package (all example mods)
 
-`packages\forge-starter-1.8.forgemod` contains all 46 Forge mods (god mode, cheats, in-game menu, damage meter, combat HUD,
+`packages\forge-starter-1.9.forgemod` contains all 47 Forge mods (god mode, cheats, in-game menu, damage meter, combat HUD,
 loot filter and more). Install it for each build you play:
 
 1. Open the **Workshop** page in the tool.
@@ -371,6 +371,7 @@ also asks for a closed game when it changes safe mode).
 |---|---|---|---|
 | `[Forge]` | `SkipLauncher` | `1` | Presses the launcher's Play button for you. Set `0` to use the launcher yourself. |
 | `[Forge]` | `SkipIntro` | `1` | Hides the three startup videos (`Logo`, `UE3_logo`, `Cinematic0` in `UDKGame\Movies`) only while the game starts, then puts them back. |
+| `[Forge]` | `Background` | `0` | `1` sets `bBorderless=True` in your game ini (`Documents\Dungeon Defenders\Config\UDKCDTSettings.ini`, shared by the 32 and 64-bit game) so the game runs as a borderless window and keeps running while another window is in front (two game windows at once). Needed at game start. Setting it back to `0` and starting the game puts your old value back (remembered in `Config\forge.borderless.orig`). A `-borderless` command-line switch does NOT work in this game. |
 | `[Forge]` | `Structs` | `0` | `1` lets mods read and write structs and lists (`obj:array`, `forge.callx`). Needed by many starter mods. |
 | `[Forge]` | `SafeMode` | `0` | `1` loads no mods at all; crash logging stays on. See [section 15](#15-safe-mode-and-crash-reports). |
 | `[Forge]` | `AutoSafeMode` | `0` | `1` starts in safe mode once when the last start never got past its first 20 seconds. |
@@ -568,7 +569,7 @@ What you can do:
 | Windows asks about the firewall | The tool only listens on `127.0.0.1`, which is your own PC, so it does not need network access. Choose **Cancel** (do not allow public or private access). |
 | Mods do nothing | Check that `dinput8.dll` is in the same folder as the `DunDefGame.exe` you start, then read `ForgeMods\forge.log` for the "Forge loader started" line and the layout check. Start with the batch files. |
 | Starter mods fail with "struct and list access is switched off" | Reinstall the mod or package (that sets `Structs=1` in `forge.ini` automatically), or set it by hand under `[Forge]`, then type `forge reload` ([section 9](#9-installing-mods)). |
-| Dashboard or live controls do nothing | The dashboard uses the test bridge (`Bridge=1`), and the game only services it while its window is in the foreground. |
+| Dashboard or live controls do nothing | The dashboard uses the test bridge (`Bridge=1`), and the game services it while it is running; with the default exclusive fullscreen a game that you minimise stays alive but a SECOND window may wait at the splash, so for two windows at once set `Background=1` in `forge.ini` (borderless). |
 | Live editing cannot attach | Start the game with **Play with Live Editing.bat** (no administrator rights), then switch **Live: off** to on. Live editing is Windows only. |
 | Mods are not shared between 32-bit and 64-bit | They have separate folders. Use **Sync all mods to the other build**. |
 | Items I own did not change | The editor changes item templates. Owned items keep the stats in your save; test with new drops or use **My items**. |

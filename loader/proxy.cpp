@@ -4,6 +4,7 @@
 // One source, two builds: i686 (original, fixed addresses) and x86_64 (_WIN64: addresses found by
 // signature scan, struct offsets checked against the live reflection data before anything is hooked).
 #include <windows.h>
+#include <shlobj.h>
 #include <cstdarg>
 #include <tlhelp32.h>
 #include <cstdio>
@@ -29,6 +30,7 @@ static wchar_t gameDir[MAX_PATH], modsDir[MAX_PATH], iniPath[MAX_PATH];
 static wchar_t bridgeDir[MAX_PATH];                 // ForgeMods\bridge
 static wchar_t markerPath[MAX_PATH];            // ForgeMods\forge.booting: present while the game is still starting up
 static volatile LONG crashSeen = 0;             // a fatal error was reported this run (the boot marker then stays)
+static const char* bgNote = nullptr;               // what background mode did at start (logged once the log is usable)
 static bool safeModeAuto = false;               // the boot guard switched safe mode on for this run
 
 // ================================================================ logging
@@ -3643,12 +3645,67 @@ static bool Verify64Layout(Reflection* r, std::string& why) {
 }
 #endif
 
+// ================================================================ background mode (forge.ini [Forge] Background=1)
+// The game's exclusive fullscreen is what makes a second game window hang at the splash while another window is in front.
+// "Borderless fullscreen" (UDKCDTSettings.ini [UDKGame.CDTSettingsManager] bBorderless=True) uses a normal D3D window instead.
+// The engine reads that key very early and ignores a -borderless switch, so the loader sets the key in the user's live ini
+// (Documents\Dungeon Defenders\Config) before the engine reads it. The old value is remembered in Config\forge.borderless.orig next to it (both builds share it)
+// and put back by the first start that has Background=0 (default). Pure text edit of one line, nothing else in the file changes.
+static bool EditBorderlessLine(const wchar_t* from, const wchar_t* to) { // returns true when a line was changed
+  wchar_t docs[MAX_PATH];
+  if (FAILED(SHGetFolderPathW(nullptr, CSIDL_PERSONAL, nullptr, 0, docs))) return false;
+  wchar_t path[MAX_PATH], tmp[MAX_PATH];
+  swprintf(path, MAX_PATH, L"%ls\\Dungeon Defenders\\Config\\UDKCDTSettings.ini", docs);
+  swprintf(tmp, MAX_PATH, L"%ls.forge.tmp", path);
+  FILE* f = _wfopen(path, L"rb");
+  if (!f) return false;
+  std::string s; char buf[8192]; size_t n;
+  while ((n = fread(buf, 1, sizeof buf, f)) > 0) s.append(buf, n);
+  fclose(f);
+  char key[64], want[64], repl[64];
+  snprintf(want, sizeof want, "bBorderless=%ls", from);
+  snprintf(repl, sizeof repl, "bBorderless=%ls", to);
+  size_t at = 0; bool done = false;
+  while ((at = s.find("bBorderless=", at)) != std::string::npos) {
+    bool lineStart = at == 0 || s[at - 1] == '\n';
+    if (lineStart && _strnicmp(s.c_str() + at, want, strlen(want)) == 0) {
+      size_t endv = at + strlen(want);
+      if (endv >= s.size() || s[endv] == '\r' || s[endv] == '\n' || s[endv] == ' ') { s.replace(at, strlen(want), repl); done = true; break; }
+    }
+    at += 12;
+  }
+  (void)key;
+  if (!done) return false;
+  if (FILE* o = _wfopen(tmp, L"wb")) {
+    bool ok = fwrite(s.data(), 1, s.size(), o) == s.size();
+    fclose(o);
+    if (ok && MoveFileExW(tmp, path, MOVEFILE_REPLACE_EXISTING)) return true;
+    DeleteFileW(tmp);
+  }
+  return false;
+}
+static void ApplyBackgroundMode() {
+  wchar_t marker[MAX_PATH];
+  { wchar_t docs[MAX_PATH]; if (FAILED(SHGetFolderPathW(nullptr, CSIDL_PERSONAL, nullptr, 0, docs))) return; swprintf(marker, MAX_PATH, L"%ls\\Dungeon Defenders\\Config\\forge.borderless.orig", docs); } // shared by the 32 and 64-bit builds
+  bool have = GetFileAttributesW(marker) != INVALID_FILE_ATTRIBUTES;
+  if (Setting(L"Forge", L"Background", 0)) {
+    if (EditBorderlessLine(L"False", L"True")) {
+      if (FILE* m = _wfopen(marker, L"w")) { fputs("bBorderless=False\n", m); fclose(m); }
+      bgNote = "Background=1: bBorderless set to True in the game's ini (borderless window, the game keeps running behind other windows)";
+    } else bgNote = "Background=1: bBorderless is already True (or the ini was not found), nothing changed";
+  } else if (have) {
+    if (EditBorderlessLine(L"True", L"False")) bgNote = "Background=0: bBorderless put back to False (it was set by Background=1)";
+    else bgNote = "Background=0: bBorderless could not be put back (edit UDKCDTSettings.ini by hand)";
+    DeleteFileW(marker);
+  }
+}
+
 // ================================================================ background thread
 static void WriteDefaults() {
   if (GetFileAttributesW(iniPath) == INVALID_FILE_ATTRIBUTES)
     if (FILE* f = _wfopen(iniPath, L"w")) {
       fputs("; Forge settings. Mod changes are picked up while the game runs.\n"
-            "[Forge]\n; 1 = press Play on the launcher automatically\nSkipLauncher=1\n; 1 = skip the startup videos\nSkipIntro=1\n; 1 = mods may read and write structs and lists (new; off until tested in the game)\nStructs=0\n; 1 = load no mods at all (to find out whether a mod breaks the game)\nSafeMode=0\n; 1 = start in safe mode once when the last start never got past the first 20 seconds\nAutoSafeMode=0\n\n"
+            "[Forge]\n; 1 = press Play on the launcher automatically\nSkipLauncher=1\n; 1 = skip the startup videos\nSkipIntro=1\n; 1 = mods may read and write structs and lists (new; off until tested in the game)\nStructs=0\n; 1 = keep running while another window is in front (sets the game ini to borderless fullscreen; put back when 0)\nBackground=0\n; 1 = load no mods at all (to find out whether a mod breaks the game)\nSafeMode=0\n; 1 = start in safe mode once when the last start never got past the first 20 seconds\nAutoSafeMode=0\n\n"
             "; Switch single mods off with <modname>=0\n[Mods]\n", f);
       fclose(f);
     }
@@ -3680,6 +3737,7 @@ static DWORD WINAPI Start(LPVOID) {
   wchar_t exe[MAX_PATH];
   GetModuleFileNameW(nullptr, exe, MAX_PATH);
   Log("Forge loader started in %ls (pid %lu), %s", exe, GetCurrentProcessId(), LUA_RELEASE);
+  if (bgNote) Log("%s", bgNote);
   WriteDefaults();
   { // boot guard: the marker exists until the game has run for 20 seconds; one left behind means the last start did not get that far
     bootSeconds = Setting(L"Forge", L"BootCheckSeconds", 20); if (bootSeconds < 5) bootSeconds = 5; if (bootSeconds > 120) bootSeconds = 120;
@@ -3795,6 +3853,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID) {
       MoveIntro(false);
       if (Setting(L"Forge", L"SkipIntro", 1)) MoveIntro(true);
     } else if (owner) CloseHandle(owner);
+    ApplyBackgroundMode();
     swprintf(bridgeDir, MAX_PATH, L"%ls\\bridge", base);
     CreateDirectoryW(bridgeDir, nullptr);
     if (HANDLE t = CreateThread(nullptr, 0, Start, nullptr, 0, nullptr)) CloseHandle(t);

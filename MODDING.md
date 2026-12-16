@@ -363,17 +363,25 @@ game keeps its own save (`Binaries\Win64\DunDefHeroes.dun`).
     (its spawner sequences: Ogres, Spiders, Squire bots ...). `maps.lua` fires those three (`SequenceEvent.CheckActivate` on the level's
     `SeqEvent_RemoteEvent`) about 6 s after the level is up; the game then spawns the hero itself and the fight runs (Ogre, Spider and a
     Squire bot appear, Spiders keep coming). Setting "Run scripted levels" (`start_scripted`) switches it off. There is no wave counter or
-    wave timer; the fight ends through the level's own `BossDied` / `FinishArea1` events.
+    wave timer; the fight ends through the level's own `BossDied` event (when the boss is dead the level stops its other spawners).
+    **Boss completion (32-bit, 2026-12-15):** `fire("TestSpider")` (a level test hook, it skips the 15 s timer) spawns the Spider Queen (3.6M health; one hit is capped at 3M, so it takes two);
+    when she dies the level removes its Spiders and Squire bots (its own `BossDied`), the other spawners go on. Nothing in the level or the missing parent flow shows a victory, and `FinishArea1` alone does not either
+    (it plays the hero cutscene chain; nothing visible happened here without the parent flow). `maps.lua` now closes the level itself: it remembers the boss (an enemy named Queen/Boss or with 1M+ health) and when it is gone it fires
+    `FinishArea<N>` after 3 s and calls `DunDefGameReplicationInfo.DoLevelVictory` after 6 s (the HUD shows VICTORY, `pvpscore`, `replay` and `hostpanel` print their end-of-level results). Setting "Win scripted levels" (`scripted_victory`, default on) switches it off.
+    The level's `BossDied` cannot be hooked (Kismet runs natively, a hook on `SeqAct_ActivateRemoteEvent.Activated` never fired), so the boss is polled once a second on scripted levels only. `Maps.finishScripted(why)` ends a scripted level by hand.
   * If a scripted level still has no hero afterwards, the older fallback applies (starts on, `GameInfo.RestartPlayer`, setting "Fix levels with no hero").
   * **EmeraldCity** is a normal wave level (full PerLevelWaveSpawners prefab, `StartCycle`, `LevelVictory`). The hero spawns unaided; skipping
     the build phase started a wave of 164 enemies (Goblin, DarkElf, Orc, Wyvern, DarkElfMage). Nothing to fix.
-  * **Frostdale** has `WorldInfo.Game = nil`: no GameInfo, no GRI, no `Main`, 8 PlayerStarts and one controller, so no hero. The level file has no
-    `DD_` prefix and its mission entries (`SPECSV`/`SPECS3`, files `DD_SnowyVillage2/3`) carry the mode as `GameInfoClassOverride=DunDefSpecial.CTF_GameInfo`
-    (`CTF_MultiFlag_GameInfo.uc` for SPECS3, a typo in the ini), which `LoadLevel` does not pass for a bare file. `?game=` via `LoadLevel` and `ServerTravel` is ignored;
-    the console `open` command does nothing. `PlayerController.ClientTravel("Frostdale.udk?game=UDKGame.Main")` does honour it and
-    **crashes the game** (access violation at `DunDefGame.exe+0x371778`, null read, right after the level's actors are initialised), so there is no
-    safe way to give this level a game mode. Not fixed; the mod logs that once. `ClientTravel("MenuLevel")` is the way back out of a level
-    with no GRI (the `map` command needs a GRI).
+  * **Frostdale** (`Frostdale.upk`, no `DD_` prefix) is an early scripted "Monster Fest" / Delivery level, and the stock file has `WorldInfo.GameTypesSupportedOnThisMap = [null]` (the only null entry among the 171 maps), so the game starts no GameInfo:
+    `WorldInfo.Game = nil`, no GRI, no hero, 8 PlayerStarts and one controller. It is NOT the level of the missions `SPECSV` / `SPECS3` ("Frostdale 'Hold/Capture The Flag' PvP"): those load `DD_SnowyVillage2` / `DD_SnowyVillage3`
+    (a different file; `GameInfoClassOverride` `CTF_GameInfo` / `CTF_MultiFlag_GameInfo`) and no mission entry has `Frostdale.udk` as its file. `?game=` through `LoadLevel` and `ServerTravel` is ignored, the console `open` does nothing and
+    `PlayerController.ClientTravel("Frostdale.udk?game=UDKGame.Main")` crashed the game (access violation at `DunDefGame.exe+0x371778`, a null read).
+    **Fixed with a patched COPY (2026-12-15, 32-bit, `research/limits/frostdale.md` section 7):** `node server/mapgen/patchmap.js research/limits/frostdale-recipes/FG_Frostdale.recipe.json --out <dir outside the game>` writes `FG_Frostdale.upk`
+    (75 MB; list set to `DunDefSpecial.GameInfo_Delivery`, one export changed, a new GUID); copy it into `UDKGame\CookedPCConsole` BEFORE the game starts and `map FG_Frostdale` loads it (`map Frostdale` does too once the Maps setting "map Frostdale uses FG_Frostdale" is on; default off, because with the file missing the level load fails and the game returns to the menu).
+    Result: no crash, `WorldInfo.Game` is `GameInfo_Delivery`, the game spawns the hero by itself (also with `maps.lua` scripted starts off), `maps.lua` fires the level's own StartArea / SetupEnemiesArea / SpawnEnemiesArea events and enemies (SharkMan ...)
+    arrive. The level is scripted, like CrystalArea1: there is no wave counter and no build phase. `FG_FrostdaleCampaign.upk` (plain `Main` game) works the same. **Open: every load shows a modal message box "Attempted to load official map in a non-official manner"**
+    (native engine check, the game is frozen until OK is clicked; the stock `Frostdale.upk`, `CrystalArea1` and a renamed copy of `CrystalArea1` do not show it, a copy of Frostdale with only the name and GUID changed does, whatever the name). Not fixed.
+    The mission entry is not wired in (no menu entry). `ClientTravel("MenuLevel")` is the way back out of a level with no GRI.
   `as=TAG` borrows a mission's settings but changes none of this.
 * New level geometry: there is no editor or cooker, but the offline generator `server/mapgen` (`node tools/mapgen-cli.js build level.json`) writes a complete map package from a JSON description
   (floor/wall blocks, spawns, crystal, nav mesh, lights; `docs/maps-schema.md`). **Tested in the real game (32 and 64-bit, 2026-12-15, `research/newmaps/05-ingame-results.md`):** the file loads with `map <stem> 0 as=CAMPFF`,
@@ -405,7 +413,7 @@ whether it is an update or an older version. Packages can be uninstalled again; 
 
 `mod.json`: `{ "format":1, "id":"my-pack", "name":"My Pack", "version":"1.0", "author":"", "description":"",
 "mods":["a","b"], "depends":["other-pack-id"], "conflicts":["bad-pack-id"], "loader":1 }`.
-`ModTool\packages\forge-starter-1.8.forgemod` holds all 46 mods (installs into the 32 and 64-bit builds).
+`ModTool\packages\forge-starter-1.9.forgemod` holds all 47 mods (installs into the 32 and 64-bit builds).
 
 
 ## In-game menu, item box editing and multiplayer helpers
@@ -432,7 +440,7 @@ whether it is an update or an older version. Packages can be uninstalled again; 
 
 * **Real two-player play works** on loopback with two game windows (32-bit host, 64-bit client), see "What the real game does" in the Multiplayer join helper section and `docs/multiplayer.md` 8b.
   The cause of the earlier "no net driver / no port" was the engine's always-on Steam net driver flag; the loader call `forge.netdriver("ip")` (set by `forgejoin.lua`) turns it off.
-* **Two windows:** a second game window started while the first has the focus sits at the splash because Direct3D 9 keeps its device "lost" until its window is the foreground window (the game retries in a sleep loop). Bring it to the front and it continues. (The earlier theory of a lock in the Steam layer was wrong.)
+* **Two windows:** a second game window started while the first has the focus sits at the splash because Direct3D 9 keeps its device "lost" until its window is the foreground window (the game retries in a sleep loop). Bring it to the front and it continues, or set `Background=1` in forge.ini (borderless window, see INSTALL) and both windows run at once. A game that is already running keeps ticking and answering the bridge behind other windows either way. (The earlier theory of a lock in the Steam layer was wrong.)
 * **Host side.** The game's own menu path (Play Online > Open > Private Match) or `forgehost start` give `NetMode` 2 and UDP 7777. `WorldInfo.ServerTravel("...?listen")` from a level that has a game mode drops `?listen` and stays NetMode 0; `ClientTravel("<Map>?listen", 0, false, nil)` from a menu level hosts.
 * **Mod logic in a real game.** `tests/lua/forgenet_test.lua` (run by `node tests/forgenet-tests.js`, needs a plain Lua 5.4: `loader/build/test/lua.exe`, or `LUA_EXE`) loads the real mods against a fake forge API and checks modes 0-3, two players on a host, per-player god mode,
   host-only commands as client and host. The real game then showed things the fake API could not: all pawns and controllers have the **same path**, so `path()` cannot identify a player. `ForgeNet.isLocalPawn` and the `hostpanel` roster use object identity (`==`) and `obj:id()` now.
@@ -872,7 +880,7 @@ Routes: `GET /api/wavedit/state`, `/api/wavedit/script?name=`, `/api/wavedit/lan
 
 ## Runtime level scripts and the Level editor (tool page **Level editor**, `server/ext/leveledit.js`, `web/leveledit-core.js`, `docs/level-editor.md`)
 Two ways to change a level: **generate a new map package** (the Level editor paints a level JSON, `server/mapgen` builds `DD_<id>.upk`, see `docs/maps-schema.md` and `docs/level-editor.md`), or **patch an existing map when it loads** with a *runtime level script*, defined here.
-Status: the format, the editor tab (Level editor, tab **Runtime**) and the checks are built and tested offline (`tests/leveledit-tests.js`); **the Lua runner (`levels.lua`) is not written yet** (a game worker will do it), so a deployed script does nothing in the game until then. Nothing below the "Runner contract" heading has been verified in the game.
+Status: the format, the editor tab (Level editor, tab **Runtime**) and the checks are built and tested offline (`tests/leveledit-tests.js`). **The Lua runner `levels.lua` exists and was run in the 32-bit game (2026-12-15)** on `CrystalArea1` and on `CAMPDW` (`DD_Lev_02`); the findings are in "What the runner does" below. **It cannot read `ForgeMods\levels\<name>.json` yet:** the loader has no `forge.fs` area `levels` (patch proposed in `research/limits/proposed/levels-fs.patch.md`); until the lead applies it, scripts are given to the runner with `Levels.define(tableOrJsonText)`.
 
 **Where files live.** The editor keeps scripts in `data\leveledit\runtime\<name>.json` and copies them (on request, never while the game runs, an old version is backed up first) to `Binaries\Win32|Win64\ForgeMods\levels\<name>.json`, the folder the runner reads. A build without a `ForgeMods` folder is skipped.
 
@@ -891,7 +899,15 @@ Status: the format, the editor tab (Level editor, tab **Runtime**) and the check
 * `remove[]`: actors of the loaded level to take away. At least one of `class`, `mesh` (substring of the mesh name), `name` (substring of the actor name) or `id` (a `spawn` entry of this script). `near` `[x, y(, z)]` and `radius` (1 to 20000, default 100) limit it to a sphere; without `near` every match goes (up to `max`, 1 to 500, default 1). `mode`: `destroy` (default) or `hide` (invisible and no collision, the actor stays).
 * `at`: when the entry runs. `"load"` (default: once the level is up and the hero spawned) or `{ "wave": 1-200, "phase": "build" | "combat" }` (when that wave's build or combat phase starts; entries run once per level load).
 
-**Runner contract** (what `levels.lua` must do; written ahead of the runner, to be proven in the game):
+**What the runner does** (`levels.lua`, measured in the 32-bit game; the contract below is what it implements, with these differences):
+* **Prop class.** `StaticMeshActor`, `InterpActor`, `KActor` and `DynamicSMActor` cannot be spawned at run time (`Spawn` returns nothing; placed actors are `bNoDelete`). `Engine.DynamicSMActor_Spawnable` can: mesh (`StaticMeshComponent.SetStaticMesh`), material (`SetMaterial`), scale (`SetDrawScale3D`), yaw (the Spawn rotation) and collision (`SetCollisionType`, 2 = block all, 1 = none) are set after the spawn. Shown and collides (CrystalArea1: a bright unlit cube 300 uu in front of the hero is visible; the hero walks into it and stops, with its collision set to none he walks through). The cube's pivot is its centre, so `"floor"` raises it by half its height.
+* **`"floor"`** is the hero's foot height (or the nearest PlayerStart's height - 40): `Actor.Trace` and `FastTrace` do nothing when called from Lua (the result is always nil / false), so there is no real floor trace. Use a number on uneven ground.
+* **Remove.** `Destroy` works on pawns but leaves a spawned prop or a placed actor alive (`bDeleteMe` stays false, measured), so `destroy` tries it and otherwise hides the actor and removes its collision (the log says so); `hide` does the same directly. A placed `InterpActor` was hidden with collision off. Actors of prefabs (`PF_*` StaticMeshActors) have no world position and are not matched by `near`.
+* **Timing.** `at` "load" runs 2 s after the hero and the game info exist; `{wave, phase}`: `build` of wave 1 runs with the load entries, `combat` on `BeganCombatPhase`, the build phase after wave N on `EndedCombatPhase` (the wave counter is already N+1 there, the runner counts from what `BeganCombatPhase` saw). Checked on CAMPDW with waves=2: the wave 1 combat entry ran when wave 1 started, the wave 2 build entry (spawn + remove by id) when it ended.
+* Matching: the level's package name against `map.file`, the mission tag (`CurrentCampaignEntryTag`) against `map.tag`; setting `only_map`. Commands `levels list | load <name> | stop [name] | reload | status`; settings `enabled`, `only_map`, `auto`.
+* Not done / not verified: reading files (needs the loader area), a map made by the Level editor (the install guard refused while the other build ran, see the report), enemies and the navigation mesh (props are not on it), multiplayer replication of the props, 64-bit, `material` palette names other than `unlit`/`wood` on levels that do not carry that package.
+
+**Runner contract** (what `levels.lua` was written to do):
 1. Wait for a loaded wave level with a game info (like `waves.lua`), host only (`ForgeNet.isHost()`); skip scripts whose `map.file` / `map.tag` do not match the current level (the setting `only_map` can switch this off).
 2. For every `spawn` entry spawn a `StaticMeshActor` (the game's `Spawn` function, as `cheats.lua` / `customenemies.lua` do for pawns), set its mesh and material through its `StaticMeshComponent`, scale (`DrawScale3D` for the array form), rotation, and collision (`SetCollisionType`), place it at `pos` (floor trace for `"floor"`). Log every entry that fails with its `id` and index and go on.
 3. For every `remove` entry find the matching actors (`forge.all(class)`), apply the radius, `max` and `mode`. Do not call `forge.find` with a path that may not exist (it crashed the loader once).
